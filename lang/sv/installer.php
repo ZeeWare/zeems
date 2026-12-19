@@ -90,4 +90,10 @@ return [
         'admin' => 'Gå till admin',
         'site' => 'Visa webbplatsen',
     ],
+
+    'sample' => [
+        'title' => 'Välkommen',
+        'slug' => 'hem',
+        'content' => "Din nya ZeeMS-webbplats är igång.\n\nRedigera den här sidan i admin under **Sidor**, eller skapa nya. Varje sida får automatiskt sökmotorvänliga rubriker, beskrivningar, strukturerad data och en plats i sitemap.\n\n## Nästa steg\n\n- Lägg till ditt mät-ID för Google Analytics 4 under **Inställningar**\n- Skriv en metabeskrivning för den här sidan\n- Skapa dina första sidor",
+    ],
 ];

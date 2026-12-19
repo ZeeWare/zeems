@@ -1,16 +1,12 @@
 <?php
 
-use App\Http\Controllers\Admin\AuthController;
-use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Front;
 use App\Http\Controllers\Install\InstallController;
 use App\Http\Middleware\EnsureNotInstalled;
-use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetInstallerLocale;
+use App\Http\Middleware\SetSiteLocale;
 use Illuminate\Support\Facades\Route;
-
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
 
 // Installation wizard. Locked by EnsureNotInstalled once ZeeMS is installed.
 Route::prefix('install')
@@ -33,14 +29,28 @@ Route::prefix('install')
     });
 
 // Admin.
-Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(function () {
     Route::middleware('guest')->group(function () {
-        Route::get('login', [AuthController::class, 'create'])->name('login');
-        Route::post('login', [AuthController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('login', [Admin\AuthController::class, 'create'])->name('login');
+        Route::post('login', [Admin\AuthController::class, 'store'])->middleware('throttle:10,1');
     });
 
     Route::middleware('auth')->group(function () {
-        Route::get('/', DashboardController::class)->name('dashboard');
-        Route::post('logout', [AuthController::class, 'destroy'])->name('logout');
+        Route::get('/', Admin\DashboardController::class)->name('dashboard');
+        Route::post('logout', [Admin\AuthController::class, 'destroy'])->name('logout');
+
+        Route::resource('pages', Admin\PageController::class)->except('show');
+        Route::resource('redirects', Admin\RedirectController::class)->only(['index', 'store', 'destroy']);
+        Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
     });
+});
+
+// Public site. The catch-all page route must stay last.
+Route::middleware(SetSiteLocale::class)->group(function () {
+    Route::get('sitemap.xml', [Front\SeoFilesController::class, 'sitemap'])->name('sitemap');
+    Route::get('robots.txt', [Front\SeoFilesController::class, 'robots'])->name('robots');
+    Route::get('themes/{theme}/{path}', Front\ThemeAssetController::class)->where('path', '.*')->name('theme.asset');
+    Route::get('/', [Front\PageController::class, 'home'])->name('home');
+    Route::get('{path}', [Front\PageController::class, 'show'])->where('path', '.*')->name('page');
 });

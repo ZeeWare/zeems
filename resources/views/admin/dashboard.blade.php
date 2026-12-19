@@ -3,7 +3,7 @@
 @section('title', __('admin.dashboard.heading'))
 
 @section('content')
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:16px">
+    <div class="page-head">
         <h1>{{ __('admin.dashboard.welcome', ['name' => auth()->user()->name]) }}</h1>
         <span>{{ __('admin.dashboard.mode') }}: <span class="pill">{{ __('admin.modes.'.$mode) }}</span></span>
     </div>
@@ -20,11 +20,26 @@
     <div class="grid-2">
         <section class="card">
             <h2>{{ __('admin.nav.analytics') }}</h2>
-            <div class="chart-placeholder">{{ __('admin.dashboard.ga_hint') }}</div>
+            <div class="chart-placeholder">
+                @if ($ga4)
+                    {{ __('admin.dashboard.ga_tracking', ['id' => $ga4]) }}
+                @else
+                    <span>{{ __('admin.dashboard.ga_hint') }}<br><a href="{{ route('admin.settings.edit') }}#analytics">{{ __('admin.dashboard.ga_setup') }}</a></span>
+                @endif
+            </div>
         </section>
         <section class="card">
             <h2>{{ __('admin.dashboard.seo_health') }}</h2>
-            <div class="chart-placeholder">{{ __('admin.dashboard.seo_hint') }}</div>
+            @if ($seo['discouraged'])
+                <div class="alert alert-warning">{{ __('admin.dashboard.seo_discouraged') }}</div>
+            @endif
+            <ul class="health">
+                <li><span>{{ __('admin.dashboard.seo_published') }}</span><strong>{{ $seo['published'] }}</strong></li>
+                <li><span>{{ __('admin.dashboard.seo_drafts') }}</span><strong>{{ $seo['drafts'] }}</strong></li>
+                <li @class(['warn' => $seo['missing_description'] > 0])><span>{{ __('admin.dashboard.seo_missing_description') }}</span><strong>{{ $seo['missing_description'] }}</strong></li>
+                <li><span>{{ __('admin.dashboard.seo_noindex') }}</span><strong>{{ $seo['noindex'] }}</strong></li>
+                <li><span>{{ __('admin.dashboard.seo_redirects') }}</span><strong>{{ $seo['redirects'] }}</strong></li>
+            </ul>
         </section>
     </div>
 @endsection

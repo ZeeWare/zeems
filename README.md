@@ -5,9 +5,30 @@ ZeeMS is an open-source CMS built on Laravel, with first-class **SEO** and
 **dynamically** (rendered on each request) or **statically** (rendered to plain
 HTML on publish).
 
-> Status: early development. The installer, sign-in and admin shell are done;
-> content, themes, SEO, GA4 and plugins come next. See
-> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Swedish) for the plan.
+> Status: early development. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+> (Swedish) for the plan.
+
+## What works today
+
+- **Installer** in the browser or the terminal (English and Swedish)
+- **Pages** written in Markdown, with drafts, scheduling and a home page
+- **SEO**: titles, meta descriptions, canonical URLs, noindex, Open Graph and
+  Twitter cards, JSON-LD (WebSite, WebPage, BreadcrumbList), `sitemap.xml`,
+  `robots.txt`, a Google result preview in the editor, automatic 301 redirects
+  when an address changes, a redirect manager and an SEO health panel
+- **Google Analytics 4** with Consent Mode v2 and a built-in cookie banner
+- **Themes** in `themes/`, with the `zee-starter` theme included
+
+Coming next: media library, a visual block editor, static site builds, GA4
+statistics in the admin, and plugins.
+
+## Themes
+
+A theme is a folder in `themes/` with a `theme.json`, Blade templates in
+`templates/` (`layout`, `home`, `page`, `404`) and files in `assets/`. A theme
+puts `<x-zeems.head :seo="$seo" />` in its `<head>` and `<x-zeems.consent />`
+before `</body>`; ZeeMS fills in everything for SEO and analytics. Templates a
+theme leaves out come from `zee-starter`.
 
 ## Requirements
 

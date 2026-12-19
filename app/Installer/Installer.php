@@ -2,6 +2,7 @@
 
 namespace App\Installer;
 
+use App\Models\Page;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
@@ -74,7 +75,17 @@ class Installer
             'role' => User::ROLE_ADMIN,
         ]);
 
-        // 5. Lock the installer.
+        // 5. A first page, so the site is not empty.
+        Page::create([
+            'title' => trans('installer.sample.title', [], $site['locale']),
+            'slug' => trans('installer.sample.slug', [], $site['locale']),
+            'content' => trans('installer.sample.content', [], $site['locale']),
+            'status' => Page::STATUS_PUBLISHED,
+            'is_home' => true,
+            'author_id' => $user->id,
+        ]);
+
+        // 6. Lock the installer.
         $this->state->markInstalled(config('zeems.version'));
 
         Artisan::call('config:clear');

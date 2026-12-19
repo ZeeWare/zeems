@@ -90,4 +90,10 @@ return [
         'admin' => 'Go to the admin',
         'site' => 'View the site',
     ],
+
+    'sample' => [
+        'title' => 'Welcome',
+        'slug' => 'home',
+        'content' => "Your new ZeeMS site is up and running.\n\nEdit this page in the admin under **Pages**, or create new ones. Every page gets search-engine friendly titles, descriptions, structured data and a place in the sitemap automatically.\n\n## Next steps\n\n- Add your Google Analytics 4 measurement ID under **Settings**\n- Write a meta description for this page\n- Create your first pages",
+    ],
 ];

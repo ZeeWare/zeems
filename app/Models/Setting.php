@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Site-wide settings stored as key/value pairs, such as "site.name" or "site.mode".
+ * All settings are loaded with one query per request.
  */
 class Setting extends Model
 {
@@ -17,6 +18,9 @@ class Setting extends Model
 
     protected $fillable = ['key', 'value'];
 
+    /** @var array<string, mixed>|null */
+    private static ?array $loaded = null;
+
     protected function casts(): array
     {
         return ['value' => 'json'];
@@ -24,7 +28,9 @@ class Setting extends Model
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        return static::query()->find($key)?->value ?? $default;
+        self::$loaded ??= static::query()->pluck('value', 'key')->all();
+
+        return self::$loaded[$key] ?? $default;
     }
 
     /**
@@ -35,5 +41,12 @@ class Setting extends Model
         foreach ($values as $key => $value) {
             static::query()->updateOrCreate(['key' => $key], ['value' => $value]);
         }
+
+        self::flush();
+    }
+
+    public static function flush(): void
+    {
+        self::$loaded = null;
     }
 }

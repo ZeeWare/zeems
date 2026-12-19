@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{ $site['locale'] }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <x-zeems.head :seo="$seo" />
+    <link rel="stylesheet" href="{{ $theme->asset('theme.css') }}">
+</head>
+<body>
+    <a class="skip" href="#main">{{ __('front.skip') }}</a>
+
+    @include('theme::partials.header')
+
+    <main id="main" class="container">
+        @yield('content')
+    </main>
+
+    @include('theme::partials.footer')
+
+    <x-zeems.consent />
+</body>
+</html>

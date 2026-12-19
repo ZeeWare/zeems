@@ -1,0 +1,21 @@
+<?php
+
+return [
+    'not_found' => [
+        'title' => 'Sidan hittades inte',
+        'text' => 'Sidan du letar efter finns inte eller har flyttats.',
+        'home' => 'Gå till startsidan',
+    ],
+    'consent' => [
+        'title' => 'Kakor',
+        'text' => 'Vi använder kakor från Google Analytics för att förstå hur webbplatsen används. Är det okej?',
+        'accept' => 'Godkänn',
+        'reject' => 'Avböj',
+        'settings' => 'Kakinställningar',
+    ],
+    'draft' => 'Utkast – syns bara för dig medan du är inloggad.',
+    'edit' => 'Redigera sidan',
+    'powered_by' => 'Drivs med ZeeMS',
+    'skip' => 'Hoppa till innehållet',
+    'empty' => 'Här finns inget innehåll än. Logga in i admin och skapa den första sidan.',
+];

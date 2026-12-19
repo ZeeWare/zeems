@@ -1,0 +1,65 @@
+@extends('admin.layout')
+
+@section('title', __('admin.settings.heading'))
+
+@section('content')
+    <div class="page-head">
+        <h1>{{ __('admin.settings.heading') }}</h1>
+    </div>
+
+    <form method="post" action="{{ route('admin.settings.update') }}" class="settings">
+        @csrf
+        @method('put')
+
+        <section class="card">
+            <h2>{{ __('admin.settings.general') }}</h2>
+            @include('install.partials.input', ['name' => 'site_name', 'label' => __('admin.settings.site_name'), 'value' => $values['site_name'], 'required' => true])
+            @include('install.partials.input', ['name' => 'site_tagline', 'label' => __('admin.settings.site_tagline'), 'value' => $values['site_tagline'], 'hint' => __('admin.settings.site_tagline_hint')])
+            <div class="field">
+                <label for="theme">{{ __('admin.settings.theme') }}</label>
+                <select id="theme" name="theme">
+                    @foreach ($themes as $key => $theme)
+                        <option value="{{ $key }}" @selected(old('theme', $values['theme']) === $key)>{{ $theme['name'] ?? $key }} {{ $theme['version'] ?? '' }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </section>
+
+        <section class="card" id="analytics">
+            <h2>Google Analytics 4</h2>
+            @include('install.partials.input', ['name' => 'ga4_measurement_id', 'label' => __('admin.settings.ga4_id'), 'value' => $values['ga4_measurement_id'], 'hint' => __('admin.settings.ga4_id_hint')])
+            <label class="checkbox">
+                <input type="hidden" name="ga4_consent_mode" value="0">
+                <input type="checkbox" name="ga4_consent_mode" value="1" @checked(old('ga4_consent_mode', $values['ga4_consent_mode']))>
+                {{ __('admin.settings.ga4_consent') }}
+            </label>
+            <p class="hint">{{ __('admin.settings.ga4_consent_hint') }}</p>
+            <div class="field">
+                <label for="ga4_consent_text">{{ __('admin.settings.ga4_consent_text') }}</label>
+                <textarea id="ga4_consent_text" name="ga4_consent_text" rows="2" placeholder="{{ __('front.consent.text') }}">{{ old('ga4_consent_text', $values['ga4_consent_text']) }}</textarea>
+            </div>
+            <label class="checkbox">
+                <input type="hidden" name="ga4_exclude_signed_in" value="0">
+                <input type="checkbox" name="ga4_exclude_signed_in" value="1" @checked(old('ga4_exclude_signed_in', $values['ga4_exclude_signed_in']))>
+                {{ __('admin.settings.ga4_exclude') }}
+            </label>
+        </section>
+
+        <section class="card">
+            <h2>SEO</h2>
+            @include('install.partials.input', ['name' => 'seo_default_og_image', 'type' => 'url', 'label' => __('admin.settings.og_image'), 'value' => $values['seo_default_og_image'], 'hint' => __('admin.settings.og_image_hint')])
+            <label class="checkbox">
+                <input type="hidden" name="seo_discourage_indexing" value="0">
+                <input type="checkbox" name="seo_discourage_indexing" value="1" @checked(old('seo_discourage_indexing', $values['seo_discourage_indexing']))>
+                {{ __('admin.settings.discourage') }}
+            </label>
+            <p class="hint">{{ __('admin.settings.discourage_hint') }}</p>
+            <p class="hint"><a href="{{ url('sitemap.xml') }}" target="_blank">sitemap.xml</a> · <a href="{{ url('robots.txt') }}" target="_blank">robots.txt</a></p>
+        </section>
+
+        <div class="actions">
+            <span></span>
+            <button class="btn btn-primary" type="submit">{{ __('admin.save') }}</button>
+        </div>
+    </form>
+@endsection

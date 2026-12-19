@@ -15,6 +15,7 @@
             <span class="site">{{ \App\Models\Setting::get('site.name', config('app.name')) }}</span>
         </div>
         <div class="admin-top-right">
+            <a class="btn btn-secondary" href="{{ url('/') }}" target="_blank" rel="noopener">{{ __('admin.view_site') }}</a>
             <span class="muted">{{ auth()->user()->name }}</span>
             <form method="post" action="{{ route('admin.logout') }}">
                 @csrf
@@ -25,12 +26,19 @@
 
     <nav class="admin-nav">
         <a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.dashboard')])>{{ __('admin.nav.dashboard') }}</a>
-        @foreach (['pages', 'media', 'seo', 'analytics', 'themes', 'plugins', 'settings'] as $item)
+        <a href="{{ route('admin.pages.index') }}" @class(['active' => request()->routeIs('admin.pages.*')])>{{ __('admin.nav.pages') }}</a>
+        <span>{{ __('admin.nav.media') }} <small>{{ __('admin.nav.soon') }}</small></span>
+        <a href="{{ route('admin.redirects.index') }}" @class(['active' => request()->routeIs('admin.redirects.*')])>{{ __('admin.nav.redirects') }}</a>
+        @foreach (['analytics', 'plugins'] as $item)
             <span>{{ __('admin.nav.'.$item) }} <small>{{ __('admin.nav.soon') }}</small></span>
         @endforeach
+        <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>{{ __('admin.nav.settings') }}</a>
     </nav>
 
     <main class="admin-main">
+        @if (session('status'))
+            <div class="alert alert-success" role="status">{{ session('status') }}</div>
+        @endif
         @yield('content')
     </main>
 </div>

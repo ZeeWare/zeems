@@ -8,9 +8,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Shows the admin in the language chosen for the site.
+ * Uses the language chosen for the site, in the admin and on the site itself.
  */
-class SetAdminLocale
+class SetSiteLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
