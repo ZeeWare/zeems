@@ -437,3 +437,27 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .plugin-cards { margin-top: 16px; }
 .inline-form { display: flex; gap: 6px; align-items: center; margin: 0; }
 .inline-form input[type=text] { width: 12rem; padding: 4px 8px; }
+
+/* Themes and the store */
+.theme-shot { aspect-ratio: 16 / 10; margin: -24px -24px 16px; border-bottom: 1px solid var(--zee-border); border-radius: var(--zee-radius) var(--zee-radius) 0 0; overflow: hidden; background: var(--zee-bg); display: flex; align-items: center; justify-content: center; color: var(--zee-muted); font-size: 20px; }
+.theme-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.store-search { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.store-search input[type=search] { flex: 1; min-width: 200px; padding: 9px 12px; font: inherit; color: var(--zee-text); background: var(--zee-card); border: 1px solid var(--zee-border); border-radius: 4px; }
+.store-search select { width: auto; max-width: 16rem; padding: 9px 12px; font: inherit; color: var(--zee-text); background: var(--zee-card); border: 1px solid var(--zee-border); border-radius: 4px; }
+.store-fetched { display: flex; gap: 8px; align-items: center; }
+.store-item-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.store-item-head h1, .store-item-head h2 { margin: 0; }
+.store-item-head h2 a { text-decoration: none; color: inherit; }
+.store-item-head p { margin: 2px 0 0; }
+.store-icon { width: 48px; height: 48px; border-radius: 10px; flex: none; object-fit: cover; }
+.store-icon-letter { display: flex; align-items: center; justify-content: center; background: var(--zee-blue-light); color: var(--zee-blue); font-weight: 600; font-size: 22px; }
+.store-details { margin: 16px 0; }
+.store-screenshots { display: flex; gap: 12px; overflow-x: auto; margin-bottom: 16px; }
+.store-screenshots img { height: 220px; border: 1px solid var(--zee-border); border-radius: var(--zee-radius); }
+.store-release { border-top: 1px solid var(--zee-border); padding: 8px 0; }
+.store-release h3 { margin: 0 0 4px; font-size: 15px; }
+.store-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 16px 0; }
+.store-facts dt { color: var(--zee-muted); }
+.store-facts dd { margin: 0; }
+.store-change + .store-change { margin-top: 4px; }
+.admin-nav .nav-count, .nav-count { display: inline-block; margin-right: 0; padding: 0 6px; line-height: 1.5; min-width: 1.4em; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--zee-blue); color: #fff; font-size: 12px; font-weight: 500; text-align: center; }

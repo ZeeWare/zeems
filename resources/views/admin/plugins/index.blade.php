@@ -5,6 +5,9 @@
 @section('content')
     <div class="page-head">
         <h1>{{ __('admin.plugins.heading') }}</h1>
+        @if ($store)
+            <a class="btn btn-secondary" href="{{ route('admin.store.index', ['type' => 'plugin']) }}">{{ __('admin.plugins.more') }}</a>
+        @endif
     </div>
 
     @if ($safeMode)

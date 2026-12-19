@@ -2,6 +2,10 @@
 
 namespace App\Plugins;
 
+use App\Packages\PackageManifest;
+use App\Packages\PackageType;
+use App\Packages\Requirements;
+
 /**
  * A plugin's plugin.json:
  *
@@ -19,7 +23,7 @@ namespace App\Plugins;
  * Only name and version are required. The folder name is the plugin's slug.
  * Texts can be a string or an object with one string per language.
  */
-final class PluginManifest
+final class PluginManifest implements PackageManifest
 {
     public const SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
@@ -86,6 +90,16 @@ final class PluginManifest
         }
 
         return new self($slug, $path, $data);
+    }
+
+    public function type(): PackageType
+    {
+        return PackageType::Plugin;
+    }
+
+    public function slug(): string
+    {
+        return $this->slug;
     }
 
     public function name(): string
@@ -163,32 +177,12 @@ final class PluginManifest
      */
     public function incompatibility(): ?string
     {
-        $requires = $this->requires();
-
-        if (isset($requires['zeems']) && ! Version::satisfies((string) config('zeems.version'), (string) $requires['zeems'])) {
-            return __('admin.plugins.errors.requires_zeems', ['constraint' => $requires['zeems'], 'version' => config('zeems.version')]);
-        }
-
-        if (isset($requires['php']) && ! Version::satisfies(PHP_VERSION, (string) $requires['php'])) {
-            return __('admin.plugins.errors.requires_php', ['constraint' => $requires['php'], 'version' => PHP_VERSION]);
-        }
-
-        foreach ((array) ($requires['extensions'] ?? []) as $extension) {
-            if (! extension_loaded((string) $extension)) {
-                return __('admin.plugins.errors.requires_extension', ['extension' => $extension]);
-            }
-        }
-
-        return null;
+        return Requirements::check($this->requires());
     }
 
     /** @param  string|array<string, string>  $text */
     private static function localized(string|array $text): string
     {
-        if (is_string($text)) {
-            return $text;
-        }
-
-        return (string) ($text[app()->getLocale()] ?? $text['en'] ?? reset($text) ?: '');
+        return Requirements::localized($text);
     }
 }

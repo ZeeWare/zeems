@@ -32,3 +32,11 @@ Thumbs.db
 !/plugins/callout
 !/plugins/not-found-log
 !/plugins/site-verification
+
+# Themes installed on a site; only the bundled one is part of ZeeMS.
+/themes/*
+!/themes/zee-starter
+
+# Release zips and signing keys from zeems:package.
+/dist
+zeems-package.key

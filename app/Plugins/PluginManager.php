@@ -159,6 +159,28 @@ class PluginManager
         }
     }
 
+    /**
+     * Load and boot one plugin, whether it is enabled or not. Used to check a
+     * plugin in a separate process after an update.
+     */
+    public function check(string $slug): void
+    {
+        $manifest = $this->find($slug) ?? throw new PluginException(__('admin.plugins.errors.not_found', ['slug' => $slug]));
+
+        if ($reason = $manifest->incompatibility()) {
+            throw new PluginException($reason);
+        }
+
+        // Enabled plugins were booted when this process started.
+        if (isset($this->errors[$slug])) {
+            throw new PluginException($this->errors[$slug]);
+        }
+
+        if (! $this->isBooted($slug)) {
+            $this->boot($manifest);
+        }
+    }
+
     public function enable(string $slug): void
     {
         $manifest = $this->find($slug) ?? throw new PluginException(__('admin.plugins.errors.not_found', ['slug' => $slug]));

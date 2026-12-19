@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Packages\PackageException;
 use App\Plugins\PluginException;
 use App\Plugins\PluginInstaller;
 use App\Plugins\PluginManager;
 use App\Plugins\PluginManifest;
+use App\Store\Registry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,6 +30,7 @@ class PluginController extends Controller
             'uploads' => config('zeems.plugins.uploads') && class_exists(\ZipArchive::class),
             'writable' => is_writable($this->plugins->directory()) || (! is_dir($this->plugins->directory()) && is_writable(dirname($this->plugins->directory()))),
             'directory' => $this->plugins->directory(),
+            'store' => app(Registry::class)->problem() === null,
         ]);
     }
 
@@ -46,7 +49,7 @@ class PluginController extends Controller
             if ($updated !== null && $this->plugins->isEnabled($manifest->slug)) {
                 $this->plugins->enable($manifest->slug);
             }
-        } catch (PluginException $e) {
+        } catch (PackageException $e) {
             return back()->withErrors(['plugin' => $e->getMessage()]);
         }
 

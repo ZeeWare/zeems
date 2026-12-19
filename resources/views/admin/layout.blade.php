@@ -51,6 +51,15 @@
         @can('plugins.manage')
             <a href="{{ route('admin.plugins.index') }}" @class(['active' => request()->routeIs('admin.plugins.index', 'admin.plugins.settings')])>{{ __('admin.nav.plugins') }}</a>
         @endcan
+        @can('themes.manage')
+            <a href="{{ route('admin.themes.index') }}" @class(['active' => request()->routeIs('admin.themes.*')])>{{ __('admin.nav.themes') }}</a>
+        @endcan
+        @if (auth()->user()->can('plugins.manage') || auth()->user()->can('themes.manage'))
+            @php($storeUpdates = app(\App\Store\Updates::class)->count())
+            <a href="{{ route($storeUpdates > 0 ? 'admin.store.updates' : 'admin.store.index') }}" @class(['active' => request()->routeIs('admin.store.*')])>
+                {{ __('admin.nav.store') }}@if ($storeUpdates > 0) <span class="nav-count" title="{{ trans_choice('admin.store.updates_count', $storeUpdates, ['count' => $storeUpdates]) }}">{{ $storeUpdates }}</span>@endif
+            </a>
+        @endif
         @can('users.manage')
             <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>{{ __('admin.nav.users') }}</a>
         @endcan

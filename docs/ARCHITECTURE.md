@@ -109,7 +109,7 @@ themes/zee-starter/
 - Plugins kan lägga till: fälttyper, editorblock, adminsidor/widgets, routes, schema-typer, GA-events, deploy-mål
 - Livscykel: install → enable → disable → uninstall (med egna migrationer)
 
-**Store (senare)**
+**Store** (byggd, se [STORE.md](STORE.md))
 - Ett register (eget "mini-Packagist"): ett JSON-index + en webbplats för listning
 - Bläddra, installera och uppdatera direkt från admin
 - Webbhotell utan Composer/CLI: erbjud även **färdigbyggda zip-filer** (med signatur/checksumma)

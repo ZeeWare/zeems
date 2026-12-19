@@ -15,14 +15,6 @@
             <h2>{{ __('admin.settings.general') }}</h2>
             @include('install.partials.input', ['name' => 'site_name', 'label' => __('admin.settings.site_name'), 'value' => $values['site_name'], 'required' => true])
             @include('install.partials.input', ['name' => 'site_tagline', 'label' => __('admin.settings.site_tagline'), 'value' => $values['site_tagline'], 'hint' => __('admin.settings.site_tagline_hint')])
-            <div class="field">
-                <label for="theme">{{ __('admin.settings.theme') }}</label>
-                <select id="theme" name="theme">
-                    @foreach ($themes as $key => $theme)
-                        <option value="{{ $key }}" @selected(old('theme', $values['theme']) === $key)>{{ $theme['name'] ?? $key }} {{ $theme['version'] ?? '' }}</option>
-                    @endforeach
-                </select>
-            </div>
         </section>
 
         <section class="card" id="publishing">

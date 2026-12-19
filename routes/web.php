@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\MarkStaticPreview;
 use App\Http\Middleware\SetInstallerLocale;
 use App\Http\Middleware\SetSiteLocale;
+use App\Http\Middleware\ThemePreviewBar;
 use Illuminate\Support\Facades\Route;
 
 // Installation wizard. Locked by EnsureNotInstalled once ZeeMS is installed.
@@ -87,11 +88,30 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
             Route::put('{plugin}/settings', [Admin\PluginController::class, 'saveSettings'])->name('settings.update');
             Route::delete('{plugin}', [Admin\PluginController::class, 'destroy'])->name('destroy');
         });
+
+        Route::middleware('can:'.Permission::THEMES_MANAGE)->prefix('themes')->name('themes.')->group(function () {
+            Route::get('/', [Admin\ThemeController::class, 'index'])->name('index');
+            Route::post('/', [Admin\ThemeController::class, 'upload'])->name('upload');
+            Route::post('preview/stop', [Admin\ThemeController::class, 'stopPreview'])->name('preview.stop');
+            Route::post('{theme}/activate', [Admin\ThemeController::class, 'activate'])->name('activate');
+            Route::post('{theme}/preview', [Admin\ThemeController::class, 'preview'])->name('preview');
+            Route::delete('{theme}', [Admin\ThemeController::class, 'destroy'])->name('destroy');
+        });
+
+        // The store checks plugins.manage or themes.manage for each type.
+        Route::prefix('store')->name('store.')->controller(Admin\StoreController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('refresh', 'refresh')->name('refresh');
+            Route::get('updates', 'updates')->name('updates');
+            Route::post('updates', 'update')->name('update');
+            Route::get('{type}/{slug}', 'show')->name('show');
+            Route::post('{type}/{slug}', 'install')->name('install');
+        });
     });
 });
 
 // Public site. The catch-all page route must stay last.
-Route::middleware([SetSiteLocale::class, MarkStaticPreview::class])->group(function () {
+Route::middleware([SetSiteLocale::class, MarkStaticPreview::class, ThemePreviewBar::class])->group(function () {
     Route::get('sitemap.xml', [Front\SeoFilesController::class, 'sitemap'])->name('sitemap');
     Route::get('robots.txt', [Front\SeoFilesController::class, 'robots'])->name('robots');
     Route::get('themes/{theme}/{path}', Front\ThemeAssetController::class)->where('path', '.*')->name('theme.asset');

@@ -78,4 +78,32 @@ return [
         'max_upload_kb' => 20480,
     ],
 
+    /*
+    | Themes: one folder per theme in themes/, each with a theme.json. Uploads
+    | let administrators install themes from a zip file in the admin.
+    */
+    'themes' => [
+        'path' => env('ZEEMS_THEMES_PATH', base_path('themes')),
+        'uploads' => (bool) env('ZEEMS_THEME_UPLOADS', true),
+    ],
+
+    /*
+    | The plugin and theme store. The registry is a JSON index of plugins and
+    | themes (see docs/STORE.md): an https:// address, or a path on the server.
+    | Every release in it is signed with Ed25519, and ZeeMS installs only
+    | releases signed by one of the public keys (base64, separated by commas).
+    | List two keys while moving a registry to a new key.
+    */
+    'store' => [
+        'enabled' => (bool) env('ZEEMS_STORE', true),
+        'registry' => env('ZEEMS_STORE_REGISTRY', ''),
+        'public_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('ZEEMS_STORE_PUBLIC_KEYS', ''))))),
+        // The registry is fetched again when the copy is older than this.
+        'max_age_hours' => 24,
+        'cache_path' => storage_path('app/zeems/registry.json'),
+        'max_download_kb' => 51200,
+        // Check that an updated plugin or theme still loads, in a separate PHP process.
+        'health_check' => (bool) env('ZEEMS_STORE_HEALTH_CHECK', true),
+    ],
+
 ];

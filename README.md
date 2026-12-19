@@ -7,8 +7,7 @@ HTML on publish).
 
 > Status: early development. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 > for the plan and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next:
-> a plugin and theme store, then an MCP server so AI assistants can run the
-> whole site (both in Swedish).
+> an MCP server so AI assistants can run the whole site (both in Swedish).
 
 ## What works today
 
@@ -21,7 +20,11 @@ HTML on publish).
   when an address changes, a redirect manager and an SEO health panel
 - **Google Analytics 4** with Consent Mode v2 and a built-in cookie banner,
   and **statistics in the admin** from the GA4 Data API (see below)
-- **Themes** in `themes/`, with the `zee-starter` theme included
+- **Themes** in `themes/`, with the `zee-starter` theme included: installed
+  from a zip, previewed on your own site and then activated (see below)
+- **A plugin and theme store** in the admin: search, install with one click,
+  and updates with automatic rollback, from a registry of signed releases
+  (see below)
 - **Static mode**: the whole site rendered to plain HTML files that can be
   hosted anywhere, rebuilt automatically when content changes and **sent to
   FTP/FTPS, SFTP, Amazon S3 (or R2, B2, Spaces, MinIO) or Netlify**
@@ -32,8 +35,8 @@ HTML on publish).
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: a plugin and theme store, then an MCP server so an AI assistant
-can do everything the admin can (see [docs/ROADMAP.md](docs/ROADMAP.md)).
+Coming next: an MCP server so an AI assistant can do everything the admin can
+(see [docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Blocks
 
@@ -87,7 +90,7 @@ password empty and ZeeMS makes one that is shown once, to hand over.
 
 | Role | Can |
 | --- | --- |
-| Administrator | everything: users, settings, theme, the statistics connection, where the site is sent |
+| Administrator | everything: users, settings, plugins, themes, the store, the statistics connection, where the site is sent |
 | Editor | all content: write, review and publish every page, media, redirects, build and send the site |
 | Author | write their own pages and send them for review, upload images |
 | Analyst | see the overview and the statistics |
@@ -117,6 +120,26 @@ update from a zip file. Three come with ZeeMS:
 A plugin that fails is skipped and its error shown in the admin, so it never
 takes the site down; `ZEEMS_SAFE_MODE=true` runs no plugins at all. See
 [docs/PLUGINS.md](docs/PLUGINS.md) to write one.
+
+## The store
+
+Under **Store**, administrators search plugins and themes by name and
+category, read what they do and what changed, and install them with one
+click. What does not run on the server's ZeeMS or PHP version is shown, with
+the reason, but cannot be installed.
+
+- Every release is a zip with a SHA-256 checksum and an Ed25519 signature;
+  ZeeMS installs only what matches the registry's public key.
+- The registry is checked every night. The menu shows how many updates there
+  are, and **Updates** lists what changed. Update one at a time or all at
+  once; if an update fails to install, migrate or load, the previous version
+  is put back.
+- The registry's address can be changed, so a company can run its own.
+- `php artisan zeems:package` builds and signs a plugin or theme for a
+  registry, and `zeems:updates` checks for and installs updates.
+
+Set it up with `ZEEMS_STORE_REGISTRY` and `ZEEMS_STORE_PUBLIC_KEYS`; see
+[docs/STORE.md](docs/STORE.md).
 
 ## Media
 
@@ -201,6 +224,13 @@ theme leaves out come from `zee-starter`.
 
 A theme can also change how a block looks: `templates/blocks/<type>.blade.php`
 replaces the default in `resources/views/blocks/`.
+
+`theme.json` takes the same fields as `plugin.json` (`name`, `version`,
+`description`, `author`, `requires`, …), plus `screenshot`: a picture in
+`assets/` shown under **Themes**. There, administrators upload a theme as a zip
+and **preview** it: the public site is shown with that theme to them alone,
+with a bar to activate it or stop the preview, while visitors and static
+builds keep the active theme.
 
 ## Requirements
 

@@ -130,7 +130,11 @@ by default. The others are in `app/Auth/Permission.php`: `pages.create`,
 
 ## Packaging
 
-Zip the folder: `plugin.json` either at the root of the zip or in one top
-folder (`hello/plugin.json` or `hello-1.0.0/plugin.json`). The slug is `slug`
-in plugin.json if present, else the folder name without the version. Uploading
-a newer version of an installed plugin updates it and runs new migrations.
+`php artisan zeems:package plugins/hello` builds `dist/hello-1.0.0.zip`, and
+signs it for the store with `--key` (see [STORE.md](STORE.md)).
+
+A zip made by hand works too: `plugin.json` either at the root of the zip or in
+one top folder (`hello/plugin.json` or `hello-1.0.0/plugin.json`). The slug is
+`slug` in plugin.json if present, else the folder name without the version.
+Uploading a newer version of an installed plugin updates it and runs new
+migrations.

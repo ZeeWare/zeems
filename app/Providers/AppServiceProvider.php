@@ -12,6 +12,7 @@ use App\Models\Redirect;
 use App\Models\Setting;
 use App\Models\User;
 use App\Static\StaticSite;
+use App\Store\Registry;
 use App\Support\Viewer;
 use App\Theme\ThemeManager;
 use Illuminate\Support\Facades\Blade;
@@ -25,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(ThemeManager::class, fn () => new ThemeManager(base_path('themes')));
+        $this->app->singleton(ThemeManager::class, fn () => new ThemeManager((string) config('zeems.themes.path')));
+        $this->app->singleton(Registry::class, fn () => Registry::fromConfig());
         $this->app->bind(MediaManager::class, fn () => MediaManager::fromConfig());
 
         $this->app->singleton(BlockRegistry::class, function () {

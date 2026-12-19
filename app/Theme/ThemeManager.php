@@ -2,28 +2,58 @@
 
 namespace App\Theme;
 
+use App\Auth\Permission;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Packages\PackageException;
+use App\Static\StaticSite;
+use App\Support\Viewer;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
+use Throwable;
 
 /**
  * Finds themes in the themes/ folder and points the "theme::" view namespace
  * at the active one. Templates a theme leaves out come from the default theme.
+ *
+ * An administrator can preview another theme on the site before activating
+ * it: the theme is kept in their session, and only they see it. Static
+ * builds always use the active theme.
  */
 class ThemeManager
 {
     public const DEFAULT = 'zee-starter';
 
-    private bool $activated = false;
+    public const PREVIEW_SESSION_KEY = 'zeems.theme_preview';
 
-    public function __construct(private readonly string $path) {}
+    /** The theme the view namespace points at. */
+    private ?string $activated = null;
+
+    private bool $composer = false;
+
+    /** @var array<string, ThemeManifest|PackageException>|null */
+    private ?array $discovered = null;
+
+    public function __construct(private readonly string $directory) {}
+
+    public function directory(): string
+    {
+        return rtrim($this->directory, '/');
+    }
 
     public function path(?string $theme = null, string $file = ''): string
     {
-        return rtrim($this->path.'/'.($theme ?? $this->active()).'/'.ltrim($file, '/'), '/');
+        return rtrim($this->directory().'/'.($theme ?? $this->active()).'/'.ltrim($file, '/'), '/');
     }
 
+    /** The theme the site is shown with: the one being previewed, else the active one. */
     public function active(): string
+    {
+        return $this->previewing() ?? $this->activeSetting();
+    }
+
+    /** The theme visitors see, whatever is being previewed. */
+    public function activeSetting(): string
     {
         $theme = (string) Setting::get('theme.active', self::DEFAULT);
 
@@ -32,45 +62,130 @@ class ThemeManager
 
     public function exists(string $theme): bool
     {
-        return preg_match('/^[a-z0-9][a-z0-9_-]*$/', $theme) === 1 && is_file($this->path($theme, 'theme.json'));
+        return preg_match(ThemeManifest::SLUG_PATTERN, $theme) === 1 && is_file($this->path($theme, 'theme.json'));
     }
 
     /**
-     * Every installed theme's theme.json, keyed by folder name.
+     * Every theme folder, valid or not, by slug.
      *
-     * @return array<string, array<string, mixed>>
+     * @return array<string, ThemeManifest|PackageException>
      */
     public function all(): array
     {
-        $themes = [];
-
-        foreach (glob($this->path.'/*/theme.json') ?: [] as $file) {
-            $themes[basename(dirname($file))] = json_decode((string) file_get_contents($file), true) ?: [];
+        if ($this->discovered !== null) {
+            return $this->discovered;
         }
 
-        ksort($themes);
+        $found = [];
 
-        return $themes;
+        foreach (is_dir($this->directory()) ? File::directories($this->directory()) : [] as $dir) {
+            if (str_starts_with(basename($dir), '.')) {
+                continue;
+            }
+
+            try {
+                $found[basename($dir)] = ThemeManifest::fromDirectory($dir);
+            } catch (PackageException $e) {
+                $found[basename($dir)] = $e;
+            }
+        }
+
+        ksort($found);
+
+        return $this->discovered = $found;
     }
 
-    /** @return array<string, mixed> */
-    public function manifest(?string $theme = null): array
+    /** @return array<string, ThemeManifest> The themes that can be used. */
+    public function valid(): array
     {
-        return $this->all()[$theme ?? $this->active()] ?? [];
+        return array_filter($this->all(), fn ($theme) => $theme instanceof ThemeManifest);
+    }
+
+    public function find(string $slug): ?ThemeManifest
+    {
+        $theme = $this->all()[$slug] ?? null;
+
+        return $theme instanceof ThemeManifest ? $theme : null;
+    }
+
+    /** The manifest of the theme the site is shown with. */
+    public function manifest(?string $theme = null): ?ThemeManifest
+    {
+        return $this->find($theme ?? $this->active());
+    }
+
+    /** Make a theme the one visitors see. */
+    public function use(string $slug): void
+    {
+        $theme = $this->find($slug) ?? throw new PackageException(__('admin.themes.errors.not_found', ['slug' => $slug]));
+
+        if ($reason = $theme->incompatibility()) {
+            throw new PackageException($reason);
+        }
+
+        Setting::put(['theme.active' => $slug]);
+        StaticSite::contentChanged();
+    }
+
+    /** Remove a theme that is not in use. */
+    public function delete(string $slug): void
+    {
+        if ($slug === $this->activeSetting() || $slug === self::DEFAULT) {
+            throw new PackageException(__('admin.themes.errors.in_use'));
+        }
+
+        $path = $this->path($slug);
+        if (! preg_match(ThemeManifest::SLUG_PATTERN, $slug) || ! is_dir($path)) {
+            throw new PackageException(__('admin.themes.errors.not_found', ['slug' => $slug]));
+        }
+
+        File::deleteDirectory($path);
+        $this->refresh();
+    }
+
+    /** The theme the signed-in administrator is previewing, if any. */
+    public function previewing(): ?string
+    {
+        if (Viewer::isStaticBuild() || ! app()->bound('request') || ! request()->hasSession()) {
+            return null;
+        }
+
+        try {
+            $theme = request()->session()->get(self::PREVIEW_SESSION_KEY);
+
+            return is_string($theme) && $this->find($theme) && auth()->user()?->can(Permission::THEMES_MANAGE) ? $theme : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public function refresh(): void
+    {
+        $this->discovered = null;
     }
 
     public function activate(): void
     {
-        if ($this->activated) {
+        $theme = $this->active();
+
+        if ($this->activated === $theme) {
             return;
         }
 
         $paths = array_unique([
-            $this->path($this->active(), 'templates'),
+            $this->path($theme, 'templates'),
             $this->path(self::DEFAULT, 'templates'),
         ]);
 
         View::replaceNamespace('theme', $paths);
+        View::flushFinderCache();
+        $this->activated = $theme;
+
+        if ($this->composer) {
+            return;
+        }
+
+        $this->composer = true;
 
         View::composer('theme::*', function ($view) {
             $view->with([
@@ -85,15 +200,14 @@ class ThemeManager
                     ->limit(8)->get(['id', 'title', 'slug', 'is_home']),
             ]);
         });
-
-        $this->activated = true;
     }
 
     /** URL of a file in the active theme's assets/ folder. */
-    public function asset(string $file): string
+    public function asset(string $file, ?string $theme = null): string
     {
-        $version = $this->manifest()['version'] ?? '1';
+        $theme ??= $this->active();
+        $version = $this->find($theme)?->version() ?? '1';
 
-        return url('themes/'.$this->active().'/'.ltrim($file, '/')).'?v='.rawurlencode((string) $version);
+        return url('themes/'.$theme.'/'.ltrim($file, '/')).'?v='.rawurlencode($version);
     }
 }

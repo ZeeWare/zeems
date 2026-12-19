@@ -4,5 +4,7 @@
     "description": "A clean, fast starter theme for ZeeMS: system fonts, no JavaScript, works in both dynamic and static mode.",
     "author": "ZeeMS",
     "license": "GPL-3.0-or-later",
-    "zeems": ">=0.1"
+    "requires": {
+        "zeems": ">=0.1"
+    }
 }

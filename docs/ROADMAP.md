@@ -15,35 +15,14 @@ i den ordning det ska byggas.
 - Plugins: plugin-API med block, krokar, adminsidor, inställningar och
   migrationer, installation från zip, och tre medföljande plugins
   (se [PLUGINS.md](PLUGINS.md))
+- Plugin- och temabutik: teman som paket med förhandsvisning, ett register med
+  signerade releaser (SHA-256 och Ed25519), butiken i admin, dagliga
+  uppdateringar med automatisk återställning och `zeems:package` för
+  utvecklare (se [STORE.md](STORE.md))
 
 ## Nästa
 
-### 1. Plugin- och temabutik
-
-En butik i admin där administratörer hittar, installerar och uppdaterar
-plugins och teman, utan att ladda ner zip-filer själva.
-
-- **Teman som paket**: teman får samma hantering som plugins: installera och
-  uppdatera från zip, aktivera, ta bort, med krav på ZeeMS-version i
-  `theme.json`. Förhandsvisa ett tema på den egna webbplatsen innan det aktiveras.
-- **Register**: ett JSON-index med alla plugins och teman, deras versioner,
-  krav, skärmbilder och nedladdningsadresser. Adressen till registret går att
-  ändra, så att företag kan ha ett eget.
-- **Signerade releaser**: varje zip-fil har en SHA-256-summa och en
-  Ed25519-signatur. ZeeMS installerar bara det som stämmer med registrets
-  publika nyckel.
-- **Butiken i admin**: sök, kategorier, beskrivningar och skärmbilder, och
-  installera med ett klick. Det som inte fungerar med serverns ZeeMS- eller
-  PHP-version visas men går inte att installera.
-- **Uppdateringar**: ZeeMS kollar registret dagligen och visar vilka
-  plugins och teman som har nya versioner, med vad som ändrats. Uppdatera ett
-  i taget eller alla på en gång, med automatisk återställning om
-  uppdateringen misslyckas.
-- **För utvecklare**: `php artisan zeems:package` bygger och signerar en zip.
-  Ett plugin eller tema publiceras genom en pull request till registrets
-  repo, och märks som verifierat efter granskning.
-
-### 2. MCP-server – låt en AI sköta webbplatsen
+### 1. MCP-server – låt en AI sköta webbplatsen
 
 En inbyggd [MCP-server](https://modelcontextprotocol.io) så att en AI-assistent
 (Claude, eller en annan MCP-klient) kan göra allt som går att göra i admin,
@@ -71,7 +50,7 @@ direkt och utan att klicka i gränssnittet.
 - **Butiken via AI**: AI:n kan söka i butiken och föreslå plugins och teman,
   men en administratör godkänner installationen.
 
-### 3. Sedan
+### 2. Sedan
 
 - Flerspråkiga webbplatser
 - Egna innehållstyper och fält (t.ex. inlägg, produkter, evenemang)

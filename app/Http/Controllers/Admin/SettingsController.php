@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Seo\Analytics;
 use App\Static\StaticSite;
-use App\Theme\ThemeManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -18,13 +17,12 @@ use InvalidArgumentException;
 
 class SettingsController extends Controller
 {
-    public function edit(ThemeManager $themes): View
+    public function edit(): View
     {
         return view('admin.settings', [
             'values' => [
                 'site_name' => Setting::get('site.name', config('app.name')),
                 'site_tagline' => Setting::get('site.tagline'),
-                'theme' => $themes->active(),
                 'site_mode' => Setting::get('site.mode', 'dynamic'),
                 'static_url' => Setting::get('static.url'),
                 'static_auto_build' => Setting::get('static.auto_build', true),
@@ -36,13 +34,12 @@ class SettingsController extends Controller
                 'seo_default_og_image' => Setting::get('seo.default_og_image'),
                 'seo_discourage_indexing' => Setting::get('seo.discourage_indexing', false),
             ],
-            'themes' => $themes->all(),
             'ga4Account' => Ga4Client::fromSettings()?->account->email,
             'ga4HasKey' => is_string(Setting::get('ga4.credentials')),
         ]);
     }
 
-    public function update(Request $request, ThemeManager $themes): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
         $request->merge([
             'ga4_measurement_id' => strtoupper(trim((string) $request->input('ga4_measurement_id'))) ?: null,
@@ -53,7 +50,6 @@ class SettingsController extends Controller
         $data = $request->validate([
             'site_name' => ['required', 'string', 'max:120'],
             'site_tagline' => ['nullable', 'string', 'max:255'],
-            'theme' => ['required', Rule::in(array_keys($themes->all()))],
             'site_mode' => ['required', Rule::in(config('zeems.modes'))],
             'static_url' => ['nullable', 'url', 'max:255'],
             'ga4_measurement_id' => ['nullable', 'regex:'.Analytics::MEASUREMENT_ID_PATTERN],
@@ -72,7 +68,6 @@ class SettingsController extends Controller
         Setting::put([
             'site.name' => $data['site_name'],
             'site.tagline' => $data['site_tagline'] ?? null,
-            'theme.active' => $data['theme'],
             'site.mode' => $data['site_mode'],
             'static.url' => $data['static_url'] ?? null,
             'static.auto_build' => $request->boolean('static_auto_build'),
@@ -92,7 +87,7 @@ class SettingsController extends Controller
             Setting::put(['ga4.credentials' => null]);
         }
 
-        // Name, theme, analytics and SEO settings all show on every page.
+        // Name, analytics and SEO settings all show on every page.
         StaticSite::contentChanged();
 
         return redirect()->route('admin.settings.edit')->with('status', __('admin.settings.saved'));

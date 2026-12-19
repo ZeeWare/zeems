@@ -35,10 +35,13 @@ final class Permission
     /** Install, enable, configure and delete plugins. */
     public const PLUGINS_MANAGE = 'plugins.manage';
 
+    /** Install, preview, activate and delete themes. */
+    public const THEMES_MANAGE = 'themes.manage';
+
     public const ALL = [
         self::PAGES_CREATE, self::PAGES_EDIT_ANY, self::PAGES_PUBLISH,
         self::MEDIA_UPLOAD, self::MEDIA_MANAGE_ANY, self::REDIRECTS_MANAGE,
         self::SITE_PUBLISH, self::DEPLOY_CONFIGURE, self::ANALYTICS_VIEW,
-        self::SETTINGS_MANAGE, self::USERS_MANAGE, self::PLUGINS_MANAGE,
+        self::SETTINGS_MANAGE, self::USERS_MANAGE, self::PLUGINS_MANAGE, self::THEMES_MANAGE,
     ];
 }
