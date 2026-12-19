@@ -16,7 +16,7 @@ final class Feed
 
     public static function rss(ContentType $type): string
     {
-        $entries = $type->entries()->published()->inLanguage()->with(['contentType', 'author'])
+        $entries = $type->entries()->published()->inLanguage($type->contentLocale())->with(['contentType', 'author'])
             ->orderByDesc('published_at')->orderByDesc('id')->limit(self::ITEMS)->get();
         $site = SeoMeta::siteName();
         $self = $type->url().'/feed.xml';

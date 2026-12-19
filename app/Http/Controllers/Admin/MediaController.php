@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Languages\Languages;
 use App\Media\MediaManager;
 use App\Models\Media;
 use Illuminate\Http\JsonResponse;
@@ -83,7 +84,13 @@ class MediaController extends Controller
     public function update(Request $request, Media $medium): RedirectResponse
     {
         $this->authorize('update', $medium);
-        $medium->update($request->validate(['alt' => ['nullable', 'string', 'max:500']]));
+        $data = $request->validate(['alt' => ['nullable', 'string', 'max:500'], 'alt_translations' => ['nullable', 'array'], 'alt_translations.*' => ['nullable', 'string', 'max:500']]);
+        // Alt text in the other languages; empty means the main language's.
+        $data['alt_translations'] = array_filter(
+            array_intersect_key((array) ($data['alt_translations'] ?? []), Languages::all()),
+            fn ($alt) => filled($alt),
+        ) ?: null;
+        $medium->update($data);
 
         return redirect()->route('admin.media.edit', $medium)->with('status', __('admin.media.saved'));
     }

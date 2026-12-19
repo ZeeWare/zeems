@@ -284,6 +284,8 @@ final class EntryTools
             'og_image' => $entry->og_image,
             'translations' => PageTools::translations($entry),
             'translated_from_id' => $entry->translated_from_id,
+            'outdated' => $entry->isOutdated(),
+            'source_changes' => $entry->isOutdated() ? $entry->sourceChanges() : null,
             'pending_proposals' => Proposal::query()->pending()->where('entry_id', $entry->id)->get()
                 ->map(fn (Proposal $p) => ['id' => $p->id, 'fields' => array_keys($p->setRelation('entry', $entry)->diff()), 'created_at' => $p->created_at->toIso8601String()])->all(),
             'admin_url' => route('admin.entries.edit', [$entry->contentType, $entry]),

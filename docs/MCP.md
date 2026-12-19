@@ -70,7 +70,7 @@ The log keeps 90 days (`model:prune` in the scheduler).
 | --- | --- | --- |
 | Pages | `list_pages`, `get_page`, `create_page`, `update_page`, `delete_page`, `list_block_types` | `pages.create` (and the page policy) |
 | Content types | `list_content_types`, `list_entries`, `get_entry`, `create_entry`, `update_entry`, `delete_entry` | `pages.create` (and the entry policy) |
-| Languages | `list_languages`, `create_translation` | everyone, `pages.create` |
+| Languages | `list_languages`, `create_translation`, `mark_translation_up_to_date` | everyone, `pages.create` |
 | Media | `list_media`, `upload_media` (https:// URL or base64), `update_media` (alt text), `delete_media` | `media.upload` |
 | Redirects | `list_redirects`, `create_redirect`, `delete_redirect` | `redirects.manage` |
 | SEO | `seo_report` | everyone |
@@ -93,7 +93,11 @@ On a site with several languages, `list_pages` and `list_entries` take a
 page by its path in any language (`/en/about-us`). `create_translation` makes
 a page or entry in another language, linked to its source: the assistant
 gives the translated title, blocks and SEO fields, and the rest is copied.
-Translations follow the same review rules as everything else.
+Translations follow the same review rules as everything else. A
+translation whose source has changed since is `outdated`, and `get_page` and
+`get_entry` show its `source_changes`; after translating them,
+`mark_translation_up_to_date` clears the mark. `update_media` takes a
+`locale` for alt text in another language.
 
 Some things are left to people on purpose:
 

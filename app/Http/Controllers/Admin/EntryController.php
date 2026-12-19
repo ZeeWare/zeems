@@ -29,7 +29,8 @@ class EntryController extends Controller
     public function index(Request $request, ContentType $contentType): View
     {
         $filter = in_array($request->query('filter'), ['mine', 'review', 'drafts'], true) ? $request->query('filter') : '';
-        $locale = Languages::isMultilingual() ? Languages::codeOrDefault($request->query('locale')) : null;
+        // Types that are not translated have one list, in the main language.
+        $locale = Languages::isMultilingual() && $contentType->isTranslatable() ? self::listLanguage($request) : null;
 
         $entries = $contentType->entries()->with('author')
             ->when($locale, fn ($q) => $q->where('locale', $locale))
@@ -58,7 +59,7 @@ class EntryController extends Controller
     public function create(Request $request, ContentType $contentType): View
     {
         return $this->form($contentType, new Entry([
-            'locale' => Languages::codeOrDefault($request->query('locale')),
+            'locale' => $contentType->contentLocale(Languages::codeOrDefault($request->query('locale'))),
             'status' => Page::STATUS_DRAFT,
             'fields' => [],
             'blocks' => [],
@@ -103,8 +104,12 @@ class EntryController extends Controller
         $language = Languages::find((string) $request->input('locale'));
         $entry->setRelation('contentType', $contentType);
 
-        if ($language === null || $language->code === $entry->locale) {
+        if ($language === null || $language->code === $entry->locale || ! $contentType->isTranslatable()) {
             return back()->withErrors(['locale' => __('admin.languages.errors.unknown')]);
+        }
+
+        if (! $request->user()->canWriteLanguage($language->code)) {
+            return back()->withErrors(['locale' => __('admin.languages.errors.not_yours', ['name' => $language->name])]);
         }
 
         if ($existing = $entry->translation($language->code)) {
@@ -119,6 +124,15 @@ class EntryController extends Controller
         return redirect()->route('admin.entries.edit', [$contentType, $translation])->with('status', __('admin.languages.translated', [
             'name' => $language->name, 'source' => $entry->language()->name,
         ]));
+    }
+
+    /** The source's changes have been translated. */
+    public function upToDate(ContentType $contentType, Entry $entry): RedirectResponse
+    {
+        $this->authorize('update', $entry);
+        $entry->setRelation('contentType', $contentType)->markUpToDate();
+
+        return redirect()->route('admin.entries.edit', [$contentType, $entry])->with('status', __('admin.languages.marked_up_to_date'));
     }
 
     public function destroy(ContentType $contentType, Entry $entry): RedirectResponse
@@ -174,10 +188,23 @@ class EntryController extends Controller
             'statuses' => PageInput::allowedStatuses(request()->user()),
             'blocks' => $old !== null ? (json_decode((string) $old, true) ?: []) : array_values($entry->blocks ?? []),
             'blockTypes' => app(BlockRegistry::class)->editorSchema(),
-            'translations' => $entry->adminTranslations(fn (Entry $e) => route('admin.entries.edit', [$type, $e])),
-            'translateUrl' => $entry->exists ? route('admin.entries.translate', [$type, $entry]) : null,
+            'translations' => $type->isTranslatable() ? $entry->adminTranslations(fn (Entry $e) => route('admin.entries.edit', [$type, $e])) : [],
+            'translateUrl' => $entry->exists && $type->isTranslatable() ? route('admin.entries.translate', [$type, $entry]) : null,
+            'upToDateUrl' => $entry->exists && request()->user()->can('update', $entry) ? route('admin.entries.up-to-date', [$type, $entry]) : null,
             'source' => $entry->exists ? $entry->source() : null,
             'proposals' => $entry->exists ? Proposal::query()->pending()->with(['user', 'entry.contentType'])->where('entry_id', $entry->id)->latest()->get() : collect(),
         ]);
+    }
+
+    /** The language a list shows: the one asked for, else the main one, or the user's first when they may not write in it. */
+    private static function listLanguage(Request $request): string
+    {
+        if (Languages::find($request->query('locale'))) {
+            return $request->query('locale');
+        }
+
+        return $request->user()->canWriteLanguage(Languages::defaultCode())
+            ? Languages::defaultCode()
+            : (array_key_first($request->user()->writableLanguages()) ?? Languages::defaultCode());
     }
 }

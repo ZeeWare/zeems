@@ -460,6 +460,14 @@ class McpTest extends TestCase
         $this->assertSame($page->translation_group, $translation->translation_group);
 
         $this->fails($token, 'create_translation', ['page_id' => $page->id, 'locale' => 'sv', 'title' => 'Igen']);
+
+        // The source changes: the translation shows what, until it is marked as up to date.
+        $page->update(['meta_description' => 'New description']);
+        $read = $this->ok($token, 'get_page', ['id' => $translation->id]);
+        $this->assertTrue($read['outdated']);
+        $this->assertSame('meta_description', $read['source_changes'][0]['part']);
+        $this->assertTrue($this->ok($token, 'get_page', ['id' => $page->id])['translations']['sv']['outdated']);
+        $this->assertFalse($this->ok($token, 'mark_translation_up_to_date', ['page_id' => $translation->id])['outdated']);
         $this->assertSame('Om oss', $this->ok($token, 'get_page', ['path' => '/sv/om-oss'])['title']);
         $this->assertSame(['Om oss'], array_column($this->ok($token, 'list_pages', ['locale' => 'sv'])['pages'], 'title'));
 

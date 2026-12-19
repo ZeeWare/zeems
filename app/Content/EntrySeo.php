@@ -3,6 +3,7 @@
 namespace App\Content;
 
 use App\Languages\Alternates;
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\Setting;
@@ -31,7 +32,8 @@ final class EntrySeo
         $seo = new SeoMeta(
             title: $entry->meta_title ?: "{$entry->title} – $site",
             description: $description ?: null,
-            canonical: $entry->canonical_url ?: $entry->url(),
+            // Entries that are not translated have one address that counts: the main language's.
+            canonical: $entry->canonical_url ?: $entry->url($type->isTranslatable() ? null : Languages::defaultCode()),
             noindex: $entry->noindex || ! $entry->isPublished(),
             type: 'article',
             image: $image,

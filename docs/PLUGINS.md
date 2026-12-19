@@ -177,6 +177,8 @@ Field types: `text`, `textarea`, `markdown`, `number`, `date`, `datetime`,
 `group` (with `fields`, the fields of each row; plain types only).
 `schema` is a schema.org property, optionally with a type: `subEvent:Event`.
 `segment` gives each value of a `select` or `tags` field its own page.
+On a multilingual site, `"shared": true` makes a field the same in every
+language, and `"translatable": false` in `settings` a whole type.
 Administrators can change the names and the address, or make the type their
 own; a type the site already has with the same handle is never taken over.
 

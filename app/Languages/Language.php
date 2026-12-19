@@ -17,6 +17,8 @@ final class Language
         public readonly string $prefix,
         public readonly bool $published,
         public readonly bool $isDefault,
+        // The main language has no prefix, unless the site gives every language one.
+        public readonly bool $hasPrefix = true,
     ) {}
 
     /** For hreflang and <html lang>: "sv-SE", or just "sv". */
@@ -41,10 +43,10 @@ final class Language
         };
     }
 
-    /** "" for the main language, "/en" for the others. */
+    /** "" for the main language (unless every language has a prefix), "/en" for the others. */
     public function pathPrefix(): string
     {
-        return $this->isDefault ? '' : '/'.$this->prefix;
+        return $this->hasPrefix ? '/'.$this->prefix : '';
     }
 
     /** A site path in this language: "/about" becomes "/en/about", "/" becomes "/en". */
@@ -52,7 +54,7 @@ final class Language
     {
         $path = '/'.ltrim($path, '/');
 
-        if ($this->isDefault) {
+        if (! $this->hasPrefix) {
             return $path;
         }
 
@@ -70,7 +72,7 @@ final class Language
         return $this->published || Viewer::isStaff();
     }
 
-    /** @return array{code: string, name: string, region: ?string, prefix: string, published: bool, default: bool} */
+    /** @return array{code: string, name: string, region: ?string, prefix: string, published: bool, default: bool, has_prefix: bool} */
     public function toArray(): array
     {
         return [
@@ -80,6 +82,7 @@ final class Language
             'prefix' => $this->prefix,
             'published' => $this->published,
             'default' => $this->isDefault,
+            'has_prefix' => $this->hasPrefix,
         ];
     }
 }

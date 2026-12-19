@@ -32,6 +32,8 @@ class ContentType extends Model
         'archive' => true,
         'schema_type' => null,
         'feed' => false,
+        // false: "the same in all languages", entries are not translated.
+        'translatable' => true,
     ];
 
     protected $fillable = ['handle', 'name', 'name_plural', 'prefix', 'fields', 'settings', 'languages', 'source'];
@@ -190,15 +192,27 @@ class ContentType extends Model
         return $this->hasMany(Entry::class);
     }
 
-    /** @return list<Field> */
-    public function fieldList(): array
+    /**
+     * The fields, in a language (by default the one being shown): on
+     * /en/news a field has its English label, address segment and choices.
+     *
+     * @return list<Field>
+     */
+    public function fieldList(?string $code = null): array
     {
-        return array_map(fn ($field) => Field::fromArray((array) $field), array_values((array) $this->getAttribute('fields')));
+        $code ??= Languages::currentCode();
+        $own = $code !== Languages::defaultCode() ? (array) (((array) ($this->getAttribute('languages') ?? []))[$code]['fields'] ?? []) : [];
+
+        return array_map(function ($data) use ($own) {
+            $field = Field::fromArray((array) $data);
+
+            return is_array($own[$field->key] ?? null) ? $field->translated($own[$field->key]) : $field;
+        }, array_values((array) $this->getAttribute('fields')));
     }
 
-    public function field(string $key): ?Field
+    public function field(string $key, ?string $code = null): ?Field
     {
-        foreach ($this->fieldList() as $field) {
+        foreach ($this->fieldList($code) as $field) {
             if ($field->key === $key) {
                 return $field;
             }
@@ -220,6 +234,22 @@ class ContentType extends Model
     public function hasArchive(): bool
     {
         return (bool) $this->setting('archive');
+    }
+
+    /**
+     * Entries are translated, one per language. When not, every entry is
+     * written once, in the main language, and shown under every language's
+     * address with its canonical URL in the main language (a team, say).
+     */
+    public function isTranslatable(): bool
+    {
+        return (bool) $this->setting('translatable');
+    }
+
+    /** The language the entries shown in a language are in: that one, or the main one for types that are not translated. */
+    public function contentLocale(?string $code = null): string
+    {
+        return $this->isTranslatable() ? ($code ?? Languages::currentCode()) : Languages::defaultCode();
     }
 
     /** An RSS feed at /<prefix>/feed.xml. */
@@ -259,7 +289,7 @@ class ContentType extends Model
         }
 
         $tags = [];
-        $query = $publishedOnly ? $this->entries()->published()->inLanguage() : $this->entries();
+        $query = $publishedOnly ? $this->entries()->published()->inLanguage($this->contentLocale()) : $this->entries();
 
         foreach ($query->pluck('fields') as $fields) {
             foreach ((array) (((array) $fields)[$field->key] ?? []) as $tag) {
@@ -353,7 +383,7 @@ class ContentType extends Model
      */
     public function listed(?string $code = null)
     {
-        $query = $this->entries()->published()->inLanguage($code);
+        $query = $this->entries()->published()->inLanguage($this->contentLocale($code));
         $sort = (string) $this->setting('sort_by');
         $direction = $this->setting('sort_direction') === 'asc' ? 'asc' : 'desc';
         $field = $this->field($sort);

@@ -60,7 +60,8 @@ final class Languages
     }
 
     /**
-     * Every language, the main one first, by code.
+     * Every language, in the site's order, by code. The main language comes
+     * first until the languages have been ordered.
      *
      * @return array<string, Language>
      */
@@ -77,15 +78,22 @@ final class Languages
             }
         }
 
-        $languages = [$default => self::make($stored[$default] ?? ['code' => $default], true)];
+        if (! isset($stored[$default])) {
+            $stored = [$default => ['code' => $default]] + $stored;
+        }
 
+        $languages = [];
         foreach ($stored as $code => $item) {
-            if ($code !== $default) {
-                $languages[$code] = self::make($item, false);
-            }
+            $languages[$code] = self::make($item, $code === $default);
         }
 
         return $languages;
+    }
+
+    /** Every language has a prefix, the main one too: "/sv/om-oss", with a language choice on "/". */
+    public static function prefixesEverywhere(): bool
+    {
+        return (bool) Setting::get('site.prefix_main', false) && self::isMultilingual();
     }
 
     /** More than one language: the site gets prefixes, hreflang and a language switcher. */
@@ -172,7 +180,9 @@ final class Languages
     /**
      * The language a site path is in, and the path without its prefix:
      * "en/about" gives English and "about". Unpublished languages only
-     * count for signed-in staff, unless $all.
+     * count for signed-in staff, unless $all. When every language has a
+     * prefix, a path without one gives the main language and the whole path:
+     * see hasPrefix to tell.
      *
      * @return array{0: Language, 1: string}
      */
@@ -182,7 +192,7 @@ final class Languages
         $first = strtolower(explode('/', $path, 2)[0]);
 
         foreach (self::all() as $language) {
-            if (! $language->isDefault && $language->prefix === $first && ($all || $language->published || Viewer::isStaff())) {
+            if ($language->hasPrefix && $language->prefix === $first && ($all || $language->published || Viewer::isStaff())) {
                 return [$language, trim(substr($path, strlen($first)), '/')];
             }
         }
@@ -233,6 +243,7 @@ final class Languages
             prefix: preg_match(self::PREFIX_PATTERN, $prefix) ? $prefix : $code,
             published: $isDefault || (bool) ($item['published'] ?? false),
             isDefault: $isDefault,
+            hasPrefix: ! $isDefault || (bool) Setting::get('site.prefix_main', false) && count((array) Setting::get('site.languages', [])) > 1,
         );
     }
 

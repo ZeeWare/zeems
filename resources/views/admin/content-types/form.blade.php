@@ -78,6 +78,40 @@
                             <input id="lang-{{ $code }}-plural" name="languages[{{ $code }}][name_plural]" type="text" value="{{ old("languages.$code.name_plural", $own['name_plural'] ?? '') }}" placeholder="{{ $contentType->name_plural }}">
                         </div>
                     </div>
+                    @if ($contentType->exists && $contentType->fieldList(\App\Languages\Languages::defaultCode()) !== [])
+                        <details class="field-translations">
+                            <summary>{{ __('admin.content.field_translations', ['language' => $language->name]) }}</summary>
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>{{ __('admin.content.field_label') }}</th>
+                                        <th>{{ __('admin.content.field_segment') }}</th>
+                                        <th>{{ __('admin.content.field_options') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($contentType->fieldList(\App\Languages\Languages::defaultCode()) as $field)
+                                        @php($ownField = (array) ($own['fields'][$field->key] ?? []))
+                                        <tr>
+                                            <td><input type="text" name="languages[{{ $code }}][fields][{{ $field->key }}][label]" value="{{ $ownField['label'] ?? '' }}" placeholder="{{ $field->label }}" aria-label="{{ $field->label }}"></td>
+                                            <td>
+                                                @if ($field->segment !== null)
+                                                    <input type="text" name="languages[{{ $code }}][fields][{{ $field->key }}][segment]" value="{{ $ownField['segment'] ?? '' }}" placeholder="{{ $field->segment }}" aria-label="{{ __('admin.content.field_segment') }}: {{ $field->label }}">
+                                                    @error("languages.$code.fields.{$field->key}.segment")<div class="error">{{ $message }}</div>@enderror
+                                                @endif
+                                            </td>
+                                            <td>
+                                                @if ($field->type === 'select')
+                                                    <textarea name="languages[{{ $code }}][fields][{{ $field->key }}][options]" rows="{{ min(6, count($field->options)) }}" class="mono" placeholder="{{ \App\Content\ContentTypeInput::optionsText($field->options) }}" aria-label="{{ __('admin.content.field_options') }}: {{ $field->label }}">{{ \App\Content\ContentTypeInput::optionsText((array) ($ownField['options'] ?? [])) }}</textarea>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                            <p class="hint">{{ __('admin.content.field_translations_hint') }}</p>
+                        </details>
+                    @endif
                 @endforeach
             </section>
         @endif
@@ -116,6 +150,14 @@
                 <input type="checkbox" name="settings[feed]" value="1" @checked(old('settings.feed', $settings['feed']))>
                 {{ __('admin.content.has_feed', ['url' => url(($contentType->prefix ?: 'prefix').'/feed.xml')]) }}
             </label>
+            @if (\App\Languages\Languages::isMultilingual())
+                <label class="checkbox">
+                    <input type="hidden" name="settings[translatable]" value="1">
+                    <input type="checkbox" name="settings[translatable]" value="0" @checked(! filter_var(old('settings.translatable', $settings['translatable']), FILTER_VALIDATE_BOOL))>
+                    {{ __('admin.content.not_translatable') }}
+                </label>
+                <p class="hint">{{ __('admin.content.not_translatable_hint') }}</p>
+            @endif
             <div class="row">
                 <div class="field">
                     <label for="sort_by">{{ __('admin.content.sort_by') }}</label>

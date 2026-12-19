@@ -47,6 +47,7 @@ final class Field
      * @param  bool  $multiple  For entry: link to several entries.
      * @param  string|null  $segment  For select and tags: each value gets an archive at /<prefix>/<segment>/<value>.
      * @param  list<Field>  $subfields  For group: the fields of each row.
+     * @param  bool  $shared  The same in every language: set in the main language, followed by translations.
      */
     public function __construct(
         public readonly string $key,
@@ -60,6 +61,7 @@ final class Field
         public readonly bool $multiple = false,
         public readonly ?string $segment = null,
         public readonly array $subfields = [],
+        public readonly bool $shared = false,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -86,7 +88,34 @@ final class Field
                 fn ($sub) => is_array($sub) && in_array($sub['type'] ?? 'text', self::SUBFIELD_TYPES, true) ? self::fromArray($sub) : null,
                 (array) ($data['fields'] ?? []),
             ))) : [],
+            shared: (bool) ($data['shared'] ?? false),
         );
+    }
+
+    /**
+     * The field as shown in another language: its label, address segment
+     * and choices' labels from the content type's translations.
+     *
+     * @param  array{label?: string, segment?: string, options?: array<string, string>}  $translation
+     */
+    public function translated(array $translation): self
+    {
+        $data = $this->toArray();
+        $data['label'] = ($translation['label'] ?? '') ?: $this->label;
+
+        if ($this->segment !== null && filled($translation['segment'] ?? null)) {
+            $data['segment'] = $translation['segment'];
+        }
+
+        if ($this->type === 'select') {
+            foreach ((array) ($translation['options'] ?? []) as $value => $label) {
+                if (isset($data['options'][$value]) && filled($label)) {
+                    $data['options'][$value] = (string) $label;
+                }
+            }
+        }
+
+        return self::fromArray($data);
     }
 
     /** @return array<string, mixed> */
@@ -104,6 +133,7 @@ final class Field
             'multiple' => $this->multiple ?: null,
             'segment' => $this->segment,
             'fields' => $this->type === 'group' ? array_map(fn (self $sub) => $sub->toArray(), $this->subfields) : null,
+            'shared' => $this->shared ?: null,
         ], fn ($value) => $value !== null);
     }
 
@@ -340,11 +370,11 @@ final class Field
 
         // The linked entries in the language being shown: a translation keeps
         // its source's links, and shows the translations of what they point to.
-        if ($found->contains(fn (Entry $e) => $e->locale !== $code)) {
+        if ($found->contains(fn (Entry $e) => $e->locale !== $code && $e->contentType->isTranslatable())) {
             $translated = Entry::query()->with('contentType')->published()->where('locale', $code)
                 ->whereIn('translation_group', $found->pluck('translation_group')->filter()->all())
                 ->get()->keyBy('translation_group');
-            $found = $found->map(fn (Entry $e) => $e->locale === $code ? $e : ($translated[$e->translation_group] ?? null));
+            $found = $found->map(fn (Entry $e) => $e->locale === $code || ! $e->contentType->isTranslatable() ? $e : ($translated[$e->translation_group] ?? null));
         }
 
         return collect($ids)->map(fn ($id) => $found[$id] ?? null)->filter()->values();

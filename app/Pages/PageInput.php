@@ -33,6 +33,10 @@ final class PageInput
         // A page keeps its language; a new one gets the one asked for, or the main language.
         $locale = $page?->locale ?? Languages::codeOrDefault(is_string($input['locale'] ?? null) ? $input['locale'] : null);
 
+        if (! $user->canWriteLanguage($locale)) {
+            throw ValidationException::withMessages(['locale' => __('admin.languages.errors.not_yours', ['name' => Languages::find($locale)?->name ?? $locale])]);
+        }
+
         $input['slug'] = filled($input['slug'] ?? null)
             ? strtolower(trim((string) $input['slug'], '/ '))
             : Page::uniqueSlug((string) ($input['title'] ?? ''), $page?->id, $locale);

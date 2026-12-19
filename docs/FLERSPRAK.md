@@ -290,7 +290,7 @@ Så blev det, där det skiljer sig från planen:
 - **Export och import** tar med språk och översättningsgrupper. Kopplingar
   till poster på andra språk än huvudspråket skrivs `event:konsert@en`.
 
-### Fas 2: arbeta med översättningar
+### Fas 2: arbeta med översättningar (klar)
 
 - "Kan vara inaktuell", med jämförelse av vad som ändrats i källan.
 - Översatta segment för kategori- och taggsidor (`/en/news/category/press`).
@@ -301,6 +301,46 @@ Så blev det, där det skiljer sig från planen:
 - Användare som bara får arbeta med vissa språk.
 - Statistik per språk.
 - Prefix även för huvudspråket, med språkväljare på `/`.
+
+Så blev det, där det skiljer sig från planen:
+
+- **"Kan vara inaktuell"** jämför källans text (rubrik, SEO-titel,
+  metabeskrivning, fält och block) med en ögonblicksbild som sparas när
+  översättningen görs, i kolumnen `source_snapshot`. Att bara publicera
+  eller byta adress på källan räknas alltså inte. Blocken jämförs på sina
+  id:n, som översättningen behåller. Markeringen tas bort med "Markera som
+  uppdaterad", inte när översättningen sparas, så att en rättad stavning
+  inte döljer en ändring som inte är översatt. Det fungerar för
+  översättningar som gjorts med "Översätt till …" eller `create_translation`.
+- **Fält som är samma på alla språk** kopieras till översättningarna när
+  huvudspråkets post sparas. I en översättning visas de låsta, och
+  `EntryInput` tar alltid huvudspråkets värde. De räknas inte i "kan vara
+  inaktuell".
+- **Typer som är samma på alla språk** är inställningen `translatable`
+  (av). Posterna finns bara på huvudspråket, men visas på alla språks
+  adresser (`/en/team/anna`) med huvudspråkets adress som canonical och
+  utan hreflang. Bara huvudspråkets adress står i sitemapen. Statiska byggen
+  skriver dem på alla språk.
+- **Fältens etiketter, val och segment per språk** ligger i typens
+  `languages`-kolumn, under `fields`, och redigeras i en utfällbar tabell per
+  språk i formuläret för innehållstypen. Byts ett segment läggs ingen
+  omdirigering till, precis som för huvudspråket.
+- **Ordningen** gäller alla språk, även huvudspråket: det är
+  språkväljarens ordning. Huvudspråket är bara först tills man ändrar den.
+- **Prefix för huvudspråket** är inställningen `site.prefix_main`. Då skickar
+  `/` besökaren vidare med 302 och `Vary: Accept-Language`, till första
+  språket som passar webbläsaren, annars huvudspråket. I statiskt läge är
+  `/` en sida där man väljer språk (`language-choice`, som teman kan ha en
+  egen av). Startsidornas `x-default` blir `/`. Adresser utan prefix ger 404
+  eller går till sin omdirigering.
+- **Användare per språk** är kolumnen `users.languages`. Ingen lista, eller
+  alla språk, betyder alla språk, och administratörer får alltid alla. Andra
+  språk kan läsas i admin men inte ändras, och listorna öppnar på ett språk
+  personen får skriva på.
+- **Statistik per språk** filtrerar alla GA4-rapporter på sidornas sökväg:
+  under språkets prefix, eller för ett huvudspråk utan prefix, under inget
+  annat språks. Tabellen "Sidvisningar per språk" räknas ihop från
+  sidornas sökvägar.
 
 ### Fas 3: större webbplatser
 

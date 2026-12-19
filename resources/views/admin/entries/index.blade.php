@@ -53,6 +53,7 @@
                                 @else
                                     <strong>{{ $entry->title }}</strong>
                                 @endcan
+                                @if ($locale && $entry->isOutdated(collect($translations[$entry->translation_group] ?? [])->firstWhere('id', $entry->translated_from_id)))<span class="badge badge-warn" title="{{ __('admin.languages.outdated_hint') }}">{{ __('admin.languages.outdated') }}</span>@endif
                                 @if (isset($proposed[$entry->id]))<span class="badge badge-info">{{ __('admin.ai.proposal_badge') }}</span>@endif
                                 <div class="muted mono small">{{ $entry->path() }}</div>
                             </td>
@@ -69,6 +70,7 @@
                                 @if ($code !== $locale)
                                     @include('admin.languages.cell', [
                                         'translation' => $translations[$entry->translation_group][$code] ?? null,
+                                        'group' => $translations[$entry->translation_group] ?? [],
                                         'editUrl' => fn ($t) => route('admin.entries.edit', [$contentType, $t]),
                                         'translateUrl' => route('admin.entries.translate', [$contentType, $entry]),
                                     ])

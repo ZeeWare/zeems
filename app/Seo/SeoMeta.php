@@ -94,7 +94,7 @@ final class SeoMeta
             type: $page->is_home ? 'website' : 'article',
             image: $page->og_image ?: null,
             jsonLd: $jsonLd,
-        ))->withAlternates($page->is_home ? Alternates::forHome() : Alternates::forContent($page));
+        ))->withAlternates(...$page->is_home ? [Alternates::forHome(), self::homeXDefault()] : [Alternates::forContent($page)]);
     }
 
     /** For a home page that has no page behind it yet. */
@@ -108,7 +108,7 @@ final class SeoMeta
             description: $tagline ?: null,
             canonical: self::home(),
             jsonLd: [self::website()],
-        ))->withAlternates(Alternates::forHome());
+        ))->withAlternates(Alternates::forHome(), self::homeXDefault());
     }
 
     public static function notFound(): self
@@ -134,13 +134,32 @@ final class SeoMeta
         return Languages::current()->url('/');
     }
 
+    /** The address for x-default: the main language's, or "/" for the home pages when it lets visitors choose. */
+    public ?string $xDefault = null;
+
     /** @param  array<string, string>  $alternates */
-    public function withAlternates(array $alternates): self
+    public function withAlternates(array $alternates, ?string $xDefault = null): self
     {
         // A page only in one language has nothing to point to.
         $this->alternates = count($alternates) > 1 ? $alternates : [];
+        $this->xDefault = $xDefault;
 
         return $this;
+    }
+
+    /** "/" when every language has a prefix: the choice of language. */
+    public static function forLanguageChoice(): self
+    {
+        $site = self::siteName();
+
+        return (new self(title: $site, canonical: url('/'), jsonLd: [self::website()]))
+            ->withAlternates(Alternates::forHome(), url('/'));
+    }
+
+    /** x-default for the home pages: "/" when it lets visitors choose their language. */
+    public static function homeXDefault(): ?string
+    {
+        return Languages::prefixesEverywhere() ? url('/') : null;
     }
 
     /**
@@ -159,8 +178,8 @@ final class SeoMeta
             }
         }
 
-        if (isset($this->alternates[Languages::defaultCode()])) {
-            $links[] = ['hreflang' => 'x-default', 'url' => $this->alternates[Languages::defaultCode()]];
+        if ($links !== [] && ($default = $this->xDefault ?? $this->alternates[Languages::defaultCode()] ?? null)) {
+            $links[] = ['hreflang' => 'x-default', 'url' => $default];
         }
 
         return $links;

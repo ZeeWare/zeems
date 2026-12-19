@@ -15,6 +15,7 @@ use App\Models\Entry;
 use App\Models\Page;
 use App\Pages\PageInput;
 use App\Plugins\Hooks;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * The site's languages, and translations of pages and entries. See
@@ -64,6 +65,24 @@ final class LanguageTools
 
                 throw new ToolError(__('admin.ai.errors.translation_source'));
             }));
+
+        $registry->add(Tool::make('mark_translation_up_to_date')
+            ->title('Mark a translation as up to date')
+            ->description('After translating what changed in the source (see "source_changes" in get_page or get_entry), mark the translation as up to date, so it is no longer shown as possibly out of date.')
+            ->input(['page_id' => ['type' => 'integer'], 'entry_id' => ['type' => 'integer']])
+            ->permission(Permission::PAGES_CREATE)
+            ->handle(function (array $args, Context $context) {
+                $model = match (true) {
+                    isset($args['page_id']) => Page::query()->findOrFail($args['page_id']),
+                    isset($args['entry_id']) => Entry::query()->with('contentType')->findOrFail($args['entry_id']),
+                    default => throw new ToolError(__('admin.ai.errors.translation_source')),
+                };
+                $context->subject($model instanceof Page ? 'page' : 'entry', $model->id);
+                Gate::forUser($context->user)->authorize('update', $model);
+                $model->markUpToDate();
+
+                return ['id' => $model->id, 'outdated' => $model->isOutdated()];
+            }));
     }
 
     /** For list_languages and zeems://languages. */
@@ -81,7 +100,7 @@ final class LanguageTools
                 'pages' => Page::query()->where('locale', $l->code)->count(),
                 'entries' => Entry::query()->where('locale', $l->code)->count(),
             ], Languages::all())),
-            'note' => 'Each page and entry is in one language. Translations of the same thing are linked: get_page and get_entry list them under "translations". Translate with create_translation.',
+            'note' => 'Each page and entry is in one language. Translations of the same thing are linked: get_page and get_entry list them under "translations". Translate with create_translation. A translation whose source changed since is "outdated"; get_page and get_entry show the "source_changes", and mark_translation_up_to_date clears it.',
         ];
     }
 
@@ -101,7 +120,7 @@ final class LanguageTools
         }
 
         $data = PageInput::validate($input, $context->user);
-        $page = Page::create($data + array_intersect_key($copy->getAttributes(), array_flip(['translation_group', 'translated_from_id', 'source_updated_at']))
+        $page = Page::create($data + $copy->only(['translation_group', 'translated_from_id', 'source_updated_at', 'source_snapshot'])
             + ['author_id' => $context->user->id]);
         app(Hooks::class)->fire('translation.created', $page, $source);
         $context->subject('page', $page->id);
@@ -119,6 +138,10 @@ final class LanguageTools
         $context->subject('entry', $source->id);
         $type = $source->contentType;
 
+        if (! $type->isTranslatable()) {
+            throw new ToolError(__('admin.ai.errors.not_translatable', ['type' => $type->name_plural]));
+        }
+
         $copy = $source->newTranslation($language->code);
         [$input, $note] = EntryTools::input($args, $context, null);
         $input += EntryTools::current($copy);
@@ -131,7 +154,7 @@ final class LanguageTools
         }
 
         $data = EntryInput::validate($input, $context->user, $type);
-        $entry = $type->entries()->create($data + array_intersect_key($copy->getAttributes(), array_flip(['translation_group', 'translated_from_id', 'source_updated_at']))
+        $entry = $type->entries()->create($data + $copy->only(['translation_group', 'translated_from_id', 'source_updated_at', 'source_snapshot'])
             + ['author_id' => $context->user->id]);
         app(Hooks::class)->fire('translation.created', $entry, $source);
         $context->subject('entry', $entry->id);

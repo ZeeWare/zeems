@@ -20,7 +20,7 @@
         <div class="filters">
             <nav class="segmented" aria-label="{{ __('admin.analytics.period') }}">
                 @foreach (\App\Analytics\DateRange::CHOICES as $days)
-                    <a href="{{ route('admin.analytics', ['days' => $days]) }}" @if ($days === $range->days) aria-current="true" @endif>{{ __('admin.analytics.days', ['days' => $days]) }}</a>
+                    <a href="{{ route('admin.analytics', array_filter(['days' => $days, 'locale' => $language?->code])) }}" @if ($days === $range->days) aria-current="true" @endif>{{ __('admin.analytics.days', ['days' => $days]) }}</a>
                 @endforeach
             </nav>
             <form method="post" action="{{ route('admin.analytics.refresh') }}">
@@ -30,6 +30,15 @@
             </form>
         </div>
     </div>
+
+    @if (\App\Languages\Languages::isMultilingual())
+        <nav class="tabs" aria-label="{{ __('admin.languages.language') }}">
+            <a href="{{ route('admin.analytics', ['days' => $range->days]) }}" @class(['active' => $language === null])>{{ __('admin.languages.all') }}</a>
+            @foreach (\App\Languages\Languages::all() as $code => $tab)
+                <a href="{{ route('admin.analytics', ['days' => $range->days, 'locale' => $code]) }}" @class(['active' => $language?->code === $code]) hreflang="{{ $code }}">{{ $tab->name }}</a>
+            @endforeach
+        </nav>
+    @endif
 
     @if ($error)
         <div class="alert alert-error" role="alert">
@@ -144,6 +153,14 @@
                 @include('admin.analytics.bars', ['rows' => $data['countries']])
             </section>
         </div>
+
+        @if (($data['languages'] ?? []) !== [])
+            <section class="card">
+                <h2>{{ __('admin.analytics.languages') }}</h2>
+                <p class="muted small">{{ __('admin.analytics.views') }}</p>
+                @include('admin.analytics.bars', ['rows' => array_map(fn ($r) => ['name' => $r['name'], 'value' => $r['views']], $data['languages'])])
+            </section>
+        @endif
 
         <p class="muted small footnote">{{ __('admin.analytics.footnote', ['minutes' => \App\Analytics\Ga4Reports::CACHE_MINUTES, 'property' => $property]) }}</p>
 

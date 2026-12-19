@@ -27,6 +27,13 @@
                         <textarea id="alt" name="alt" rows="2">{{ old('alt', $media->alt) }}</textarea>
                         <div class="hint">{{ __('admin.media.alt_hint') }}</div>
                     </div>
+                    @foreach (\App\Languages\Languages::all() as $code => $language)
+                        @continue($language->isDefault)
+                        <div class="field">
+                            <label for="alt-{{ $code }}">{{ __('admin.media.alt') }} ({{ $language->name }})</label>
+                            <textarea id="alt-{{ $code }}" name="alt_translations[{{ $code }}]" rows="2" lang="{{ $code }}" placeholder="{{ $media->alt }}">{{ old("alt_translations.$code", ((array) $media->alt_translations)[$code] ?? '') }}</textarea>
+                        </div>
+                    @endforeach
                     <div class="actions">
                         <span></span>
                         <button class="btn btn-primary" type="submit">{{ __('admin.save') }}</button>

@@ -121,10 +121,16 @@ class StaticSiteBuilder
     private function renderLanguage(Language $language, ?callable $progress): int
     {
         $home = $language->path('/');
-        $this->savePath($home, $language->isDefault
-            ? $this->pages->home($this->request('/'))
-            : $this->pages->show($this->request($home), ltrim($home, '/')), $progress);
+        $this->savePath($home, $language->hasPrefix
+            ? $this->pages->show($this->request($home), ltrim($home, '/'))
+            : $this->pages->home($this->request('/')), $progress);
         $count = 1;
+
+        // Every language under its prefix: "/" is a page to choose one.
+        if ($language->isDefault && $language->hasPrefix) {
+            $this->savePath('/', $this->pages->home($this->request('/')), $progress);
+            $count++;
+        }
 
         $pages = Page::query()->published()->inLanguage($language->code)->where('is_home', false)->orderBy('slug')->get();
 
@@ -161,7 +167,7 @@ class StaticSiteBuilder
                 $this->renderPath($type->path().'/feed.xml', $progress);
             }
 
-            foreach ($type->entries()->published()->inLanguage($language->code)->orderBy('slug')->get() as $entry) {
+            foreach ($type->entries()->published()->inLanguage($type->contentLocale($language->code))->orderBy('slug')->get() as $entry) {
                 $entry->setRelation('contentType', $type);
                 $this->renderPath($entry->path(), $progress);
                 $count++;

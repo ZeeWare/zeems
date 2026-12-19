@@ -12,6 +12,7 @@ use App\Seo\SeoMeta;
 use App\Support\Viewer;
 use App\Theme\ThemeManager;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -23,7 +24,46 @@ class PageController extends Controller
 
     public function home(Request $request): Response
     {
+        // Every language under its prefix: "/" sends visitors to theirs.
+        if (Languages::prefixesEverywhere()) {
+            return $this->chooseLanguage($request);
+        }
+
         return $this->homeIn(Languages::use(Languages::default()), $request);
+    }
+
+    /**
+     * "/" when every language has a prefix: a redirect to the visitor's
+     * language (from the browser's Accept-Language), or in static builds,
+     * where nothing runs, a page to choose one.
+     */
+    private function chooseLanguage(Request $request): Response
+    {
+        $this->themes->activate();
+        $languages = Languages::visible();
+        Languages::use(Languages::default());
+
+        if (Viewer::isStaticBuild()) {
+            $view = View::exists('theme::language-choice') ? 'theme::language-choice' : 'content.language-choice';
+
+            return response()->view($view, ['languages' => $languages, 'seo' => SeoMeta::forLanguageChoice()]);
+        }
+
+        $wanted = array_map(fn ($l) => strtolower(str_replace('_', '-', $l)), $request->getLanguages());
+        $choice = Languages::default();
+
+        foreach ($wanted as $code) {
+            $match = collect($languages)->first(fn ($l) => $l->code === $code || strtolower((string) $l->region) === $code)
+                ?? collect($languages)->first(fn ($l) => $l->code === explode('-', $code)[0]);
+
+            if ($match) {
+                $choice = $match;
+
+                break;
+            }
+        }
+
+        return redirect($choice->path('/'), 302)->header('Vary', 'Accept-Language');
     }
 
     public function show(Request $request, string $path): Response
@@ -34,7 +74,10 @@ class PageController extends Controller
         [$language, $slug] = Languages::split($path);
         Languages::use($language);
 
-        if ($slug === '' && ! $language->isDefault) {
+        // Every language has a prefix, and this path has none: not a page, but perhaps an old address.
+        $unprefixed = $language->hasPrefix && $slug === trim($path, '/');
+
+        if ($slug === '' && $language->hasPrefix) {
             // One address per home page: "/en", not "/EN" or "/en/".
             if (trim($path, '/') !== $language->prefix) {
                 return redirect($language->path('/'), 301);
@@ -43,7 +86,7 @@ class PageController extends Controller
             return $this->homeIn($language, $request);
         }
 
-        $page = $this->pages($request)->where('slug', strtolower($slug))->first();
+        $page = $unprefixed ? null : $this->pages($request)->where('slug', strtolower($slug))->first();
 
         if ($page) {
             // One URL per page: "/" for the home page, lower case for the rest.
@@ -55,7 +98,7 @@ class PageController extends Controller
         }
 
         // Entries and archives of content types.
-        if ($response = app(EntryController::class)->resolve($request, $slug, $path)) {
+        if (! $unprefixed && $response = app(EntryController::class)->resolve($request, $slug, $path)) {
             return $response;
         }
 

@@ -228,7 +228,7 @@ final class PageTools
                 if ($translation instanceof Entry) {
                     $translation->setRelation('contentType', $model->contentType);
                 }
-                $list[$code] = ['id' => $translation->id, 'title' => $translation->title, 'path' => $translation->path(), 'status' => $translation->displayStatus()];
+                $list[$code] = ['id' => $translation->id, 'title' => $translation->title, 'path' => $translation->path(), 'status' => $translation->displayStatus(), 'outdated' => $translation->isOutdated()];
             }
         }
 
@@ -265,6 +265,8 @@ final class PageTools
             'blocks' => $page->blocks ?? [],
             'translations' => self::translations($page),
             'translated_from_id' => $page->translated_from_id,
+            'outdated' => $page->isOutdated(),
+            'source_changes' => $page->isOutdated() ? $page->sourceChanges() : null,
             'pending_proposals' => Proposal::query()->pending()->where('page_id', $page->id)->get()
                 ->map(fn (Proposal $p) => ['id' => $p->id, 'fields' => array_keys($p->diff()), 'created_at' => $p->created_at->toIso8601String()])->all(),
             'admin_url' => route('admin.pages.edit', $page),

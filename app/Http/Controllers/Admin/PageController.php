@@ -25,7 +25,7 @@ class PageController extends Controller
         $filter = in_array($request->query('filter'), ['mine', 'review', 'drafts'], true) ? $request->query('filter') : '';
         $user = $request->user();
         // With several languages, the list shows one at a time, with a column for each of the others.
-        $locale = Languages::isMultilingual() ? Languages::codeOrDefault($request->query('locale')) : null;
+        $locale = Languages::isMultilingual() ? self::listLanguage($request) : null;
 
         $pages = Page::query()
             ->with('author')
@@ -108,6 +108,10 @@ class PageController extends Controller
             return back()->withErrors(['locale' => __('admin.languages.errors.unknown')]);
         }
 
+        if (! $request->user()->canWriteLanguage($language->code)) {
+            return back()->withErrors(['locale' => __('admin.languages.errors.not_yours', ['name' => $language->name])]);
+        }
+
         if ($existing = $page->translation($language->code)) {
             return redirect()->route('admin.pages.edit', $existing)->with('status', __('admin.languages.already_translated', ['name' => $language->name]));
         }
@@ -120,6 +124,15 @@ class PageController extends Controller
         return redirect()->route('admin.pages.edit', $translation)->with('status', __('admin.languages.translated', [
             'name' => $language->name, 'source' => $page->language()->name,
         ]));
+    }
+
+    /** The source's changes have been translated. */
+    public function upToDate(Page $page): RedirectResponse
+    {
+        $this->authorize('update', $page);
+        $page->markUpToDate();
+
+        return redirect()->route('admin.pages.edit', $page)->with('status', __('admin.languages.marked_up_to_date'));
     }
 
     public function destroy(Page $page): RedirectResponse
@@ -182,6 +195,7 @@ class PageController extends Controller
             'libraryAlt' => $libraryAlt,
             'translations' => $page->adminTranslations(fn (Page $p) => route('admin.pages.edit', $p)),
             'translateUrl' => $page->exists ? route('admin.pages.translate', $page) : null,
+            'upToDateUrl' => $page->exists && request()->user()->can('update', $page) ? route('admin.pages.up-to-date', $page) : null,
             'source' => $page->exists ? $page->source() : null,
             'proposals' => $page->exists ? Proposal::query()->pending()->with(['user', 'page'])->where('page_id', $page->id)->latest()->get() : collect(),
         ]);
@@ -197,5 +211,17 @@ class PageController extends Controller
     private function allowedStatuses(): array
     {
         return PageInput::allowedStatuses(request()->user());
+    }
+
+    /** The language a list shows: the one asked for, else the main one, or the user's first when they may not write in it. */
+    private static function listLanguage(Request $request): string
+    {
+        if (Languages::find($request->query('locale'))) {
+            return $request->query('locale');
+        }
+
+        return $request->user()->canWriteLanguage(Languages::defaultCode())
+            ? Languages::defaultCode()
+            : (array_key_first($request->user()->writableLanguages()) ?? Languages::defaultCode());
     }
 }

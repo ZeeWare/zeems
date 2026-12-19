@@ -13,7 +13,7 @@
         </div>
     </div>
 
-    @include('admin.languages.bar', ['translateUrl' => $translateUrl])
+    @include('admin.languages.bar', ['translateUrl' => $translateUrl, 'subject' => $entry, 'upToDateUrl' => $upToDateUrl])
 
     @include('admin.proposals', ['subject' => $entry])
 
@@ -36,8 +36,17 @@
                         @error('slug')<div class="error">{{ $message }}</div>@else<div class="hint">{{ __('admin.pages.slug_hint') }}</div>@enderror
                     </div>
 
+                    @php($mainEntry = $entry->exists ? \App\Content\EntryInput::mainTranslation($contentType, $entry, $entry->locale) : null)
                     @foreach ($contentType->fieldList() as $field)
-                        @include('admin.entries.field', ['field' => $field, 'value' => $entry->field($field->key)])
+                        @if ($field->shared && $mainEntry)
+                            {{-- The same in every language: changed in the main language. --}}
+                            <fieldset class="plain-fieldset shared-field" disabled>
+                                @include('admin.entries.field', ['field' => $field, 'value' => $mainEntry->field($field->key)])
+                                <p class="hint">{{ __('admin.content.field_shared_locked', ['language' => $mainEntry->language()->name]) }} <a href="{{ route('admin.entries.edit', [$contentType, $mainEntry]) }}">{{ __('admin.content.edit_main') }}</a></p>
+                            </fieldset>
+                        @else
+                            @include('admin.entries.field', ['field' => $field, 'value' => $entry->field($field->key)])
+                        @endif
                     @endforeach
                 </section>
 
@@ -48,7 +57,7 @@
                 <section class="card">
                     <h2>{{ __('admin.pages.seo_heading') }}</h2>
                     <div class="serp" aria-label="{{ __('admin.pages.serp_preview') }}">
-                        <div class="serp-url">{{ parse_url(url('/'), PHP_URL_HOST) }} › @unless ($entry->language()->isDefault){{ $entry->language()->prefix }} › @endunless{{ $contentType->prefixFor($entry->language()->code) }} › <span data-serp-path>{{ $entry->slug }}</span></div>
+                        <div class="serp-url">{{ parse_url(url('/'), PHP_URL_HOST) }} › @if ($entry->language()->hasPrefix){{ $entry->language()->prefix }} › @endif{{ $contentType->prefixFor($entry->language()->code) }} › <span data-serp-path>{{ $entry->slug }}</span></div>
                         <div class="serp-title" data-serp-title></div>
                         <div class="serp-desc" data-serp-desc></div>
                     </div>

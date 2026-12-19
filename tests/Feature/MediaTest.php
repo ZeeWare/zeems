@@ -129,6 +129,28 @@ class MediaTest extends TestCase
         $this->get('/gallery')->assertOk()->assertSee('<picture>', false);
     }
 
+    public function test_alt_text_per_language(): void
+    {
+        Setting::put(['site.locale' => 'sv', 'site.languages' => [
+            ['code' => 'sv', 'name' => 'Svenska', 'prefix' => 'sv', 'published' => true],
+            ['code' => 'en', 'name' => 'English', 'prefix' => 'en', 'published' => true],
+        ]]);
+        $this->upload($this->jpegWithExif());
+        $photo = Media::query()->firstOrFail();
+
+        $this->actingAs($this->user)->get(route('admin.media.edit', $photo))->assertOk()->assertSee('name="alt_translations[en]"', false);
+        $this->actingAs($this->user)->put(route('admin.media.update', $photo), ['alt' => 'En blå himmel', 'alt_translations' => ['en' => 'A blue sky', 'xx' => 'Nope']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['en' => 'A blue sky'], $photo->fresh()->alt_translations);
+
+        $blocks = BlockRenderer::fromMarkdown("![](/media/{$photo->path})");
+        Page::factory()->create(['slug' => 'bild', 'locale' => 'sv', 'blocks' => $blocks]);
+        Page::factory()->create(['slug' => 'picture', 'locale' => 'en', 'blocks' => $blocks]);
+
+        $this->get('/bild')->assertOk()->assertSee('alt="En blå himmel"', false);
+        $this->get('/en/picture')->assertOk()->assertSee('alt="A blue sky"', false);
+    }
+
     public function test_static_builds_include_the_media_files(): void
     {
         Setting::put(['site.mode' => 'static', 'site.url' => 'https://static.test', 'static.auto_build' => false]);

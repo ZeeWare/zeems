@@ -53,6 +53,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group
             Route::match(['post', 'put'], 'pages/preview', [Admin\PageController::class, 'preview'])->name('pages.preview');
             Route::resource('pages', Admin\PageController::class)->except('show');
             Route::post('pages/{page}/translate', [Admin\PageController::class, 'translate'])->name('pages.translate');
+            Route::post('pages/{page}/up-to-date', [Admin\PageController::class, 'upToDate'])->name('pages.up-to-date');
             Route::prefix('content/{contentType:handle}')->name('entries.')->scopeBindings()->group(function () {
                 Route::get('/', [Admin\EntryController::class, 'index'])->name('index');
                 Route::get('create', [Admin\EntryController::class, 'create'])->name('create');
@@ -61,6 +62,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group
                 Route::get('{entry}/edit', [Admin\EntryController::class, 'edit'])->name('edit');
                 Route::put('{entry}', [Admin\EntryController::class, 'update'])->name('update');
                 Route::post('{entry}/translate', [Admin\EntryController::class, 'translate'])->name('translate');
+                Route::post('{entry}/up-to-date', [Admin\EntryController::class, 'upToDate'])->name('up-to-date');
                 Route::delete('{entry}', [Admin\EntryController::class, 'destroy'])->name('destroy');
             });
             Route::post('proposals/{proposal}/apply', [Admin\ProposalController::class, 'apply'])->name('proposals.apply');
@@ -95,6 +97,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group
             Route::get('languages', [Admin\LanguageController::class, 'index'])->name('languages.index');
             Route::post('languages', [Admin\LanguageController::class, 'store'])->name('languages.store');
             Route::put('languages', [Admin\LanguageController::class, 'update'])->name('languages.update');
+            Route::post('languages/{code}/move', [Admin\LanguageController::class, 'move'])->name('languages.move');
             Route::delete('languages/{code}', [Admin\LanguageController::class, 'destroy'])->name('languages.destroy');
         });
 

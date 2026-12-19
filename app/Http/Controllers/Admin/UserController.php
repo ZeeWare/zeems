@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Auth\Role;
 use App\Http\Controllers\Controller;
+use App\Languages\Languages;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,8 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             'role' => ['required', new Enum(Role::class)],
             'password' => ['nullable', 'string', Password::min(10)],
+            'languages' => ['nullable', 'array'],
+            'languages.*' => [Rule::in(array_keys(Languages::all()))],
         ]);
 
         // No password given: make one, and show it once.
@@ -49,6 +52,7 @@ class UserController extends Controller
             'email' => Str::lower($data['email']),
             'role' => $data['role'],
             'password' => $generated ?? $data['password'],
+            'languages' => self::languages($data),
         ]);
 
         return redirect()->route('admin.users.index')
@@ -68,6 +72,8 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', new Enum(Role::class)],
             'password' => ['nullable', 'string', Password::min(10)],
+            'languages' => ['nullable', 'array'],
+            'languages.*' => [Rule::in(array_keys(Languages::all()))],
         ]);
 
         if ($user->isLastAdmin() && $data['role'] !== Role::Admin->value) {
@@ -78,6 +84,7 @@ class UserController extends Controller
             'name' => $data['name'],
             'email' => Str::lower($data['email']),
             'role' => $data['role'],
+            'languages' => self::languages($data),
         ]);
 
         if (filled($data['password'] ?? null)) {
@@ -139,5 +146,13 @@ class UserController extends Controller
         }
 
         return implode('-', $groups);
+    }
+
+    /** The languages chosen for the user; none or all of them means every language. */
+    private static function languages(array $data): ?array
+    {
+        $languages = array_values(array_unique((array) ($data['languages'] ?? [])));
+
+        return $languages === [] || count($languages) >= count(Languages::all()) ? null : $languages;
     }
 }

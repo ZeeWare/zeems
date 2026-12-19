@@ -45,12 +45,17 @@ i den ordning det ska byggas.
   namn per språk för innehållstyper, `hreflang`, sitemap med alla språk,
   språkväljare i temat, statiska byggen per språk, admins språk per
   användare och MCP-verktyg för översättning (se [FLERSPRAK.md](FLERSPRAK.md))
+- Flerspråkiga webbplatser, fas 2: inaktuella översättningar med vad som
+  ändrats, fält och innehållstyper som är samma på alla språk, översatta
+  fältnamn, val och adresser för kategori- och taggsidor, alt-text per språk,
+  användare som bara får arbeta med vissa språk, statistik per språk, ordning
+  på språken och prefix även för huvudspråket
 
 ## Nästa
 
-- Flerspråkiga webbplatser, fas 2 och 3: inaktuella översättningar, fält som
-  är samma på alla språk, egen domän per språk med mera, se
-  [FLERSPRAK.md](FLERSPRAK.md)
+- Flerspråkiga webbplatser, fas 3: egen domän per språk, XLIFF för
+  översättningsbyråer, banderoll med besökarens språk och språk som skrivs
+  från höger till vänster, se [FLERSPRAK.md](FLERSPRAK.md)
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)

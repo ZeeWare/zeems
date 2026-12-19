@@ -36,6 +36,21 @@
                 @enderror
             </div>
 
+            @if (\App\Languages\Languages::isMultilingual())
+                <div class="field">
+                    <label>{{ __('admin.users.languages') }}</label>
+                    <div class="options-inline">
+                        @foreach (\App\Languages\Languages::all() as $code => $language)
+                            <label class="checkbox">
+                                <input type="checkbox" name="languages[]" value="{{ $code }}" @checked(in_array($code, old('languages', (array) ($user->languages ?: array_keys(\App\Languages\Languages::all()))), true))>
+                                {{ $language->name }}
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('languages.*')<div class="error">{{ $message }}</div>@else<div class="hint">{{ __('admin.users.languages_hint') }}</div>@enderror
+                </div>
+            @endif
+
             @include('install.partials.input', [
                 'name' => 'password',
                 'type' => 'password',

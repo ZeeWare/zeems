@@ -23,29 +23,33 @@
 
         @foreach ($languages as $code => $language)
             <section class="card language-card">
-                <h2>
-                    {{ $language->name }} <span class="muted mono">{{ $code }}</span>
+                <h2 class="language-card-head">
+                    <span>{{ $language->name }} <span class="muted mono">{{ $code }}</span>
                     @if ($language->isDefault)
                         <span class="pill">{{ __('admin.languages.main') }}</span>
                     @elseif (! $language->published)
                         <span class="pill pill-muted">{{ __('admin.languages.unpublished') }}</span>
                     @endif
+                    </span>
+                    @if (count($languages) > 1)
+                        <span class="order-buttons">
+                            <button class="btn btn-secondary btn-small" type="submit" form="move-{{ $code }}-up" title="{{ __('admin.languages.move_up') }}" @disabled($loop->first)>↑</button>
+                            <button class="btn btn-secondary btn-small" type="submit" form="move-{{ $code }}-down" title="{{ __('admin.languages.move_down') }}" @disabled($loop->last)>↓</button>
+                        </span>
+                    @endif
                 </h2>
                 <p class="hint">
                     {{ trans_choice('admin.languages.pages_count', $counts[$code]['pages'], ['count' => $counts[$code]['pages']]) }},
                     {{ trans_choice('admin.languages.entries_count', $counts[$code]['entries'], ['count' => $counts[$code]['entries']]) }}
-                    · {{ __('admin.languages.address') }}: <span class="mono">{{ $language->isDefault ? '/' : '/'.$language->prefix.'/' }}</span>
+                    · {{ __('admin.languages.address') }}: <span class="mono">{{ $language->hasPrefix ? '/'.$language->prefix.'/' : '/' }}</span>
                 </p>
 
                 <div class="row">
                     @include('install.partials.input', ['name' => "languages[$code][name]", 'id' => "lang-$code-name", 'label' => __('admin.languages.name'), 'value' => $language->name, 'required' => true])
                     @include('install.partials.input', ['name' => "languages[$code][region]", 'id' => "lang-$code-region", 'label' => __('admin.languages.region'), 'value' => $language->region, 'hint' => __('admin.languages.region_hint')])
                 </div>
-                @if (! $language->isDefault)
-                    @include('install.partials.input', ['name' => "languages[$code][prefix]", 'id' => "lang-$code-prefix", 'label' => __('admin.languages.prefix'), 'value' => $language->prefix, 'hint' => __('admin.languages.prefix_hint', ['prefix' => $language->prefix])])
-                @else
-                    <input type="hidden" name="languages[{{ $code }}][prefix]" value="{{ $language->prefix }}">
-                @endif
+                @include('install.partials.input', ['name' => "languages[$code][prefix]", 'id' => "lang-$code-prefix", 'label' => __('admin.languages.prefix'), 'value' => $language->prefix,
+                    'hint' => $language->isDefault && ! $language->hasPrefix ? __('admin.languages.prefix_main_hint') : __('admin.languages.prefix_hint', ['prefix' => $language->prefix])])
 
                 <div class="row">
                     @include('install.partials.input', ['name' => "site_name[$code]", 'id' => "lang-$code-site-name", 'label' => __('admin.settings.site_name'), 'value' => $settings['site.name'][$code], 'required' => $language->isDefault, 'hint' => $language->isDefault ? null : __('admin.languages.fallback_hint')])
@@ -75,6 +79,16 @@
         @endforeach
 
         <p class="hint">{{ __('admin.languages.main_hint') }}</p>
+        @if (count($languages) > 1)
+            <section class="card">
+                <label class="checkbox">
+                    <input type="hidden" name="prefix_main" value="0">
+                    <input type="checkbox" name="prefix_main" value="1" @checked($prefixMain)>
+                    {{ __('admin.languages.prefix_main') }}
+                </label>
+                <p class="hint">{{ __('admin.languages.prefix_main_explained') }}</p>
+            </section>
+        @endif
         <div class="actions">
             <span></span>
             <button class="btn btn-primary" type="submit">{{ __('admin.save') }}</button>
@@ -82,6 +96,12 @@
     </form>
 
     @foreach ($languages as $code => $language)
+        @foreach (['up', 'down'] as $direction)
+            <form method="post" action="{{ route('admin.languages.move', $code) }}" id="move-{{ $code }}-{{ $direction }}">
+                @csrf
+                <input type="hidden" name="direction" value="{{ $direction }}">
+            </form>
+        @endforeach
         @unless ($language->isDefault)
             <form method="post" action="{{ route('admin.languages.destroy', $code) }}" id="remove-{{ $code }}" onsubmit="return confirm(@js(__('admin.languages.confirm_remove', ['name' => $language->name])))">
                 @csrf

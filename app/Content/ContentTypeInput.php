@@ -90,6 +90,7 @@ final class ContentTypeInput
                 'type' => $field['type'],
                 'label' => trim($field['label']),
                 'required' => filter_var($field['required'] ?? false, FILTER_VALIDATE_BOOL),
+                'shared' => filter_var($field['shared'] ?? false, FILTER_VALIDATE_BOOL),
                 'hint' => trim((string) ($field['hint'] ?? '')),
                 'options' => $options,
                 'schema' => filled($field['schema'] ?? null) ? $field['schema'] : null,
@@ -117,6 +118,7 @@ final class ContentTypeInput
                 'sort_direction' => ($settings['sort_direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc',
                 'hide_past' => filter_var($settings['hide_past'] ?? ContentType::DEFAULTS['hide_past'], FILTER_VALIDATE_BOOL),
                 'feed' => filter_var($settings['feed'] ?? ContentType::DEFAULTS['feed'], FILTER_VALIDATE_BOOL),
+                'translatable' => filter_var($settings['translatable'] ?? ContentType::DEFAULTS['translatable'], FILTER_VALIDATE_BOOL),
                 'schema_type' => $settings['schema_type'] ?? null ?: null,
             ],
         ];
@@ -126,19 +128,20 @@ final class ContentTypeInput
         }
 
         if (array_key_exists('languages', $input)) {
-            $result['languages'] = self::languages((array) $input['languages'], $data['prefix'], $type);
+            $result['languages'] = self::languages((array) $input['languages'], $data['prefix'], $type, $clean);
         }
 
         return $result;
     }
 
     /**
-     * The type's address and names in the other languages. Empty values
-     * mean the main language's.
+     * The type's address, names and fields in the other languages. Empty
+     * values mean the main language's.
      *
-     * @return array<string, array{prefix?: string, name?: string, name_plural?: string}>
+     * @param  list<array<string, mixed>>  $fields  The type's fields, as saved.
+     * @return array<string, array{prefix?: string, name?: string, name_plural?: string, fields?: array<string, array<string, mixed>>}>
      */
-    public static function languages(array $input, string $mainPrefix, ?ContentType $type = null): array
+    public static function languages(array $input, string $mainPrefix, ?ContentType $type = null, array $fields = []): array
     {
         $languages = (array) ($type?->languages ?? []);
 
@@ -164,7 +167,8 @@ final class ContentTypeInput
                 'prefix' => $prefix !== $mainPrefix ? $prefix : '',
                 'name' => mb_substr(trim((string) ($row['name'] ?? '')), 0, 100),
                 'name_plural' => mb_substr(trim((string) ($row['name_plural'] ?? '')), 0, 100),
-            ], fn ($value) => $value !== '');
+                'fields' => self::fieldTranslations((array) ($row['fields'] ?? []), $fields, $code, $language->name),
+            ], fn ($value) => $value !== '' && $value !== []);
 
             if ($clean === []) {
                 unset($languages[$code]);
@@ -174,6 +178,52 @@ final class ContentTypeInput
         }
 
         return $languages;
+    }
+
+    /**
+     * Field labels, address segments and choice labels in a language.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @return array<string, array{label?: string, segment?: string, options?: array<string, string>}>
+     */
+    private static function fieldTranslations(array $input, array $fields, string $code, string $languageName): array
+    {
+        $result = [];
+        $segments = [];
+
+        foreach ($fields as $field) {
+            $key = $field['key'];
+            $row = (array) ($input[$key] ?? []);
+            $clean = [];
+
+            if (filled($label = mb_substr(trim((string) ($row['label'] ?? '')), 0, 100))) {
+                $clean['label'] = $label;
+            }
+
+            $segment = strtolower(trim((string) ($row['segment'] ?? ''), '/ '));
+            if ($segment !== '' && filled($field['segment'] ?? null)) {
+                if (! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $segment) || in_array($segment, ['page', 'feed.xml'], true) || isset($segments[$segment])) {
+                    throw ValidationException::withMessages(["languages.$code.fields.$key.segment" => __('admin.content.errors.segment', ['segment' => $segment, 'language' => $languageName])]);
+                }
+                $segments[$segment] = true;
+                if ($segment !== $field['segment']) {
+                    $clean['segment'] = $segment;
+                }
+            }
+
+            if (($field['type'] ?? null) === 'select') {
+                $options = array_intersect_key(self::options($row['options'] ?? []), (array) ($field['options'] ?? []));
+                if ($options !== []) {
+                    $clean['options'] = $options;
+                }
+            }
+
+            if ($clean !== []) {
+                $result[$key] = $clean;
+            }
+        }
+
+        return $result;
     }
 
     /** Another type has this address in the language. */

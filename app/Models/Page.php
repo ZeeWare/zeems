@@ -32,7 +32,7 @@ class Page extends Model
     protected $fillable = [
         'title', 'slug', 'blocks', 'status', 'is_home', 'published_at',
         'meta_title', 'meta_description', 'canonical_url', 'noindex', 'og_image', 'author_id',
-        'locale', 'translation_group', 'translated_from_id', 'source_updated_at',
+        'locale', 'translation_group', 'translated_from_id', 'source_updated_at', 'source_snapshot',
     ];
 
     protected function casts(): array
@@ -43,6 +43,7 @@ class Page extends Model
             'noindex' => 'boolean',
             'published_at' => 'datetime',
             'source_updated_at' => 'datetime',
+            'source_snapshot' => 'array',
         ];
     }
 
@@ -108,7 +109,7 @@ class Page extends Model
     /** A draft of this page in another language, to translate. Not saved. */
     public function newTranslation(string $code): self
     {
-        $copy = $this->replicate(['is_home', 'published_at', 'translated_from_id', 'source_updated_at']);
+        $copy = $this->replicate(['is_home', 'published_at', 'translated_from_id', 'source_updated_at', 'source_snapshot']);
         $copy->fill($this->translationAttributes($code) + [
             'status' => self::STATUS_DRAFT,
             'slug' => self::uniqueSlug($this->slug, null, $code),
@@ -122,6 +123,17 @@ class Page extends Model
     public function url(): string
     {
         return url($this->path());
+    }
+
+    /** @return array<string, mixed> */
+    public function translatableContent(): array
+    {
+        return [
+            'title' => (string) $this->title,
+            'meta_title' => $this->meta_title ?: null,
+            'meta_description' => $this->meta_description ?: null,
+            'blocks' => array_values((array) ($this->blocks ?? [])),
+        ];
     }
 
     /** The content as HTML, rendered block by block. */

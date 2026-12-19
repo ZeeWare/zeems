@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Auth\Permission;
+use App\Languages\Languages;
 use App\Mcp\Context;
 use App\Mcp\Registry;
 use App\Mcp\Tool;
@@ -66,14 +67,27 @@ final class MediaTools
 
         $registry->add(Tool::make('update_media')
             ->title('Set alt text')
-            ->description('Change a file\'s alt text. It is used everywhere the image appears, unless a page sets its own.')
-            ->input(['id' => ['type' => 'integer'], 'alt' => ['type' => ['string', 'null'], 'maxLength' => 500]], ['id', 'alt'])
+            ->description('Change a file\'s alt text. It is used everywhere the image appears, unless a page sets its own. Give a locale for the alt text in another of the site\'s languages.')
+            ->input([
+                'id' => ['type' => 'integer'],
+                'alt' => ['type' => ['string', 'null'], 'maxLength' => 500],
+                'locale' => ['type' => 'string', 'maxLength' => 12, 'description' => 'A language from list_languages. Default: the main language.'],
+            ], ['id', 'alt'])
             ->permission(Permission::MEDIA_UPLOAD)
             ->handle(function (array $args, Context $context) {
                 $media = Media::query()->findOrFail($args['id']);
                 $context->subject('media', $media->id);
                 Gate::forUser($context->user)->authorize('update', $media);
-                $media->update(['alt' => $args['alt']]);
+                $locale = $args['locale'] ?? Languages::defaultCode();
+                PageTools::checkLocale($locale);
+
+                if ($locale === Languages::defaultCode()) {
+                    $media->update(['alt' => $args['alt']]);
+                } else {
+                    $translations = (array) $media->alt_translations;
+                    $translations[$locale] = $args['alt'];
+                    $media->update(['alt_translations' => array_filter($translations, fn ($alt) => filled($alt)) ?: null]);
+                }
 
                 return ['media' => self::item($media)];
             }));
@@ -107,6 +121,7 @@ final class MediaTools
             'width' => $media->width,
             'height' => $media->height,
             'alt' => $media->alt,
+            'alt_translations' => $media->alt_translations ?: null,
             'markdown' => $media->markdown(),
         ];
     }

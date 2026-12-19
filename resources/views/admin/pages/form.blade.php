@@ -10,7 +10,7 @@
         @endif
     </div>
 
-    @include('admin.languages.bar', ['translateUrl' => $translateUrl])
+    @include('admin.languages.bar', ['translateUrl' => $translateUrl, 'subject' => $page, 'upToDateUrl' => $upToDateUrl])
 
     @include('admin.proposals', ['subject' => $page])
 
@@ -41,7 +41,7 @@
                     <h2>{{ __('admin.pages.seo_heading') }}</h2>
 
                     <div class="serp" aria-label="{{ __('admin.pages.serp_preview') }}">
-                        <div class="serp-url">{{ parse_url(url('/'), PHP_URL_HOST) }} › @unless ($page->language()->isDefault){{ $page->language()->prefix }} › @endunless<span data-serp-path>{{ $page->slug }}</span></div>
+                        <div class="serp-url">{{ parse_url(url('/'), PHP_URL_HOST) }} › @if ($page->language()->hasPrefix){{ $page->language()->prefix }} › @endif<span data-serp-path>{{ $page->slug }}</span></div>
                         <div class="serp-title" data-serp-title></div>
                         <div class="serp-desc" data-serp-desc></div>
                     </div>

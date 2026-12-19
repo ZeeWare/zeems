@@ -48,6 +48,7 @@ class LanguageController extends Controller
             'counts' => $counts,
             'settings' => $settings,
             'catalog' => array_diff_key(Languages::CATALOG, Languages::all()),
+            'prefixMain' => (bool) Setting::get('site.prefix_main', false),
         ]);
     }
 
@@ -112,8 +113,10 @@ class LanguageController extends Controller
 
             if ($code !== $main) {
                 $this->checkPrefix($prefix, $main, $prefixes, "$field.prefix");
-                $prefixes[] = $prefix;
+            } elseif (in_array($prefix, [...Page::RESERVED_SLUGS, ...$prefixes], true)) {
+                throw ValidationException::withMessages(["$field.prefix" => __('admin.languages.errors.prefix_taken', ['prefix' => $prefix])]);
             }
+            $prefixes[] = $prefix;
 
             $languages[] = [
                 'code' => $code,
@@ -145,9 +148,18 @@ class LanguageController extends Controller
         }
         Setting::put($values);
 
-        LanguageSettings::save($languages, $main);
+        LanguageSettings::save($languages, $main, $request->boolean('prefix_main'));
 
         return redirect()->route('admin.languages.index')->with('status', __('admin.languages.saved'));
+    }
+
+    /** Up or down in the order the language switcher shows. */
+    public function move(Request $request, string $code): RedirectResponse
+    {
+        abort_if(Languages::find($code) === null, 404);
+        LanguageSettings::move($code, $request->input('direction') === 'up' ? -1 : 1);
+
+        return redirect()->route('admin.languages.index');
     }
 
     public function destroy(string $code): RedirectResponse

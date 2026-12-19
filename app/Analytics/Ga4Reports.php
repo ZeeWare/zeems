@@ -2,6 +2,8 @@
 
 namespace App\Analytics;
 
+use App\Languages\Language;
+use App\Languages\Languages;
 use App\Models\Page;
 use Illuminate\Support\Facades\Cache;
 
@@ -25,9 +27,61 @@ class Ga4Reports
      *
      * @throws Ga4Exception
      */
-    public function overview(DateRange $range, bool $fresh = false): array
+    public function overview(DateRange $range, bool $fresh = false, ?Language $language = null): array
     {
-        return $this->cached('overview.'.$range->key(), self::CACHE_MINUTES * 60, $fresh, fn () => $this->fetchOverview($range));
+        $key = 'overview.'.$range->key().($language ? '.'.$language->code : '');
+
+        return $this->cached($key, self::CACHE_MINUTES * 60, $fresh, fn () => $this->fetchOverview($range, $language));
+    }
+
+    /**
+     * A GA4 filter for the pages in one language: those under its prefix, or
+     * for a main language without one, those under no other language's.
+     */
+    public static function languageFilter(Language $language): array
+    {
+        $under = fn (Language $l) => ['orGroup' => ['expressions' => [
+            ['filter' => ['fieldName' => 'pagePath', 'stringFilter' => ['matchType' => 'EXACT', 'value' => $l->path('/')]]],
+            ['filter' => ['fieldName' => 'pagePath', 'stringFilter' => ['matchType' => 'BEGINS_WITH', 'value' => $l->path('/').'/']]],
+        ]]];
+
+        if ($language->hasPrefix) {
+            return $under($language);
+        }
+
+        $others = array_filter(Languages::all(), fn (Language $l) => $l->hasPrefix);
+
+        return $others === [] ? [] : ['notExpression' => ['orGroup' => ['expressions' => array_values(array_map($under, $others))]]];
+    }
+
+    /**
+     * Views and visitors per language, from the pages' addresses.
+     *
+     * @return list<array{code: string, name: string, views: int, users: int}>
+     */
+    public static function byLanguage(array $report): array
+    {
+        $totals = [];
+
+        foreach (Languages::all() as $code => $language) {
+            $totals[$code] = ['code' => $code, 'name' => $language->name, 'views' => 0, 'users' => 0];
+        }
+
+        foreach (self::rows($report) as $row) {
+            [$language, $rest] = Languages::split((string) $row['pagePath'], all: true);
+
+            // With every language under a prefix, "/" and unprefixed paths belong to none.
+            if ($language->hasPrefix && $rest === trim((string) $row['pagePath'], '/')) {
+                continue;
+            }
+
+            $totals[$language->code]['views'] += (int) $row['screenPageViews'];
+            $totals[$language->code]['users'] += (int) $row['activeUsers'];
+        }
+
+        usort($totals, fn ($a, $b) => $b['views'] <=> $a['views']);
+
+        return array_values($totals);
     }
 
     /**
@@ -57,8 +111,11 @@ class Ga4Reports
 
     public function forget(DateRange $range): void
     {
-        Cache::forget($this->key('overview.'.$range->key()));
-        Cache::forget($this->key('overview.'.$range->key()).'.error');
+        foreach (['', ...array_map(fn ($code) => '.'.$code, array_keys(Languages::all()))] as $suffix) {
+            Cache::forget($this->key('overview.'.$range->key().$suffix));
+            Cache::forget($this->key('overview.'.$range->key().$suffix).'.error');
+        }
+
         Cache::forget($this->key('realtime'));
     }
 
@@ -87,9 +144,12 @@ class Ga4Reports
         return 'zeems.ga4.'.$this->client->propertyId.'.'.$name;
     }
 
-    private function fetchOverview(DateRange $range): array
+    private function fetchOverview(DateRange $range, ?Language $language = null): array
     {
         $current = [$range->current()];
+        $filter = $language ? self::languageFilter($language) : [];
+        // Every report is limited to the language's pages, when one is chosen.
+        $only = fn (array $request) => $filter === [] ? $request : $request + ['dimensionFilter' => $filter];
         $top = fn (string $dimension, string $metric, int $limit, array $extra = []) => $extra + [
             'dateRanges' => $current,
             'dimensions' => [['name' => $dimension]],
@@ -98,7 +158,7 @@ class Ga4Reports
             'limit' => $limit,
         ];
 
-        [$totals, $daily, $pages, $channels, $devices] = $this->client->batchRunReports([
+        [$totals, $daily, $pages, $channels, $devices] = $this->client->batchRunReports(array_map($only, [
             [
                 'dateRanges' => $range->both(),
                 'metrics' => array_map(fn ($m) => ['name' => $m], [
@@ -120,26 +180,35 @@ class Ga4Reports
             ],
             $top('sessionDefaultChannelGroup', 'sessions', 8),
             $top('deviceCategory', 'activeUsers', 5),
-        ]) + array_fill(0, 5, []);
+        ])) + array_fill(0, 5, []);
 
-        [$countries, $clicks, $events] = $this->client->batchRunReports([
-            $top('country', 'activeUsers', 8),
+        $clickFilter = ['filter' => ['fieldName' => 'eventName', 'stringFilter' => ['matchType' => 'EXACT', 'value' => 'cta_click']]];
+
+        [$countries, $clicks, $events, $languages] = $this->client->batchRunReports([
+            $only($top('country', 'activeUsers', 8)),
             [
                 'dateRanges' => $current,
                 'dimensions' => [['name' => 'linkText'], ['name' => 'linkUrl']],
                 'metrics' => [['name' => 'eventCount']],
-                'dimensionFilter' => ['filter' => ['fieldName' => 'eventName', 'stringFilter' => ['matchType' => 'EXACT', 'value' => 'cta_click']]],
+                'dimensionFilter' => $filter === [] ? $clickFilter : ['andGroup' => ['expressions' => [$clickFilter, $filter]]],
                 'orderBys' => [['metric' => ['metricName' => 'eventCount'], 'desc' => true]],
                 'limit' => 10,
             ],
-            [
+            $only([
                 'dateRanges' => $current,
                 'dimensions' => [['name' => 'eventName']],
                 'metrics' => [['name' => 'eventCount'], ['name' => 'keyEvents']],
                 'orderBys' => [['metric' => ['metricName' => 'eventCount'], 'desc' => true]],
                 'limit' => 10,
-            ],
-        ]) + array_fill(0, 3, []);
+            ]),
+            // Every page, to add them up per language.
+            ...(Languages::isMultilingual() && $language === null ? [[
+                'dateRanges' => $current,
+                'dimensions' => [['name' => 'pagePath']],
+                'metrics' => [['name' => 'screenPageViews'], ['name' => 'activeUsers']],
+                'limit' => 10000,
+            ]] : []),
+        ]) + array_fill(0, 4, []);
 
         return [
             'range' => ['days' => $range->days, 'start' => $range->start->toDateString(), 'end' => $range->end->toDateString()],
@@ -157,6 +226,8 @@ class Ga4Reports
             'events' => array_map(fn ($row) => [
                 'name' => $row['eventName'], 'count' => (int) $row['eventCount'], 'key' => (float) $row['keyEvents'] > 0,
             ], self::rows($events)),
+            'languages' => $languages !== [] ? self::byLanguage($languages) : [],
+            'language' => $language?->code,
             'fetched_at' => now()->toIso8601String(),
         ];
     }
@@ -220,13 +291,15 @@ class Ga4Reports
     private function pages(array $report): array
     {
         $rows = self::rows($report);
-        $slugs = array_map(fn ($row) => trim($row['pagePath'], '/'), $rows);
-        $known = Page::query()->whereIn('slug', array_filter($slugs))->get(['id', 'title', 'slug'])->keyBy('slug');
-        $home = in_array('', $slugs, true) ? Page::query()->where('is_home', true)->first(['id', 'title', 'slug']) : null;
+        // Each path's language and address within it: "/en/about" is "about" in English.
+        $where = array_map(fn ($row) => Languages::split((string) $row['pagePath'], all: true), $rows);
+        $known = Page::query()->whereIn('slug', array_filter(array_column($where, 1)))->get(['id', 'locale', 'title', 'slug', 'is_home'])
+            ->keyBy(fn (Page $p) => $p->locale.'/'.$p->slug);
+        $homes = Page::query()->where('is_home', true)->get(['id', 'locale', 'title', 'slug', 'is_home'])->keyBy('locale');
 
-        return array_map(function ($row) use ($known, $home) {
-            $slug = trim($row['pagePath'], '/');
-            $page = $slug === '' ? $home : $known->get($slug);
+        return array_map(function ($row, $at) use ($known, $homes) {
+            [$language, $slug] = $at;
+            $page = $slug === '' ? ($homes[$language->code] ?? null) : $known->get($language->code.'/'.$slug);
             $users = (int) $row['activeUsers'];
 
             return [
@@ -237,7 +310,7 @@ class Ga4Reports
                 'users' => $users,
                 'engagement_time' => $users > 0 ? (float) $row['userEngagementDuration'] / $users : 0,
             ];
-        }, $rows);
+        }, $rows, $where);
     }
 
     /** @return list<array{name: string, value: int}> */

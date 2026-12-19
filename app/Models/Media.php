@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Languages\Languages;
 use App\Media\MediaManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,11 +17,20 @@ class Media extends Model
 {
     protected $table = 'media';
 
-    protected $fillable = ['path', 'original_name', 'mime_type', 'size', 'width', 'height', 'alt', 'variants', 'uploaded_by'];
+    protected $fillable = ['path', 'original_name', 'mime_type', 'size', 'width', 'height', 'alt', 'alt_translations', 'variants', 'uploaded_by'];
 
     protected function casts(): array
     {
-        return ['variants' => 'array'];
+        return ['variants' => 'array', 'alt_translations' => 'array'];
+    }
+
+    /** The alt text in a language (by default the one being shown), or the main language's. */
+    public function altFor(?string $code = null): string
+    {
+        $code ??= Languages::currentCode();
+        $own = $code !== Languages::defaultCode() ? (((array) $this->alt_translations)[$code] ?? null) : null;
+
+        return (string) (filled($own) ? $own : $this->alt);
     }
 
     public function uploader(): BelongsTo

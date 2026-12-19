@@ -21,13 +21,14 @@ final class LanguageSettings
     public const TRANSLATED_SETTINGS = ['site.name', 'site.tagline'];
 
     /**
-     * Save the list of languages and the main language.
+     * Save the list of languages, the main language and whether it has a
+     * prefix too.
      *
      * @param  list<array{code: string, name: string, region: ?string, prefix: string, published: bool}>  $languages
      */
-    public static function save(array $languages, string $main): void
+    public static function save(array $languages, string $main, ?bool $prefixMain = null): void
     {
-        DB::transaction(function () use ($languages, $main) {
+        DB::transaction(function () use ($languages, $main, $prefixMain) {
             $before = self::paths();
             $oldMain = Languages::defaultCode();
 
@@ -35,12 +36,29 @@ final class LanguageSettings
                 self::switchMain($oldMain, $main);
             }
 
-            Setting::put(['site.languages' => array_values($languages), 'site.locale' => $main]);
+            Setting::put(['site.languages' => array_values($languages), 'site.locale' => $main]
+                + ($prefixMain === null ? [] : ['site.prefix_main' => $prefixMain]));
             ContentType::flushCache();
 
             self::redirect($before, self::paths());
         });
 
+        StaticSite::contentChanged();
+    }
+
+    /** Move a language one step up (-1) or down (1) in the site's order: the language switcher's. */
+    public static function move(string $code, int $step): void
+    {
+        $languages = array_values(array_map(fn (Language $l) => self::item($l), Languages::all()));
+        $at = array_search($code, array_column($languages, 'code'), true);
+        $to = $at === false ? false : $at + $step;
+
+        if ($to === false || $to < 0 || $to >= count($languages)) {
+            return;
+        }
+
+        [$languages[$at], $languages[$to]] = [$languages[$to], $languages[$at]];
+        Setting::put(['site.languages' => $languages]);
         StaticSite::contentChanged();
     }
 

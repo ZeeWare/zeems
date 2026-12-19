@@ -38,7 +38,7 @@ class SeoFilesController extends Controller
             }
 
             // Every language of the address, for search engines in other countries.
-            foreach ((new SeoMeta(''))->withAlternates($item['alternates'] ?? [])->hreflangs() as $link) {
+            foreach ((new SeoMeta(''))->withAlternates($item['alternates'] ?? [], $item['x_default'] ?? null)->hreflangs() as $link) {
                 $xml .= '    <xhtml:link rel="alternate" hreflang="'.e($link['hreflang']).'" href="'.e($link['url']).'"/>'."\n";
             }
 
@@ -70,6 +70,7 @@ class SeoFilesController extends Controller
                 'loc' => $page->url(),
                 'lastmod' => $page->updated_at->toAtomString(),
                 'alternates' => $page->is_home ? Alternates::forHome() : Alternates::forContent($page),
+                'x_default' => $page->is_home ? SeoMeta::homeXDefault() : null,
             ];
         }
 

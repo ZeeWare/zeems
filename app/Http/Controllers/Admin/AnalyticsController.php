@@ -8,6 +8,7 @@ use App\Analytics\Ga4Exception;
 use App\Analytics\Ga4Reports;
 use App\Analytics\LineChart;
 use App\Http\Controllers\Controller;
+use App\Languages\Languages;
 use App\Seo\Analytics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -31,15 +32,18 @@ class AnalyticsController extends Controller
         $reports = new Ga4Reports($client);
         $data = null;
         $error = null;
+        // One language's pages, on a site with several.
+        $language = Languages::isMultilingual() ? Languages::find($request->query('locale')) : null;
 
         try {
-            $data = $reports->overview($range);
+            $data = $reports->overview($range, language: $language);
         } catch (Ga4Exception $e) {
             $error = $e->getMessage();
         }
 
         return view('admin.analytics.index', [
             'range' => $range,
+            'language' => $language,
             'data' => $data,
             'chart' => $data ? new LineChart($data['daily']) : null,
             'error' => $error,

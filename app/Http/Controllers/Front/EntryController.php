@@ -56,7 +56,7 @@ class EntryController extends Controller
     private function entry(ContentType $type, string $slug, string $requested): ?Response
     {
         $entry = $type->entries()
-            ->inLanguage()
+            ->inLanguage($type->contentLocale())
             ->when(! Viewer::isStaff(), fn ($q) => $q->published())
             ->where('slug', strtolower($slug))
             ->first();

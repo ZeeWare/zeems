@@ -96,6 +96,44 @@ class AnalyticsTest extends TestCase
         ]);
     }
 
+    public function test_statistics_per_language(): void
+    {
+        $this->connect();
+        Setting::put(['site.locale' => 'sv', 'site.languages' => [
+            ['code' => 'sv', 'name' => 'Svenska', 'prefix' => 'sv', 'published' => true],
+            ['code' => 'en', 'name' => 'English', 'prefix' => 'en', 'published' => true],
+        ]]);
+        $metrics = ['activeUsers', 'sessions', 'screenPageViews', 'engagementRate', 'userEngagementDuration', 'keyEvents'];
+        $first = ['reports' => [
+            self::report([], $metrics, [['current', 10, 10, 10, 0.5, 100, 0]]),
+            self::report(['nthDay'], ['activeUsers'], [['0000', 'current', 4]]),
+            self::report(['pagePath'], ['screenPageViews', 'activeUsers', 'userEngagementDuration'], [['/en/about-us', 5, 2, 10]]),
+            self::report(['sessionDefaultChannelGroup'], ['sessions'], []),
+            self::report(['deviceCategory'], ['activeUsers'], []),
+        ]];
+        $second = ['reports' => [
+            self::report(['country'], ['activeUsers'], []),
+            self::report(['linkText', 'linkUrl'], ['eventCount'], []),
+            self::report(['eventName'], ['eventCount', 'keyEvents'], []),
+            self::report(['pagePath'], ['screenPageViews', 'activeUsers'], [['/', 300, 100], ['/om-oss', 200, 80], ['/en', 120, 50], ['/en/about-us', 30, 10]]),
+        ]];
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3599, 'token_type' => 'Bearer']),
+            'analyticsdata.googleapis.com/*:batchRunReports' => Http::sequence()->push($first)->push($second)->push($first)->push($second),
+        ]);
+        Page::factory()->create(['title' => 'About us', 'slug' => 'about-us', 'locale' => 'en']);
+
+        $this->actingAs($this->user)->get('/admin/analytics')->assertOk()
+            ->assertSee('Sidvisningar per språk')
+            ->assertSeeInOrder(['Svenska', '500', 'English', '150']);
+
+        $this->actingAs($this->user)->get('/admin/analytics?locale=en')->assertOk()->assertSee('About us');
+
+        // The English statistics only count pages under /en.
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), ':batchRunReports')
+            && str_contains(json_encode($request->data()), '"BEGINS_WITH","value":"\\/en\\/"'));
+    }
+
     public function test_without_a_connection_the_page_explains_how_to_set_it_up(): void
     {
         $this->actingAs($this->user)->get('/admin/analytics')

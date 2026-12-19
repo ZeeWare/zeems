@@ -47,6 +47,7 @@
                                     <a class="muted small" href="{{ url($page->path()) }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
                                 @endcan
                                 @if ($page->is_home)<span class="pill">{{ __('admin.pages.home') }}</span>@endif
+                                @if ($locale && $page->isOutdated(collect($translations[$page->translation_group] ?? [])->firstWhere('id', $page->translated_from_id)))<span class="badge badge-warn" title="{{ __('admin.languages.outdated_hint') }}">{{ __('admin.languages.outdated') }}</span>@endif
                                 @if (isset($proposed[$page->id]))<span class="badge badge-info">{{ __('admin.ai.proposal_badge') }}</span>@endif
                             </td>
                             <td class="muted mono">{{ $page->path() }}</td>
@@ -69,6 +70,7 @@
                                 @if ($code !== $locale)
                                     @include('admin.languages.cell', [
                                         'translation' => $translations[$page->translation_group][$code] ?? null,
+                                        'group' => $translations[$page->translation_group] ?? [],
                                         'editUrl' => fn ($t) => route('admin.pages.edit', $t),
                                         'translateUrl' => route('admin.pages.translate', $page),
                                     ])

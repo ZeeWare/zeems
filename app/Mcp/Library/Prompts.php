@@ -50,6 +50,7 @@ final class Prompts
             ->permission(Permission::PAGES_CREATE)
             ->build(fn () => implode("\n\n", [
                 'Read zeems://languages. For each language other than the main one, compare list_pages (and list_entries for each content type in zeems://content-types) with locale set to that language against the main language: a page whose "translations" lacks the language is missing there.',
+                'Also list translations marked "outdated": their source changed since they were translated.',
                 'List what is missing per language, the most visited or most important pages first (use analytics_report if you may), and ask which ones I want you to translate with create_translation.',
             ])));
 

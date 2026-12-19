@@ -58,7 +58,7 @@ class ResponsiveImages
     private function picture(Media $media, ?string $alt, ?string $title, ?string $sizes, bool $eager): string
     {
         $sizes = $sizes ?: self::SIZES;
-        $alt = ($alt !== null && $alt !== '') ? $alt : (string) $media->alt;
+        $alt = ($alt !== null && $alt !== '') ? $alt : $media->altFor();
         $extension = pathinfo($media->path, PATHINFO_EXTENSION);
         $sources = '';
 

@@ -33,7 +33,11 @@ final class EntryInput
     public static function validate(array $input, User $user, ContentType $type, ?Entry $entry = null): array
     {
         // An entry keeps its language; a new one gets the one asked for, or the main language.
-        $locale = $entry?->locale ?? Languages::codeOrDefault(is_string($input['locale'] ?? null) ? $input['locale'] : null);
+        $locale = $entry?->locale ?? $type->contentLocale(Languages::codeOrDefault(is_string($input['locale'] ?? null) ? $input['locale'] : null));
+
+        if (! $user->canWriteLanguage($locale)) {
+            throw ValidationException::withMessages(['locale' => __('admin.languages.errors.not_yours', ['name' => Languages::find($locale)?->name ?? $locale])]);
+        }
 
         $input['slug'] = filled($input['slug'] ?? null)
             ? strtolower(trim((string) $input['slug'], '/ '))
@@ -81,12 +85,30 @@ final class EntryInput
             }
         }
 
+        // Shared fields are not written in a translation: they are not checked either.
+        if (self::mainTranslation($type, $entry, $locale)) {
+            foreach ($type->fieldList() as $field) {
+                if ($field->shared) {
+                    unset($rules['fields.'.$field->key], $rules['fields.'.$field->key.'.*']);
+                }
+            }
+        }
+
         $data = Validator::make(['fields' => $fields] + $input, $rules, [], $attributes)->validate();
 
         // Values of fields the type no longer has are kept, so they come back if the field does.
         $values = (array) ($entry?->fields ?? []);
         foreach ($type->fieldList() as $field) {
             $values[$field->key] = $field->clean($fields[$field->key] ?? null);
+        }
+
+        // Fields that are the same in every language come from the main language's translation.
+        if ($main = self::mainTranslation($type, $entry, $locale)) {
+            foreach ($type->fieldList() as $field) {
+                if ($field->shared) {
+                    $values[$field->key] = $main->field($field->key);
+                }
+            }
         }
         $data['fields'] = $values;
 
@@ -104,5 +126,15 @@ final class EntryInput
         }
 
         return $data;
+    }
+
+    /** The main language's translation of an entry in another language, if there is one. */
+    public static function mainTranslation(ContentType $type, ?Entry $entry, string $locale): ?Entry
+    {
+        if ($locale === Languages::defaultCode() || $entry === null || ! $entry->translation_group) {
+            return null;
+        }
+
+        return $type->entries()->where('translation_group', $entry->translation_group)->where('locale', Languages::defaultCode())->first();
     }
 }

@@ -12,10 +12,10 @@ class EntryPolicy
 {
     public function update(User $user, Entry $entry): bool
     {
-        return $user->can(Permission::PAGES_EDIT_ANY)
+        return $user->canWriteLanguage($entry->locale) && ($user->can(Permission::PAGES_EDIT_ANY)
             || ($user->can(Permission::PAGES_CREATE)
                 && (int) $entry->author_id === (int) $user->id
-                && $entry->status !== Page::STATUS_PUBLISHED);
+                && $entry->status !== Page::STATUS_PUBLISHED));
     }
 
     public function delete(User $user, Entry $entry): bool

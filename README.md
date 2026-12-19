@@ -153,9 +153,33 @@ engines (`en-GB`) and an address prefix:
 - changing a prefix or the main language **adds redirects** from the old
   addresses.
 
+Working with translations:
+
+- **out-of-date translations** are marked in the lists and the editor when
+  their source has changed since, with what changed (the title, SEO fields,
+  fields and blocks, before and after), until someone marks them as up to
+  date;
+- **fields can be the same in every language** (a date, a price, an image):
+  filled in in the main language, copied to the translations and locked
+  there. **A whole content type can be the same in every language** (a team,
+  say): its entries are written once and shown under every language's
+  address, with the main language's as canonical;
+- **field labels, choices and the addresses of category and tag pages** are
+  translated per language (`/en/news/category/press`);
+- **alt text per language** in the media library;
+- **users can be limited to some languages**, for translators: they read the
+  others but change only theirs;
+- **statistics per language**: page views per language, and every report
+  for one language's pages;
+- the languages can be **ordered** (the switcher's order), and **the main
+  language can have a prefix too** (`/sv/om-oss`): then `/` sends visitors
+  to their language by their browser's setting, or in static mode lets them
+  choose.
+
 The admin's own language is chosen per user under **My account**. AI
-assistants can list the languages and translate with `create_translation`
-(see below). See [docs/FLERSPRAK.md](docs/FLERSPRAK.md) for the plan (in
+assistants can list the languages, translate with `create_translation`, see
+what changed in a translation's source and mark it as up to date (see
+below). See [docs/FLERSPRAK.md](docs/FLERSPRAK.md) for the plan (in
 Swedish).
 
 ## Statistics

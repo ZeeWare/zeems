@@ -32,7 +32,7 @@ class Entry extends Model
     protected $fillable = [
         'content_type_id', 'title', 'slug', 'status', 'published_at', 'author_id', 'fields', 'blocks',
         'meta_title', 'meta_description', 'canonical_url', 'noindex', 'og_image',
-        'locale', 'translation_group', 'translated_from_id', 'source_updated_at',
+        'locale', 'translation_group', 'translated_from_id', 'source_updated_at', 'source_snapshot',
     ];
 
     protected function casts(): array
@@ -43,6 +43,7 @@ class Entry extends Model
             'noindex' => 'boolean',
             'published_at' => 'datetime',
             'source_updated_at' => 'datetime',
+            'source_snapshot' => 'array',
         ];
     }
 
@@ -51,6 +52,13 @@ class Entry extends Model
         static::saving(function (Entry $entry) {
             if ($entry->status === Page::STATUS_PUBLISHED && ! $entry->published_at) {
                 $entry->published_at = now();
+            }
+        });
+
+        // Fields that are the same in every language follow the main language.
+        static::saved(function (Entry $entry) {
+            if ($entry->locale === Languages::defaultCode() && $entry->wasChanged('fields')) {
+                $entry->syncSharedFields();
             }
         });
 
@@ -94,18 +102,54 @@ class Entry extends Model
         };
     }
 
-    /** "/events/spring-concert", or "/en/events/spring-concert" in another language. */
-    public function path(): string
+    /**
+     * "/events/spring-concert", or "/en/events/spring-concert" in another
+     * language. Entries of types that are not translated live under every
+     * language: by default the one being shown.
+     */
+    public function path(?string $code = null): string
     {
-        $language = $this->language();
+        $language = $this->contentType->isTranslatable() ? $this->language() : (Languages::find($code) ?? Languages::current());
 
         return $language->path('/'.$this->contentType->prefixFor($language->code).'/'.$this->slug);
+    }
+
+    /** Keys of the fields that are the same in every language. @return list<string> */
+    public function sharedKeys(): array
+    {
+        return array_values(array_map(fn (Field $f) => $f->key, array_filter($this->contentType?->fieldList(Languages::defaultCode()) ?? [], fn (Field $f) => $f->shared)));
+    }
+
+    /** Copy the shared fields to the translations. */
+    public function syncSharedFields(): void
+    {
+        $keys = $this->sharedKeys();
+
+        if ($keys === [] || ! $this->translation_group) {
+            return;
+        }
+
+        $values = array_intersect_key((array) $this->fields, array_flip($keys));
+
+        foreach ($this->translations() as $translation) {
+            $fields = array_merge((array) $translation->fields, $values);
+
+            if ($fields != (array) $translation->fields) {
+                $translation->forceFill(['fields' => $fields])->saveQuietly();
+            }
+        }
+    }
+
+    /** The translation in the main language, which shared fields come from. */
+    public function mainTranslation(): ?self
+    {
+        return $this->locale === Languages::defaultCode() ? null : $this->translation(Languages::defaultCode());
     }
 
     /** A draft of this entry in another language, to translate. Not saved. */
     public function newTranslation(string $code): self
     {
-        $copy = $this->replicate(['published_at', 'translated_from_id', 'source_updated_at']);
+        $copy = $this->replicate(['published_at', 'translated_from_id', 'source_updated_at', 'source_snapshot']);
         $copy->fill($this->translationAttributes($code) + [
             'status' => Page::STATUS_DRAFT,
             'slug' => self::uniqueSlug($this->contentType, $this->slug, null, $code),
@@ -120,9 +164,9 @@ class Entry extends Model
         return static::query()->where('content_type_id', $this->content_type_id)->where('translation_group', $this->translation_group);
     }
 
-    public function url(): string
+    public function url(?string $code = null): string
     {
-        return url($this->path());
+        return url($this->path($code));
     }
 
     /** A field's stored value. */
@@ -214,6 +258,27 @@ class Entry extends Model
         }
 
         return null;
+    }
+
+    /** @return array<string, mixed> Fields that are the same in every language are left out: they follow by themselves. */
+    public function translatableContent(): array
+    {
+        $fields = (array) ($this->fields ?? []);
+
+        foreach ($this->contentType?->fieldList() ?? [] as $field) {
+            if ($field->shared) {
+                unset($fields[$field->key]);
+            }
+        }
+        ksort($fields);
+
+        return [
+            'title' => (string) $this->title,
+            'meta_title' => $this->meta_title ?: null,
+            'meta_description' => $this->meta_description ?: null,
+            'fields' => $fields,
+            'blocks' => array_values((array) ($this->blocks ?? [])),
+        ];
     }
 
     /** The blocks as HTML. */

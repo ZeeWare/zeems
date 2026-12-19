@@ -32,6 +32,13 @@
             <input type="checkbox" name="fields[{{ $i }}][required]" value="1" @checked($field['required'] ?? false)>
             {{ __('admin.content.field_required') }}
         </label>
+        @if (\App\Languages\Languages::isMultilingual())
+            <label class="checkbox" title="{{ __('admin.content.field_shared_hint') }}">
+                <input type="hidden" name="fields[{{ $i }}][shared]" value="0">
+                <input type="checkbox" name="fields[{{ $i }}][shared]" value="1" @checked($field['shared'] ?? false)>
+                {{ __('admin.content.field_shared') }}
+            </label>
+        @endif
         <div class="field">
             <label>{{ __('admin.content.field_hint') }}</label>
             <input type="text" name="fields[{{ $i }}][hint]" value="{{ $field['hint'] ?? '' }}">
