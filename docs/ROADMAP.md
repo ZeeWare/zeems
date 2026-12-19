@@ -1,7 +1,7 @@
 # ZeeMS – roadmap
 
 Det som är byggt står i [README.md](../README.md). Här är det som ska byggas,
-i ungefärlig ordning.
+i den ordning det ska byggas.
 
 ## Klart
 
@@ -18,7 +18,32 @@ i ungefärlig ordning.
 
 ## Nästa
 
-### MCP-server – låt en AI sköta webbplatsen
+### 1. Plugin- och temabutik
+
+En butik i admin där administratörer hittar, installerar och uppdaterar
+plugins och teman, utan att ladda ner zip-filer själva.
+
+- **Teman som paket**: teman får samma hantering som plugins: installera och
+  uppdatera från zip, aktivera, ta bort, med krav på ZeeMS-version i
+  `theme.json`. Förhandsvisa ett tema på den egna webbplatsen innan det aktiveras.
+- **Register**: ett JSON-index med alla plugins och teman, deras versioner,
+  krav, skärmbilder och nedladdningsadresser. Adressen till registret går att
+  ändra, så att företag kan ha ett eget.
+- **Signerade releaser**: varje zip-fil har en SHA-256-summa och en
+  Ed25519-signatur. ZeeMS installerar bara det som stämmer med registrets
+  publika nyckel.
+- **Butiken i admin**: sök, kategorier, beskrivningar och skärmbilder, och
+  installera med ett klick. Det som inte fungerar med serverns ZeeMS- eller
+  PHP-version visas men går inte att installera.
+- **Uppdateringar**: ZeeMS kollar registret dagligen och visar vilka
+  plugins och teman som har nya versioner, med vad som ändrats. Uppdatera ett
+  i taget eller alla på en gång, med automatisk återställning om
+  uppdateringen misslyckas.
+- **För utvecklare**: `php artisan zeems:package` bygger och signerar en zip.
+  Ett plugin eller tema publiceras genom en pull request till registrets
+  repo, och märks som verifierat efter granskning.
+
+### 2. MCP-server – låt en AI sköta webbplatsen
 
 En inbyggd [MCP-server](https://modelcontextprotocol.io) så att en AI-assistent
 (Claude, eller en annan MCP-klient) kan göra allt som går att göra i admin,
@@ -43,11 +68,11 @@ direkt och utan att klicka i gränssnittet.
   ändringar på publicerade sidor kan kräva granskning, precis som för skribenter.
 - **Plugins kan lägga till egna verktyg**, så att funktioner från plugins också
   blir åtkomliga för AI:n.
+- **Butiken via AI**: AI:n kan söka i butiken och föreslå plugins och teman,
+  men en administratör godkänner installationen.
 
-### Övrigt
+### 3. Sedan
 
-- Plugin- och temabutik: ett register (JSON-index) med signerade zip-filer,
-  installation och uppdateringar från admin
 - Flerspråkiga webbplatser
 - Egna innehållstyper och fält (t.ex. inlägg, produkter, evenemang)
 - Google Search Console i statistiken
