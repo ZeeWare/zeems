@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Blocks\BlockRenderer;
+use App\Plugins\Hooks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +23,7 @@ class Page extends Model
 
     /** Paths a page may not use, because ZeeMS routes them itself. */
     public const RESERVED_SLUGS = [
-        'admin', 'install', 'up', 'sitemap.xml', 'robots.txt', 'zeems', 'themes', 'storage', 'build',
+        'admin', 'install', 'up', 'sitemap.xml', 'robots.txt', 'zeems', 'themes', 'plugins', 'storage', 'build',
     ];
 
     protected $fillable = [
@@ -106,7 +107,7 @@ class Page extends Model
     /** The content as HTML, rendered block by block. */
     public function html(): string
     {
-        return app(BlockRenderer::class)->render($this->blocks);
+        return app(Hooks::class)->apply('page.html', app(BlockRenderer::class)->render($this->blocks), $this);
     }
 
     /** The content as plain text. */

@@ -40,3 +40,4 @@
 })();
 </script>
 @endif
+{{ app(\App\Plugins\Hooks::class)->render('body_end') }}

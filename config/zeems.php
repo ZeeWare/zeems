@@ -65,4 +65,17 @@ return [
         'quality' => 82,
     ],
 
+    /*
+    | Plugins: one folder per plugin in plugins/. Uploads let administrators
+    | install plugins from a zip file in the admin; turn them off to allow
+    | only plugins put on the server by hand. Safe mode boots no plugins, so
+    | one that breaks the site can still be disabled in the admin.
+    */
+    'plugins' => [
+        'path' => env('ZEEMS_PLUGINS_PATH', base_path('plugins')),
+        'uploads' => (bool) env('ZEEMS_PLUGIN_UPLOADS', true),
+        'safe_mode' => (bool) env('ZEEMS_SAFE_MODE', false),
+        'max_upload_kb' => 20480,
+    ],
+
 ];

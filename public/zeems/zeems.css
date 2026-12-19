@@ -420,3 +420,20 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .generated-password { font-size: 1.1rem; padding: 8px 12px; background: var(--zee-bg, #f8f9fa); border: 1px dashed var(--zee-border); border-radius: var(--zee-radius); user-select: all; display: inline-block; }
 .account-link { text-decoration: none; color: inherit; padding: 6px 8px; border-radius: var(--zee-radius); }
 .account-link:hover { background: var(--zee-blue-light); }
+
+/* Plugins */
+.plugin-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.plugin-list .card { margin: 0; display: flex; flex-direction: column; }
+.plugin-on { border-color: var(--zee-blue); }
+.plugin-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.plugin-head h2 { margin-bottom: .25rem; }
+.plugin .badge:not([class*="badge-"]) { background: var(--zee-border); color: var(--zee-muted); }
+.plugin-meta { margin-top: auto; }
+.plugin-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 12px; }
+.plugin-actions form { margin: 0; }
+.plugin-actions .push-right { margin-left: auto; }
+.plugin-upload { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.plugin-cards > .card + .card { margin-top: 0; }
+.plugin-cards { margin-top: 16px; }
+.inline-form { display: flex; gap: 6px; align-items: center; margin: 0; }
+.inline-form input[type=text] { width: 12rem; padding: 4px 8px; }

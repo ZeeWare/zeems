@@ -73,4 +73,9 @@
             </ul>
         </section>
     </div>
+
+    @php($cards = app(\App\Plugins\Hooks::class)->render('admin.dashboard'))
+    @if ((string) $cards !== '')
+        <div class="grid-2 grid-even plugin-cards">{{ $cards }}</div>
+    @endif
 @endsection

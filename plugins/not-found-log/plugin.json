@@ -1,0 +1,19 @@
+{
+    "name": {"en": "404 log", "sv": "404-logg"},
+    "version": "1.0.0",
+    "description": {
+        "en": "Records addresses visitors try that do not exist, so you can redirect them with one click. Dynamic mode only.",
+        "sv": "Sparar adresser som besökare försöker nå men som inte finns, så att du kan omdirigera dem med ett klick. Bara i dynamiskt läge."
+    },
+    "author": "ZeeMS",
+    "license": "GPL-3.0-or-later",
+    "requires": {"zeems": ">=0.1"},
+    "namespace": "ZeemsPlugins\\NotFoundLog\\",
+    "class": "ZeemsPlugins\\NotFoundLog\\Plugin",
+    "settings": [
+        {"key": "ignore", "type": "textarea", "label": {"en": "Ignore", "sv": "Ignorera"},
+         "default": "/wp-admin\n/wp-login.php\n/xmlrpc.php\n/.env\n/.git",
+         "hint": {"en": "One address start per line. Bots probe these all the time.", "sv": "En adressbörjan per rad. Botar letar efter dessa hela tiden."}},
+        {"key": "keep_days", "type": "number", "default": 90, "label": {"en": "Keep for (days)", "sv": "Spara i (dagar)"}}
+    ]
+}

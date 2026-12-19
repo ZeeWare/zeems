@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Front;
 use App\Http\Controllers\Controller;
 use App\Models\Page;
 use App\Models\Redirect;
+use App\Plugins\Hooks;
 use App\Seo\SeoMeta;
 use App\Support\Viewer;
 use App\Theme\ThemeManager;
@@ -54,6 +55,10 @@ class PageController extends Controller
             $redirect->recordHit();
 
             return redirect($redirect->to_path, $redirect->status_code);
+        }
+
+        if (! Viewer::isStaticBuild()) {
+            app(Hooks::class)->fire('front.not_found', $request);
         }
 
         return response()->view('theme::404', ['seo' => SeoMeta::notFound()], 404);

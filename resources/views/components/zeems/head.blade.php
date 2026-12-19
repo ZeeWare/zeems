@@ -53,3 +53,4 @@ document.addEventListener('click', function (e) {
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ $analytics->measurementId() }}"></script>
 @endif
+{{ app(\App\Plugins\Hooks::class)->render('head', ['seo' => $seo]) }}

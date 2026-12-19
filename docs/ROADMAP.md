@@ -12,10 +12,9 @@ i ungefärlig ordning.
 - Teman, mediebibliotek med responsiva bilder
 - Statiskt läge, och att skicka den statiska webbplatsen till FTP/SFTP, S3 och Netlify
 - Roller: administratör, redaktör, skribent och analytiker, med granskning
-
-## Pågår
-
-- **Plugins**: plugin-API, installation och aktivering i admin
+- Plugins: plugin-API med block, krokar, adminsidor, inställningar och
+  migrationer, installation från zip, och tre medföljande plugins
+  (se [PLUGINS.md](PLUGINS.md))
 
 ## Nästa
 

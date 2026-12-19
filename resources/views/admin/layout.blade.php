@@ -43,8 +43,13 @@
         @can('analytics.view')
             <a href="{{ route('admin.analytics') }}" @class(['active' => request()->routeIs('admin.analytics*')])>{{ __('admin.nav.analytics') }}</a>
         @endcan
-        @can('settings.manage')
-            <span>{{ __('admin.nav.plugins') }} <small>{{ __('admin.nav.soon') }}</small></span>
+        @foreach (app(\App\Plugins\PluginManager::class)->menu() as $item)
+            @if (\Illuminate\Support\Facades\Route::has($item['route']) && auth()->user()->can($item['permission']))
+                <a href="{{ route($item['route']) }}" @class(['active' => request()->routeIs($item['route'].'*', 'admin.plugin.'.$item['plugin'].'.*')])>{{ $item['label'] }}</a>
+            @endif
+        @endforeach
+        @can('plugins.manage')
+            <a href="{{ route('admin.plugins.index') }}" @class(['active' => request()->routeIs('admin.plugins.index', 'admin.plugins.settings')])>{{ __('admin.nav.plugins') }}</a>
         @endcan
         @can('users.manage')
             <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>{{ __('admin.nav.users') }}</a>

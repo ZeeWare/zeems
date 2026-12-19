@@ -24,13 +24,15 @@ HTML on publish).
 - **Static mode**: the whole site rendered to plain HTML files that can be
   hosted anywhere, rebuilt automatically when content changes and **sent to
   FTP/FTPS, SFTP, Amazon S3 (or R2, B2, Spaces, MinIO) or Netlify**
+- **Plugins**: block types, `<head>` tags, admin pages, settings forms,
+  migrations and hooks; installed from a zip in the admin (see below)
 - **Roles**: administrators, editors, authors and analysts, with a review
   queue for pages written by authors (see below)
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: plugins, then an MCP server so an AI assistant can do everything
-the admin can (see [docs/ROADMAP.md](docs/ROADMAP.md)).
+Coming next: an MCP server so an AI assistant can do everything the admin can,
+and a plugin store (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Blocks
 
@@ -98,6 +100,22 @@ password empty and ZeeMS makes one that is shown once, to hand over.
   A new password signs out every other browser.
 - Permissions are Laravel gates (`pages.publish`, `users.manage`, …), so
   themes and plugins check `@can('pages.publish')`, never role names.
+
+## Plugins
+
+Plugins live in `plugins/<slug>/` and are managed under **Plugins** in the
+admin (administrators only): enable, disable, settings, delete, and install or
+update from a zip file. Three come with ZeeMS:
+
+- **Site verification**: Google Search Console, Bing, Yandex, Pinterest and
+  Meta verification tags
+- **Callout block**: tips, notes and warnings in the block editor
+- **404 log**: addresses visitors tried that do not exist, turned into
+  redirects with one click, and a card on the overview
+
+A plugin that fails is skipped and its error shown in the admin, so it never
+takes the site down; `ZEEMS_SAFE_MODE=true` runs no plugins at all. See
+[docs/PLUGINS.md](docs/PLUGINS.md) to write one.
 
 ## Media
 

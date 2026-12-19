@@ -1,0 +1,136 @@
+# Writing a ZeeMS plugin
+
+A plugin is a folder in `plugins/` with a `plugin.json`. Administrators enable
+it under **Plugins** in the admin, or install it there from a zip file.
+
+```
+plugins/hello/
+├── plugin.json
+├── src/Plugin.php           the main class (optional)
+├── views/                   Blade views, as view('hello::name')
+├── lang/en/messages.php     translations, as __('hello::messages.key')
+├── assets/                  CSS, JS and images, served at /plugins/hello/…
+└── database/migrations/     run when the plugin is enabled
+```
+
+The three plugins that come with ZeeMS are small, complete examples:
+
+| Plugin | Shows |
+| --- | --- |
+| `site-verification` | settings form, `head()` output |
+| `callout` | a block type with its own view, translations and CSS |
+| `not-found-log` | migrations, an action hook, admin pages, a menu item, a dashboard card, permissions |
+
+## plugin.json
+
+```json
+{
+    "name": {"en": "Hello", "sv": "Hej"},
+    "version": "1.0.0",
+    "description": {"en": "Says hello.", "sv": "Säger hej."},
+    "author": "You",
+    "homepage": "https://example.com/hello",
+    "license": "GPL-3.0-or-later",
+    "requires": {"zeems": ">=0.1", "php": ">=8.3", "extensions": ["curl"]},
+    "namespace": "Hello\\",
+    "class": "Hello\\Plugin",
+    "settings": [
+        {"key": "greeting", "type": "text", "label": {"en": "Greeting", "sv": "Hälsning"}, "default": "Hello"}
+    ]
+}
+```
+
+- `name` and `version` are required. The **folder name is the slug**: lower
+  case letters, digits and hyphens.
+- Texts are a string or one string per language.
+- `requires` takes `>=`, `<`, `^`, `~`, `1.*`, several constraints separated by
+  spaces (all must hold) and `||` (one must hold). A plugin whose requirements
+  are not met cannot be enabled.
+- `namespace` is autoloaded (PSR-4) from `src/`. A plugin can also ship its own
+  `vendor/autoload.php`.
+- `settings` builds a settings form in the admin. Types: `text`, `textarea`,
+  `url`, `email`, `number`, `checkbox`, `select` (with `options`) and
+  `password` (stored encrypted, never shown again).
+
+## The main class
+
+```php
+<?php
+
+namespace Hello;
+
+use App\Plugins\PluginApi;
+
+class Plugin extends \App\Plugins\Plugin
+{
+    public function boot(PluginApi $zee): void
+    {
+        $zee->head(fn () => '<meta name="greeting" content="'.e($this->setting('greeting')).'">');
+    }
+
+    public function activate(): void {}    // once, when enabled (after its migrations)
+    public function deactivate(): void {}  // once, when disabled
+    public function uninstall(): void {}   // once, when deleted (before its migrations are rolled back)
+}
+```
+
+`boot()` runs on every request while the plugin is enabled. `$this->setting()`
+reads the settings form, `$this->path()` a file in the plugin's folder.
+
+## What `$zee` can do
+
+| Method | Adds |
+| --- | --- |
+| `block(Block $block)` | a block type in the editor (extend `App\Blocks\Block`; see `app/Blocks/Types`) |
+| `head($html)` / `bodyEnd($html)` | HTML at the end of `<head>` / `<body>` on every public page |
+| `dashboardCard(fn () => view(…))` | a card on the admin overview |
+| `adminRoutes(fn () => …, $permission)` | admin pages at `/admin/plugin/<slug>/…`, named `admin.plugin.<slug>.…` |
+| `menu($label, $route, $permission)` | a link in the admin menu |
+| `routes(fn () => …)` | public routes; they win over pages with the same address |
+| `staticFiles(fn () => ['feed.xml' => …])` | extra files in static builds |
+| `on($hook, $callback)` / `filter($hook, $callback)` | code at a hook, see below |
+| `asset('style.css')` | the URL of a file in `assets/`, in both modes |
+
+Output callbacks return a string of HTML, a view or `null`. Strings are
+output as they are, so **escape everything with `e()`**.
+
+Admin pages extend the admin layout: `@extends('admin.layout')`.
+
+## Hooks
+
+| Hook | Kind | Arguments |
+| --- | --- | --- |
+| `head` | output | `['seo' => SeoMeta]` |
+| `body_end` | output | `[]` |
+| `admin.dashboard` | output | `[]` |
+| `front.not_found` | action | `Request` (dynamic mode only) |
+| `page.html` | filter | `string $html, Page $page` |
+| `static.files` | filter | `array $files` (path ⇒ contents) |
+
+Laravel's own events work too, for example `Page::saved(…)`.
+
+## Permissions
+
+Admin routes and menu items take a permission, `plugins.manage` (administrators)
+by default. The others are in `app/Auth/Permission.php`: `pages.create`,
+`pages.publish`, `redirects.manage`, `analytics.view` and so on. Check them with
+`@can('pages.publish')` or `$user->can(…)`, never by role name.
+
+## When something goes wrong
+
+- A plugin that throws while booting is skipped, and the error is shown under
+  **Plugins**. A hook callback that throws is skipped too; the rest of the
+  page is rendered.
+- If a plugin breaks the admin, set `ZEEMS_SAFE_MODE=true` in `.env`: no plugin
+  runs, so it can be disabled or deleted. Then remove the line again.
+- `ZEEMS_PLUGIN_UPLOADS=false` turns off zip uploads; plugins can then only be
+  put on the server by hand.
+- Routes from plugins are registered at runtime, so do not use
+  `php artisan route:cache`.
+
+## Packaging
+
+Zip the folder: `plugin.json` either at the root of the zip or in one top
+folder (`hello/plugin.json` or `hello-1.0.0/plugin.json`). The slug is `slug`
+in plugin.json if present, else the folder name without the version. Uploading
+a newer version of an installed plugin updates it and runs new migrations.

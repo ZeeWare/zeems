@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class ThemeAssetController extends Controller
 {
-    private const TYPES = [
+    public const TYPES = [
         'css' => 'text/css',
         'js' => 'text/javascript',
         'svg' => 'image/svg+xml',

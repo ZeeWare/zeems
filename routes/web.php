@@ -77,6 +77,16 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
 
         Route::resource('users', Admin\UserController::class)->except('show')
             ->middleware('can:'.Permission::USERS_MANAGE);
+
+        Route::middleware('can:'.Permission::PLUGINS_MANAGE)->prefix('plugins')->name('plugins.')->group(function () {
+            Route::get('/', [Admin\PluginController::class, 'index'])->name('index');
+            Route::post('/', [Admin\PluginController::class, 'upload'])->name('upload');
+            Route::post('{plugin}/enable', [Admin\PluginController::class, 'enable'])->name('enable');
+            Route::post('{plugin}/disable', [Admin\PluginController::class, 'disable'])->name('disable');
+            Route::get('{plugin}/settings', [Admin\PluginController::class, 'settings'])->name('settings');
+            Route::put('{plugin}/settings', [Admin\PluginController::class, 'saveSettings'])->name('settings.update');
+            Route::delete('{plugin}', [Admin\PluginController::class, 'destroy'])->name('destroy');
+        });
     });
 });
 
@@ -85,6 +95,7 @@ Route::middleware([SetSiteLocale::class, MarkStaticPreview::class])->group(funct
     Route::get('sitemap.xml', [Front\SeoFilesController::class, 'sitemap'])->name('sitemap');
     Route::get('robots.txt', [Front\SeoFilesController::class, 'robots'])->name('robots');
     Route::get('themes/{theme}/{path}', Front\ThemeAssetController::class)->where('path', '.*')->name('theme.asset');
+    Route::get('plugins/{plugin}/{path}', Front\PluginAssetController::class)->where('path', '.*')->name('plugin.asset');
     Route::get('/', [Front\PageController::class, 'home'])->name('home');
     Route::get('{path}', [Front\PageController::class, 'show'])->where('path', '.*')->name('page');
 });

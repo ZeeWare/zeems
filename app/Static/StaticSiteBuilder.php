@@ -7,6 +7,8 @@ use App\Http\Controllers\Front\SeoFilesController;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\Setting;
+use App\Plugins\Hooks;
+use App\Plugins\PluginManager;
 use App\Theme\ThemeManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -76,6 +78,7 @@ class StaticSiteBuilder
             $this->renderSpecialFiles($progress);
             $this->copyAssets();
             $this->writeRedirects();
+            $this->writePluginFiles();
             $this->write(self::MARKER, json_encode([
                 'built_at' => now()->toIso8601String(),
                 'url' => $this->baseUrl,
@@ -136,6 +139,20 @@ class StaticSiteBuilder
         }
     }
 
+    /** Files plugins add with PluginApi::staticFiles(), such as feeds. */
+    private function writePluginFiles(): void
+    {
+        foreach ((array) app(Hooks::class)->apply('static.files', []) as $path => $contents) {
+            $path = ltrim(str_replace('\\', '/', (string) $path), '/');
+
+            if ($path === '' || $path === self::MARKER || preg_match('~(^|/)\.\.(/|$)~', $path) || is_file($this->tmp.'/'.$path)) {
+                continue; // Never outside the build, never over a page.
+            }
+
+            $this->write($path, (string) $contents);
+        }
+    }
+
     private function copyAssets(): void
     {
         $theme = $this->themes->active();
@@ -144,6 +161,11 @@ class StaticSiteBuilder
         if (is_dir($assets)) {
             File::copyDirectory($assets, $this->tmp.'/themes/'.$theme);
             $this->files += count(File::allFiles($assets));
+        }
+
+        foreach (app(PluginManager::class)->assetFolders() as $slug => $folder) {
+            File::copyDirectory($folder, $this->tmp.'/plugins/'.$slug);
+            $this->files += count(File::allFiles($folder));
         }
 
         $media = config('zeems.media.path');
