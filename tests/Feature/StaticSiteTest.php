@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Blocks\BlockRenderer;
 use App\Jobs\BuildStaticSite;
 use App\Models\Page;
 use App\Models\Redirect;
@@ -47,7 +48,7 @@ class StaticSiteTest extends TestCase
     public function test_it_builds_every_published_page_and_the_seo_files(): void
     {
         Page::factory()->create(['title' => 'Start', 'slug' => 'start', 'is_home' => true]);
-        Page::factory()->create(['title' => 'About', 'slug' => 'about', 'content' => '## Team']);
+        Page::factory()->create(['title' => 'About', 'slug' => 'about', 'blocks' => BlockRenderer::fromMarkdown('## Team')]);
         Page::factory()->draft()->create(['slug' => 'secret']);
         Page::factory()->create(['slug' => 'later', 'published_at' => now()->addDay()]);
 
@@ -195,7 +196,7 @@ class StaticSiteTest extends TestCase
         Setting::put(['static.auto_build' => true]);
 
         $this->actingAs(User::factory()->create())
-            ->post('/admin/pages', ['title' => 'Fresh news', 'status' => 'published', 'content' => 'Hot off the press'])
+            ->post('/admin/pages', ['title' => 'Fresh news', 'status' => 'published', 'blocks' => json_encode(BlockRenderer::fromMarkdown('Hot off the press'))])
             ->assertSessionHasNoErrors();
 
         $this->assertStringContainsString('Hot off the press', $this->file('fresh-news/index.html'));

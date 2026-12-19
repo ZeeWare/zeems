@@ -71,6 +71,8 @@ final class SeoMeta
             ];
         }
 
+        array_push($jsonLd, ...$page->blocksJsonLd());
+
         return new self(
             title: $title,
             description: $description ?: null,

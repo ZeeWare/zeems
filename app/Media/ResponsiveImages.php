@@ -9,7 +9,7 @@ use App\Models\Media;
  * responsive images: <picture> with AVIF/WebP sources and srcset, width and
  * height (no layout shift), lazy loading, and the library's alt text when the
  * content has none. The first image loads eagerly, as it is often the largest
- * thing on screen (LCP).
+ * thing on screen (LCP). An <img sizes="…"> keeps its own sizes, for wide images.
  */
 class ResponsiveImages
 {
@@ -48,15 +48,16 @@ class ResponsiveImages
                 return $m[0];
             }
 
-            $html = $this->picture($media, $this->attr($m[0], 'alt'), $this->attr($m[0], 'title'), $first);
+            $html = $this->picture($media, $this->attr($m[0], 'alt'), $this->attr($m[0], 'title'), $this->attr($m[0], 'sizes'), $first);
             $first = false;
 
             return $html;
         }, $html);
     }
 
-    private function picture(Media $media, ?string $alt, ?string $title, bool $eager): string
+    private function picture(Media $media, ?string $alt, ?string $title, ?string $sizes, bool $eager): string
     {
+        $sizes = $sizes ?: self::SIZES;
         $alt = ($alt !== null && $alt !== '') ? $alt : (string) $media->alt;
         $extension = pathinfo($media->path, PATHINFO_EXTENSION);
         $sources = '';
@@ -68,7 +69,7 @@ class ResponsiveImages
                 $set[] = $media->url().' '.$media->width.'w';
             }
 
-            $sources .= sprintf('<source type="image/%s" srcset="%s" sizes="%s">', $format, e(implode(', ', $set)), self::SIZES);
+            $sources .= sprintf('<source type="image/%s" srcset="%s" sizes="%s">', $format, e(implode(', ', $set)), e($sizes));
         }
 
         $img = sprintf(

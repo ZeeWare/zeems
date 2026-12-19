@@ -18,4 +18,10 @@ return [
     'powered_by' => 'Drivs med ZeeMS',
     'skip' => 'Hoppa till innehållet',
     'empty' => 'Här finns inget innehåll än. Logga in i admin och skapa den första sidan.',
+    'embed' => [
+        'video' => 'Video',
+        'play' => 'Spela upp: :title',
+        'notice' => 'Videon laddas från :provider när du trycker på play.',
+        'watch' => 'Se videon på :provider',
+    ],
 ];

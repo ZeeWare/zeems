@@ -40,6 +40,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::get('/', Admin\DashboardController::class)->name('dashboard');
         Route::post('logout', [Admin\AuthController::class, 'destroy'])->name('logout');
 
+        Route::match(['post', 'put'], 'pages/preview', [Admin\PageController::class, 'preview'])->name('pages.preview');
         Route::resource('pages', Admin\PageController::class)->except('show');
         Route::resource('media', Admin\MediaController::class)->except(['create', 'show']);
         Route::resource('redirects', Admin\RedirectController::class)->only(['index', 'store', 'destroy']);

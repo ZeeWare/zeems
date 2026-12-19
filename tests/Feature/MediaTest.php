@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Blocks\BlockRenderer;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Setting;
@@ -115,7 +116,7 @@ class MediaTest extends TestCase
 
         $page = Page::factory()->create([
             'slug' => 'gallery',
-            'content' => "Intro\n\n![](/media/{$photo->path})\n\n![Own alt](/media/{$second->path})\n\n![](/media/not/in-library.jpg)",
+            'blocks' => BlockRenderer::fromMarkdown("Intro\n\n![](/media/{$photo->path})\n\n![Own alt](/media/{$second->path})\n\n![](/media/not/in-library.jpg)"),
         ]);
 
         $html = $page->html();
@@ -133,7 +134,7 @@ class MediaTest extends TestCase
         Setting::put(['site.mode' => 'static', 'site.url' => 'https://static.test', 'static.auto_build' => false]);
         $this->upload($this->jpegWithExif());
         $media = Media::firstOrFail();
-        Page::factory()->create(['slug' => 'photo', 'content' => "![](/media/{$media->path})"]);
+        Page::factory()->create(['slug' => 'photo', 'blocks' => BlockRenderer::fromMarkdown("![](/media/{$media->path})")]);
 
         app(StaticSiteBuilder::class)->build();
 
@@ -147,7 +148,7 @@ class MediaTest extends TestCase
     {
         $this->upload($this->jpegWithExif());
         $media = Media::firstOrFail();
-        Page::factory()->create(['title' => 'Uses it', 'content' => "![]({$media->relativeUrl()})"]);
+        Page::factory()->create(['title' => 'Uses it', 'blocks' => BlockRenderer::fromMarkdown("![]({$media->relativeUrl()})")]);
 
         $this->actingAs($this->user)->get("/admin/media/{$media->id}/edit")->assertOk()->assertSee('Uses it');
 

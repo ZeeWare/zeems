@@ -11,7 +11,8 @@ HTML on publish).
 ## What works today
 
 - **Installer** in the browser or the terminal (English and Swedish)
-- **Pages** written in Markdown, with drafts, scheduling and a home page
+- **Pages** built with a visual block editor, with drafts, scheduling, a home
+  page and a live preview
 - **SEO**: titles, meta descriptions, canonical URLs, noindex, Open Graph and
   Twitter cards, JSON-LD (WebSite, WebPage, BreadcrumbList), `sitemap.xml`,
   `robots.txt`, a Google result preview in the editor, automatic 301 redirects
@@ -23,8 +24,31 @@ HTML on publish).
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: a visual block editor, deploy targets (FTP, S3, Netlify), GA4
-statistics in the admin, and plugins.
+Coming next: deploy targets (FTP, S3, Netlify), GA4 statistics in the admin,
+and plugins.
+
+## Blocks
+
+Pages are made of blocks: text (Markdown), heading, image, button, quote, FAQ,
+video, divider and HTML. Add them from the menu, reorder them by dragging or
+with the arrow buttons, and see the page in the active theme, on desktop or
+mobile, before saving.
+
+Blocks do some SEO and privacy work for you:
+
+- Headings are H2–H4 (the page title is the H1) and get an `id`, so sections
+  can be linked to.
+- Image blocks use the media library's responsive images and alt text, with
+  an optional caption and a wide size.
+- FAQ blocks render as `<details>` and add `FAQPage` structured data.
+- Video blocks (YouTube via youtube-nocookie.com, Vimeo with `dnt=1`) load
+  nothing from the provider until the visitor presses play.
+- Button clicks are sent to GA4 as a `cta_click` event.
+
+Blocks are stored as JSON in `pages.blocks`. Each block type is a class in
+`app/Blocks/Types` that lists its fields; the editor is built from those
+fields, and the server checks and cleans what it receives. Links must be
+paths, `https://`, `mailto:` or `tel:`.
 
 ## Media
 
@@ -78,6 +102,9 @@ A theme is a folder in `themes/` with a `theme.json`, Blade templates in
 puts `<x-zeems.head :seo="$seo" />` in its `<head>` and `<x-zeems.consent />`
 before `</body>`; ZeeMS fills in everything for SEO and analytics. Templates a
 theme leaves out come from `zee-starter`.
+
+A theme can also change how a block looks: `templates/blocks/<type>.blade.php`
+replaces the default in `resources/views/blocks/`.
 
 ## Requirements
 

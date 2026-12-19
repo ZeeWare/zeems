@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Blocks\BlockRenderer;
 use App\Models\Page;
 use App\Models\Setting;
 use App\Models\User;
@@ -67,7 +68,7 @@ class SeoTest extends TestCase
             'canonical_url' => 'https://example.test/original',
             'og_image' => 'https://cdn.test/custom.png',
         ]);
-        Page::factory()->create(['slug' => 'plain', 'content' => 'Some **bold** words here.']);
+        Page::factory()->create(['slug' => 'plain', 'blocks' => BlockRenderer::fromMarkdown('Some **bold** words here.')]);
 
         $this->get('/custom')
             ->assertSee('<title>Exactly this title</title>', false)

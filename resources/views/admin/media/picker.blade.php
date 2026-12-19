@@ -2,6 +2,7 @@
     Media picker dialog. Open it with a button:
       data-media-pick="insert:#content"  inserts Markdown at the cursor in #content
       data-media-pick="url:#og_image"     puts the file's URL in #og_image
+    or from a script: window.zeemsPickMedia(item => …)
 --}}
 <dialog class="picker" id="media-picker" aria-labelledby="media-picker-title">
     <div class="picker-head">
@@ -59,6 +60,11 @@
     }
 
     function choose(item) {
+        if (typeof target === 'function') {
+            dialog.close();
+            target(item);
+            return;
+        }
         const [mode, selector] = target.split(':');
         const field = document.querySelector(selector);
         if (mode === 'url') {
@@ -72,13 +78,18 @@
         field.focus();
     }
 
-    document.addEventListener('click', e => {
-        const btn = e.target.closest('[data-media-pick]');
-        if (!btn) return;
-        target = btn.dataset.mediaPick;
+    function open(what) {
+        target = what;
         error.hidden = true;
         dialog.showModal();
         load('');
+    }
+
+    window.zeemsPickMedia = open;
+
+    document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-media-pick]');
+        if (btn) open(btn.dataset.mediaPick);
     });
 
     dialog.querySelector('[data-picker-close]').addEventListener('click', () => dialog.close());

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Blocks\BlockRenderer;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\Setting;
@@ -42,7 +43,7 @@ class AdminPagesTest extends TestCase
     public function test_creating_a_page_makes_a_slug_from_the_title(): void
     {
         $this->actingAs($this->user)
-            ->post('/admin/pages', ['title' => 'Om oss & våra tjänster', 'status' => 'published', 'content' => 'Hej'])
+            ->post('/admin/pages', ['title' => 'Om oss & våra tjänster', 'status' => 'published', 'blocks' => json_encode(BlockRenderer::fromMarkdown('Hej'))])
             ->assertSessionHasNoErrors();
 
         $page = Page::firstOrFail();

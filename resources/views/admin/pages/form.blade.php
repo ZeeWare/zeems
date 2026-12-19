@@ -28,15 +28,9 @@
                         @error('slug')<div class="error">{{ $message }}</div>@else<div class="hint">{{ __('admin.pages.slug_hint') }}</div>@enderror
                     </div>
 
-                    <div class="field">
-                        <div class="label-row">
-                            <label for="content">{{ __('admin.pages.content') }}</label>
-                            <button type="button" class="btn btn-secondary btn-small" data-media-pick="insert:#content">{{ __('admin.media.insert') }}</button>
-                        </div>
-                        <textarea id="content" name="content" rows="20" class="mono">{{ old('content', $page->content) }}</textarea>
-                        <div class="hint">{{ __('admin.pages.markdown_hint') }}</div>
-                    </div>
                 </section>
+
+                @include('admin.pages.blocks')
 
                 <section class="card">
                     <h2>{{ __('admin.pages.seo_heading') }}</h2>
@@ -117,7 +111,7 @@
             const form = document.getElementById('page-form');
             const $ = (n) => form.querySelector('[name=' + n + ']:not([type=hidden])');
             const site = @js(\App\Seo\SeoMeta::siteName());
-            const fallbackDesc = @js($page->exists ? $page->excerpt() : '');
+            const fallbackDesc = () => window.zeemsBlocksText ? window.zeemsBlocksText() : '';
 
             function slugify(s) {
                 return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -126,7 +120,7 @@
 
             function update() {
                 const title = $('meta_title').value || (($('title').value || '…') + ' – ' + site);
-                const desc = $('meta_description').value || fallbackDesc;
+                const desc = $('meta_description').value || fallbackDesc();
                 form.querySelector('[data-serp-title]').textContent = title.length > 60 ? title.slice(0, 59) + '…' : title;
                 form.querySelector('[data-serp-desc]').textContent = desc.length > 158 ? desc.slice(0, 157) + '…' : desc;
                 form.querySelector('[data-serp-path]').textContent = $('slug').value || slugify($('title').value);

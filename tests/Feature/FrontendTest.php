@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Blocks\BlockRenderer;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\Setting;
@@ -25,7 +26,7 @@ class FrontendTest extends TestCase
         Page::factory()->create([
             'title' => 'About us',
             'slug' => 'about',
-            'content' => "Intro text.\n\n## Team",
+            'blocks' => BlockRenderer::fromMarkdown("Intro text.\n\n## Team"),
             'meta_description' => 'All about us.',
         ]);
 

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Blocks\BlockRegistry;
+use App\Blocks\Types;
 use App\Media\MediaManager;
 use App\Models\Media;
 use App\Models\Page;
@@ -22,6 +24,20 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ThemeManager::class, fn () => new ThemeManager(base_path('themes')));
         $this->app->bind(MediaManager::class, fn () => MediaManager::fromConfig());
+
+        $this->app->singleton(BlockRegistry::class, function () {
+            $registry = new BlockRegistry;
+
+            foreach ([
+                Types\TextBlock::class, Types\HeadingBlock::class, Types\ImageBlock::class,
+                Types\ButtonBlock::class, Types\QuoteBlock::class, Types\FaqBlock::class,
+                Types\EmbedBlock::class, Types\DividerBlock::class, Types\HtmlBlock::class,
+            ] as $type) {
+                $registry->register(new $type);
+            }
+
+            return $registry;
+        });
     }
 
     /**

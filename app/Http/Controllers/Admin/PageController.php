@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Blocks\BlockRegistry;
+use App\Blocks\BlockRenderer;
 use App\Http\Controllers\Controller;
+use App\Models\Media;
 use App\Models\Page;
+use App\Seo\SeoMeta;
+use App\Theme\ThemeManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class PageController extends Controller
 {
@@ -20,7 +26,10 @@ class PageController extends Controller
 
     public function create(): View
     {
-        return view('admin.pages.form', ['page' => new Page(['status' => Page::STATUS_DRAFT])]);
+        return $this->form(new Page([
+            'status' => Page::STATUS_DRAFT,
+            'blocks' => [['id' => 'first', 'type' => 'text', 'data' => ['markdown' => '']]],
+        ]));
     }
 
     public function store(Request $request): RedirectResponse
@@ -32,7 +41,7 @@ class PageController extends Controller
 
     public function edit(Page $page): View
     {
-        return view('admin.pages.form', ['page' => $page]);
+        return $this->form($page);
     }
 
     public function update(Request $request, Page $page): RedirectResponse
@@ -47,6 +56,55 @@ class PageController extends Controller
         $page->delete();
 
         return redirect()->route('admin.pages.index')->with('status', __('admin.pages.deleted'));
+    }
+
+    /**
+     * Renders the page as it would look with the editor's unsaved changes,
+     * in the active theme. Nothing is stored.
+     */
+    public function preview(Request $request, ThemeManager $themes, BlockRenderer $blocks): Response
+    {
+        $page = new Page([
+            'title' => (string) $request->input('title', ''),
+            'slug' => (string) $request->input('slug', ''),
+            'blocks' => $blocks->sanitize($request->input('blocks'), lenient: true),
+            'status' => $request->input('status') === Page::STATUS_PUBLISHED ? Page::STATUS_PUBLISHED : Page::STATUS_DRAFT,
+            'is_home' => $request->boolean('is_home'),
+            'meta_title' => $request->input('meta_title'),
+            'meta_description' => $request->input('meta_description'),
+        ]);
+
+        $themes->activate();
+
+        return response()
+            ->view($page->is_home ? 'theme::home' : 'theme::page', [
+                'page' => $page,
+                'seo' => SeoMeta::forPage($page),
+                'preview' => true,
+            ])
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('Cache-Control', 'no-store');
+    }
+
+    private function form(Page $page): View
+    {
+        $old = old('blocks');
+        $blocks = $old !== null ? (json_decode((string) $old, true) ?: []) : ($page->blocks ?? []);
+
+        // Alt text from the library, shown as a hint in image blocks.
+        $sources = collect($blocks)->where('type', 'image')->pluck('data.src')->filter()->all();
+        $prefix = '/'.config('zeems.media.url_prefix').'/';
+        $libraryAlt = Media::query()
+            ->whereIn('path', array_map(fn ($src) => substr((string) $src, strlen($prefix)), $sources))
+            ->get(['path', 'alt'])
+            ->mapWithKeys(fn (Media $m) => [$m->relativeUrl() => (string) $m->alt]);
+
+        return view('admin.pages.form', [
+            'page' => $page,
+            'blocks' => array_values($blocks),
+            'blockTypes' => app(BlockRegistry::class)->editorSchema(),
+            'libraryAlt' => $libraryAlt,
+        ]);
     }
 
     /**
@@ -67,7 +125,7 @@ class PageController extends Controller
                 Rule::notIn(Page::RESERVED_SLUGS),
                 Rule::unique('pages', 'slug')->ignore($page?->id),
             ],
-            'content' => ['nullable', 'string'],
+            'blocks' => ['nullable', 'string'],
             'status' => ['required', Rule::in([Page::STATUS_DRAFT, Page::STATUS_PUBLISHED])],
             'published_at' => ['nullable', 'date'],
             'is_home' => ['boolean'],
@@ -77,6 +135,10 @@ class PageController extends Controller
             'noindex' => ['boolean'],
             'og_image' => ['nullable', 'url', 'max:255'],
         ]);
+
+        if (array_key_exists('blocks', $data)) {
+            $data['blocks'] = app(BlockRenderer::class)->sanitize($data['blocks']);
+        }
 
         $data['is_home'] = $request->boolean('is_home');
         $data['noindex'] = $request->boolean('noindex');

@@ -45,6 +45,11 @@ try { if (localStorage.getItem('zeems-consent') === 'granted') gtag('consent', '
 @endif
 gtag('js', new Date());
 gtag('config', @js($analytics->measurementId()));
+// Button blocks: clicks are sent as a "cta_click" event.
+document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('[data-zeems-event]');
+    if (link) gtag('event', link.getAttribute('data-zeems-event'), { link_text: link.textContent.trim(), link_url: link.href });
+});
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ $analytics->measurementId() }}"></script>
 @endif

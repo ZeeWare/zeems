@@ -86,13 +86,13 @@ class Media extends Model
         $query->images()->where(fn ($q) => $q->whereNull('alt')->orWhere('alt', ''));
     }
 
-    /** Pages whose content or social image refer to this file. */
+    /** Pages whose blocks or social image refer to this file. */
     public function usedBy(): Collection
     {
         $needle = $this->relativeUrl();
 
         return Page::query()
-            ->where('content', 'like', '%'.$needle.'%')
+            ->where('blocks', 'like', '%'.$needle.'%')
             ->orWhere('og_image', 'like', '%'.$needle)
             ->get(['id', 'title']);
     }

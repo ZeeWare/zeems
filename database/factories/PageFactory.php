@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Blocks\BlockRenderer;
 use App\Models\Page;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -18,7 +19,7 @@ class PageFactory extends Factory
         return [
             'title' => $title,
             'slug' => Str::slug($title).'-'.Str::lower(Str::random(4)),
-            'content' => fake()->paragraphs(2, true),
+            'blocks' => BlockRenderer::fromMarkdown(fake()->paragraphs(2, true)),
             'status' => Page::STATUS_PUBLISHED,
         ];
     }

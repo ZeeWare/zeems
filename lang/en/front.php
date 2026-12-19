@@ -18,4 +18,10 @@ return [
     'powered_by' => 'Powered by ZeeMS',
     'skip' => 'Skip to content',
     'empty' => 'There is no content yet. Sign in to the admin and create the first page.',
+    'embed' => [
+        'video' => 'Video',
+        'play' => 'Play: :title',
+        'notice' => 'The video loads from :provider when you press play.',
+        'watch' => 'Watch the video on :provider',
+    ],
 ];

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Media\ResponsiveImages;
+use App\Blocks\BlockRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,13 +23,14 @@ class Page extends Model
     ];
 
     protected $fillable = [
-        'title', 'slug', 'content', 'status', 'is_home', 'published_at',
+        'title', 'slug', 'blocks', 'status', 'is_home', 'published_at',
         'meta_title', 'meta_description', 'canonical_url', 'noindex', 'og_image', 'author_id',
     ];
 
     protected function casts(): array
     {
         return [
+            'blocks' => 'array',
             'is_home' => 'boolean',
             'noindex' => 'boolean',
             'published_at' => 'datetime',
@@ -86,26 +87,41 @@ class Page extends Model
         return url($this->path());
     }
 
-    /**
-     * The content as HTML. Content is written in Markdown by signed-in staff,
-     * so raw HTML (embeds, for example) is allowed; unsafe links are not.
-     */
+    /** The content as HTML, rendered block by block. */
     public function html(): string
     {
-        $html = Str::markdown((string) $this->content, [
-            'html_input' => 'allow',
-            'allow_unsafe_links' => false,
-        ]);
+        return app(BlockRenderer::class)->render($this->blocks);
+    }
 
-        return app(ResponsiveImages::class)->enhance($html);
+    /** The content as plain text. */
+    public function plainText(): string
+    {
+        return app(BlockRenderer::class)->text($this->blocks);
     }
 
     /** Plain-text excerpt, used when no meta description is set. */
     public function excerpt(int $length = 160): string
     {
-        $text = trim(preg_replace('/\s+/', ' ', strip_tags($this->html())));
+        return Str::limit($this->plainText(), $length, '…', preserveWords: true);
+    }
 
-        return Str::limit($text, $length, '…', preserveWords: true);
+    /**
+     * Structured data from the page's blocks, such as a FAQPage.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function blocksJsonLd(): array
+    {
+        return app(BlockRenderer::class)->jsonLd($this->blocks);
+    }
+
+    /**
+     * Blocks are stored with readable slashes and characters, so the media
+     * library can find the pages that use a file.
+     */
+    protected function getJsonCastFlags($key)
+    {
+        return parent::getJsonCastFlags($key) | ($key === 'blocks' ? JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE : 0);
     }
 
     public static function uniqueSlug(string $title, ?int $ignoreId = null): string

@@ -83,7 +83,7 @@ class Installer
         Page::create([
             'title' => trans('installer.sample.title', [], $site['locale']),
             'slug' => trans('installer.sample.slug', [], $site['locale']),
-            'content' => trans('installer.sample.content', [], $site['locale']),
+            'blocks' => $this->sampleBlocks($site['locale']),
             'status' => Page::STATUS_PUBLISHED,
             'is_home' => true,
             'author_id' => $user->id,
@@ -95,5 +95,17 @@ class Installer
         Artisan::call('config:clear');
 
         return $user;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function sampleBlocks(string $locale): array
+    {
+        $t = fn (string $key) => trans('installer.sample.'.$key, [], $locale);
+
+        return [
+            ['id' => 'intro', 'type' => 'text', 'data' => ['markdown' => $t('intro')]],
+            ['id' => 'next', 'type' => 'heading', 'data' => ['level' => 2, 'text' => $t('next_heading')]],
+            ['id' => 'steps', 'type' => 'text', 'data' => ['markdown' => $t('next')]],
+        ];
     }
 }
