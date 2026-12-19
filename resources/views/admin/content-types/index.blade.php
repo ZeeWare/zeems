@@ -8,6 +8,15 @@
         <a class="btn btn-primary" href="{{ route('admin.content-types.create') }}">{{ __('admin.content.new') }}</a>
     </div>
 
+    @if (session('import_errors'))
+        <div class="alert alert-warning" role="alert">
+            <strong>{{ __('admin.content.import.errors_heading') }}</strong>
+            <ul>@foreach (session('import_errors') as $importError)<li>{{ $importError }}</li>@endforeach</ul>
+        </div>
+    @endif
+    @error('file')
+        <div class="alert alert-error" role="alert">{{ $message }}</div>
+    @enderror
     @foreach ($problems as $problem)
         <div class="alert alert-warning" role="alert">{{ $problem }}</div>
     @endforeach
@@ -46,6 +55,35 @@
             </table>
         </div>
     @endif
+
+    <div class="grid-2 grid-even grid-gap">
+        <section class="card">
+            <h2>{{ __('admin.content.export.heading') }}</h2>
+            @if ($types->isEmpty())
+                <p class="muted">{{ __('admin.content.export.nothing') }}</p>
+            @else
+                <form method="get" action="{{ route('admin.content-types.export') }}">
+                    @foreach ($types as $type)
+                        <label class="checkbox"><input type="checkbox" name="types[]" value="{{ $type->handle }}" checked> {{ $type->name_plural }} <span class="muted small">({{ $type->entries_count }})</span></label>
+                    @endforeach
+                    <label class="checkbox"><input type="hidden" name="entries" value="0"><input type="checkbox" name="entries" value="1" checked> {{ __('admin.content.export.with_entries') }}</label>
+                    <p class="hint">{{ __('admin.content.export.hint') }}</p>
+                    <button class="btn btn-secondary" type="submit">{{ __('admin.content.export.download') }}</button>
+                </form>
+            @endif
+        </section>
+        <section class="card">
+            <h2>{{ __('admin.content.import.heading') }}</h2>
+            <form method="post" action="{{ route('admin.content-types.import') }}" enctype="multipart/form-data">
+                @csrf
+                <div class="field"><input type="file" name="file" accept=".json,application/json" required></div>
+                <label class="checkbox"><input type="checkbox" name="update_types" value="1"> {{ __('admin.content.import.update_types') }}</label>
+                <label class="checkbox"><input type="checkbox" name="update_entries" value="1"> {{ __('admin.content.import.update_entries') }}</label>
+                <p class="hint">{{ __('admin.content.import.hint') }}</p>
+                <button class="btn btn-secondary" type="submit">{{ __('admin.content.import.submit') }}</button>
+            </form>
+        </section>
+    </div>
 
     <section class="card grid-gap">
         <h2>{{ __('admin.content.presets_heading') }}</h2>

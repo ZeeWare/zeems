@@ -119,11 +119,11 @@ final class EntrySeo
         foreach ($entry->contentType->fieldList() as $field) {
             $value = $field->schemaValue($entry->field($field->key));
 
-            if ($field->schema === null || $value === null) {
+            if ($field->schemaProperty() === null || $value === null) {
                 continue;
             }
 
-            match ($field->schema) {
+            match ($field->schemaProperty()) {
                 'price' => $offer['price'] = $value,
                 'priceCurrency' => $offer['priceCurrency'] = strtoupper((string) $value),
                 'availability' => $offer['availability'] = 'https://schema.org/'.$entry->field($field->key),
@@ -131,7 +131,7 @@ final class EntrySeo
                 'location' => $item['location'] = is_array($value) ? self::as($value, 'Place') : ['@type' => 'Place', 'name' => $value, 'address' => $value],
                 'brand' => $item['brand'] = is_array($value) ? self::as($value, 'Brand') : ['@type' => 'Brand', 'name' => $value],
                 'sourceOrganization' => $item['sourceOrganization'] = is_array($value) ? self::as($value, 'Organization') : ['@type' => 'Organization', 'name' => $value],
-                default => $item[$field->schema] = $value,
+                default => $item[$field->schemaProperty()] = $value,
             };
         }
 

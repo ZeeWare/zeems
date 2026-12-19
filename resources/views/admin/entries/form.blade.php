@@ -143,6 +143,23 @@
 
             form.addEventListener('input', update);
             update();
+
+            // Repeatable groups: add, move and remove rows.
+            let rowCount = 0;
+            form.addEventListener('click', function (e) {
+                const editor = e.target.closest('[data-group-editor]');
+                if (!editor) return;
+                const row = e.target.closest('[data-group-row]');
+                if (e.target.matches('[data-group-add]')) {
+                    const html = editor.querySelector('[data-group-template]').innerHTML.replaceAll('__ROW__', 'n' + rowCount++);
+                    editor.querySelector('[data-group-rows]').insertAdjacentHTML('beforeend', html);
+                    editor.querySelector('[data-group-rows]').lastElementChild.querySelector('input:not([type=hidden]), textarea')?.focus();
+                }
+                if (e.target.matches('[data-group-remove]')) row.remove();
+                if (e.target.matches('[data-group-up]') && row.previousElementSibling) row.previousElementSibling.before(row);
+                if (e.target.matches('[data-group-down]') && row.nextElementSibling) row.nextElementSibling.after(row);
+            });
+
         })();
     </script>
 @endsection

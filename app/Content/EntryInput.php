@@ -70,6 +70,11 @@ final class EntryInput
                 $rules['fields.'.$field->key.'.*'] = $field->itemRules();
                 $attributes['fields.'.$field->key.'.*'] = $field->label;
             }
+
+            foreach ($field->subfields as $sub) {
+                $rules['fields.'.$field->key.'.*.'.$sub->key] = $sub->rules();
+                $attributes['fields.'.$field->key.'.*.'.$sub->key] = $field->label.' › '.$sub->label;
+            }
         }
 
         $data = Validator::make(['fields' => $fields] + $input, $rules, [], $attributes)->validate();

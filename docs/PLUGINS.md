@@ -149,15 +149,21 @@ They are created when the plugin is enabled, and follow the file afterwards:
     "fields": [
         {"key": "start", "type": "datetime", "label": {"en": "Starts", "sv": "Börjar"}, "required": true, "schema": "startDate"},
         {"key": "kind", "type": "select", "label": "Kind", "options": {"talk": "Talk", "concert": "Concert"}, "segment": "kind"},
-        {"key": "place", "type": "entry", "label": "Place", "target": "place", "schema": "location"}
+        {"key": "place", "type": "entry", "label": "Place", "target": "place", "schema": "location"},
+        {"key": "program", "type": "group", "label": "Programme", "schema": "subEvent:Event", "fields": [
+            {"key": "time", "type": "datetime", "label": "Time", "schema": "startDate"},
+            {"key": "title", "type": "text", "label": "What", "schema": "name"}
+        ]}
     ],
     "settings": {"schema_type": "Event", "sort_by": "start", "sort_direction": "asc", "hide_past": true, "feed": false}
 }
 ```
 
 Field types: `text`, `textarea`, `markdown`, `number`, `date`, `datetime`,
-`checkbox`, `select` (with `options`), `url`, `email`, `image`, `tags`, and
-`entry` (with `target`, the handle of a content type, and `multiple`).
+`checkbox`, `select` (with `options`), `url`, `email`, `image`, `tags`,
+`entry` (with `target`, the handle of a content type, and `multiple`), and
+`group` (with `fields`, the fields of each row; plain types only).
+`schema` is a schema.org property, optionally with a type: `subEvent:Event`.
 `segment` gives each value of a `select` or `tags` field its own page.
 Administrators can change the names and the address, or make the type their
 own; a type the site already has with the same handle is never taken over.

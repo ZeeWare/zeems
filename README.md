@@ -73,8 +73,10 @@ news, events, products, team members, case studies (five templates to start
 from) or anything else. Each has:
 
 - **its own fields**: text, long text, Markdown, number, date, date and time,
-  yes/no, choice, link, email, image, tags, and links to entries of another
-  type (one or several: an event's place, a post's authors), required or not.
+  yes/no, choice, link, email, image, tags, links to entries of another
+  type (one or several: an event's place, a post's authors), and repeating
+  groups of fields (an event's programme, as rows of time and title),
+  required or not.
   Values are stored as JSON, so adding a type or a field needs no database
   change;
 - **categories and tags with their own pages**: a choice or tags field can
@@ -98,6 +100,11 @@ any page. Themes use `entry.blade.php` and `archive.blade.php` (or
 `$entry->field('start')`, `$entry->display('start')` and `$entry->fieldList()`.
 `$entry->related('place')` gives linked entries and `$entry->linkedFrom()` the
 entries that link here.
+
+Under **Content types**, types and their entries can be **exported and
+imported** as JSON, to move them to another site (`zeems:content:export` and
+`zeems:content:import` in the terminal). Links between entries are kept;
+media files are not included.
 
 Plugins and themes can bring content types in `content-types/<handle>.json`
 (the same fields as in the admin; see `App\Content\CodeTypes`). They appear

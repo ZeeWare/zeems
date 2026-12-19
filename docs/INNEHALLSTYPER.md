@@ -191,12 +191,29 @@ Så blev det:
   och en `<link rel="alternate">` på typens sidor. Det slås på per typ, och är
   på för mallen "Nyheter".
 
-### Fas 3: vidare
+### Fas 3: export, import och grupper (klar)
 
-- Export och import av typer och poster (JSON).
-- Upprepningsbara fältgrupper (t.ex. programpunkter i ett evenemang).
-- Headless-API och flerspråkighet, som redan finns på roadmappen, bygger på
-  innehållstyperna.
+- **Upprepningsbara fältgrupper**: fälttypen "Upprepad grupp" har egna
+  delfält, ett per rad som `kodnamn | etikett | typ | schema.org-egenskap`.
+  I redigeraren läggs rader till, flyttas och tas bort, och tomma rader tas
+  bort när posten sparas. På webbplatsen blir gruppen en tabell under en egen
+  rubrik. schema.org-egenskapen kan ange typen på raderna, så att
+  `subEvent:Event` gör programpunkterna till egna `Event`. Mallen Evenemang
+  har ett program. Delfälten kan vara enkla värden, men inte taggar,
+  kopplingar eller nya grupper.
+- **Export och import** av innehållstyper och poster som JSON, under
+  Innehållstyper och med `php artisan zeems:content:export` och
+  `zeems:content:import`.
+  - Kopplingar skrivs som `typ:adress` i stället för id, så att de fungerar på
+    en annan webbplats. De återställs när alla poster finns på plats.
+  - Det som redan finns lämnas orört, om man inte kryssar i att det ska
+    uppdateras. Typer från plugins och teman uppdateras aldrig.
+  - Allt kontrolleras med samma regler som i admin. Det som inte gick att
+    importera listas med orsak.
+  - Mediefiler ingår inte: bilder behåller sina adresser.
+
+Headless-API och flerspråkighet bygger på innehållstyperna, men är egna
+punkter på roadmapen.
 
 ## Beslut och öppna frågor
 

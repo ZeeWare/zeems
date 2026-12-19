@@ -55,6 +55,28 @@
                     </select>
                 @endif
                 @break
+            @case('group')
+                @php($rows = array_values(is_array($value) ? $value : []))
+                <div class="group-editor" data-group-editor>
+                    {{-- Before the rows, so that with no rows the group is sent as empty. --}}
+                    <input type="hidden" name="{{ $name }}" value="">
+                    <table class="table group-table">
+                        <thead>
+                            <tr>
+                                @foreach ($field->subfields as $sub)<th>{{ $sub->label }}</th>@endforeach
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody data-group-rows>
+                            @foreach ($rows as $r => $row)
+                                @include('admin.entries.group-row', ['field' => $field, 'r' => $r, 'row' => (array) $row])
+                            @endforeach
+                        </tbody>
+                    </table>
+                    <template data-group-template>@include('admin.entries.group-row', ['field' => $field, 'r' => '__ROW__', 'row' => []])</template>
+                    <button type="button" class="btn btn-secondary btn-small" data-group-add>+ {{ __('admin.content.add_row') }}</button>
+                </div>
+                @break
             @case('image')
                 <input id="{{ $id }}" name="{{ $name }}" type="text" value="{{ $value }}" placeholder="/media/…" @required($field->required)>
                 <button type="button" class="btn btn-secondary btn-small" data-media-pick="url:#{{ $id }}">{{ __('admin.media.choose') }}</button>

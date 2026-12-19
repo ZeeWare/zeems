@@ -23,7 +23,7 @@
         @endif
         <h1>{{ $entry->title }}</h1>
 
-        @php($fields = array_filter($entry->fieldList(), fn ($f) => ! in_array($f['field']->type, ['markdown', 'textarea', 'image'], true)))
+        @php($fields = array_filter($entry->fieldList(), fn ($f) => ! in_array($f['field']->type, ['markdown', 'textarea', 'image', 'group'], true)))
         @if ($image = $entry->image())
             <figure class="entry-image">{!! app(\App\Media\ResponsiveImages::class)->enhance('<img src="'.e($image).'" alt="'.e($entry->title).'">') !!}</figure>
         @endif
@@ -44,6 +44,15 @@
             @endforeach
             {!! $entry->html() !!}
         </div>
+
+        @foreach ($entry->fieldList() as $item)
+            @if ($item['field']->type === 'group')
+                <section class="entry-section entry-{{ $item['field']->key }}">
+                    <h2>{{ $item['field']->label }}</h2>
+                    {{ $item['display'] }}
+                </section>
+            @endif
+        @endforeach
 
         {{-- Entries of other types that link here, e.g. the events at a place. --}}
         @if ($entry->exists && ($linked = $entry->linkedFrom())->isNotEmpty())

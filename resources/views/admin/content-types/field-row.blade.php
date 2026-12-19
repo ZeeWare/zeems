@@ -66,6 +66,11 @@
             <input type="text" name="fields[{{ $i }}][segment]" value="{{ $field['segment'] ?? '' }}" class="mono" placeholder="{{ __('admin.content.field_segment_placeholder') }}">
             @error("fields.$i.segment")<div class="error">{{ $message }}</div>@else<div class="hint">{{ __('admin.content.field_segment_hint') }}</div>@enderror
         </div>
+        <div class="field field-wide" data-field-show="group">
+            <label>{{ __('admin.content.field_subfields') }}</label>
+            <textarea name="fields[{{ $i }}][fields]" rows="4" class="mono" placeholder="time | {{ __('admin.content.example_time') }} | datetime | startDate&#10;title | {{ __('admin.content.example_title') }} | text | name">{{ is_array($field['fields'] ?? null) ? \App\Content\ContentTypeInput::subfieldsText($field['fields']) : ($field['fields'] ?? '') }}</textarea>
+            @error("fields.$i.fields")<div class="error">{{ $message }}</div>@else<div class="hint">{{ __('admin.content.field_subfields_hint', ['types' => implode(', ', \App\Content\Field::SUBFIELD_TYPES)]) }}</div>@enderror
+        </div>
         <div class="field" data-field-options>
             <label>{{ __('admin.content.field_options') }}</label>
             <textarea name="fields[{{ $i }}][options]" rows="3" placeholder="in_stock|{{ __('admin.content.presets.product.in_stock') }}">{{ is_array($field['options'] ?? null) ? \App\Content\ContentTypeInput::optionsText($field['options']) : ($field['options'] ?? '') }}</textarea>

@@ -106,6 +106,10 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
 
         Route::resource('content-types', Admin\ContentTypeController::class)->except('show')
             ->middleware('can:'.Permission::CONTENT_TYPES_MANAGE);
+        Route::get('content-types/export', [Admin\ContentTransferController::class, 'export'])->name('content-types.export')
+            ->middleware('can:'.Permission::CONTENT_TYPES_MANAGE);
+        Route::post('content-types/import', [Admin\ContentTransferController::class, 'import'])->name('content-types.import')
+            ->middleware('can:'.Permission::CONTENT_TYPES_MANAGE);
         Route::post('content-types/{content_type}/detach', [Admin\ContentTypeController::class, 'detach'])->name('content-types.detach')
             ->middleware('can:'.Permission::CONTENT_TYPES_MANAGE);
 

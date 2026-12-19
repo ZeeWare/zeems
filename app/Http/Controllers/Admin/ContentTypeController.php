@@ -103,6 +103,7 @@ class ContentTypeController extends Controller
         $fields = old('fields') !== null ? array_values((array) old('fields')) : array_map(fn ($field) => [
             ...$field,
             'options' => ContentTypeInput::optionsText((array) ($field['options'] ?? [])),
+            'fields' => ContentTypeInput::subfieldsText((array) ($field['fields'] ?? [])),
         ], (array) $type->getAttribute('fields'));
 
         return view('admin.content-types.form', [

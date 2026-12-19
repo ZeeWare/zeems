@@ -31,6 +31,8 @@ i den ordning det ska byggas.
 - Egna innehållstyper, fas 2: kopplingar mellan poster, kategori- och
   taggsidor med filter, RSS-flöden, AI-förslag för poster, och innehållstyper
   från teman och plugins
+- Egna innehållstyper, fas 3: upprepningsbara fältgrupper (t.ex. program för
+  evenemang), och export och import av typer och poster som JSON
 
 ## Nästa
 
@@ -58,7 +60,6 @@ terminal.
 
 ### Sedan
 
-- Egna innehållstyper, fas 3: export och import, upprepningsbara fältgrupper
 - Flerspråkiga webbplatser
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin

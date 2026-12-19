@@ -48,6 +48,10 @@ final class Presets
                     $f('price', 'number', $t('common.price'), 'price'),
                     $f('currency', 'text', $t('common.currency'), 'priceCurrency', ['hint' => $t('common.currency_hint')]),
                     $f('tickets', 'url', $t('event.tickets'), 'url'),
+                    $f('program', 'group', $t('event.program'), 'subEvent:Event', ['fields' => [
+                        ['key' => 'time', 'type' => 'datetime', 'label' => $t('event.program_time'), 'schema' => 'startDate'],
+                        ['key' => 'title', 'type' => 'text', 'label' => $t('event.program_title'), 'schema' => 'name'],
+                    ]]),
                     $f('image', 'image', $t('common.image'), 'image'),
                 ],
                 'settings' => ['schema_type' => 'Event', 'sort_by' => 'start', 'sort_direction' => 'asc', 'hide_past' => true],

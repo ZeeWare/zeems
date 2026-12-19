@@ -48,7 +48,7 @@ final class ContentTypeInput
             'fields.*.label' => ['required', 'string', 'max:100'],
             'fields.*.type' => ['required', Rule::in(Field::TYPES)],
             'fields.*.hint' => ['nullable', 'string', 'max:300'],
-            'fields.*.schema' => ['nullable', 'string', 'regex:/^[a-zA-Z]{1,50}$/'],
+            'fields.*.schema' => ['nullable', 'string', 'regex:'.Field::SCHEMA_PATTERN],
             'fields.*.options' => ['nullable'],
             'fields.*.target' => ['nullable', 'string', Rule::in([...array_map(fn ($t) => $t->handle, ContentType::cached()), $type?->handle ?? ($input['handle'] ?? '')])],
             'fields.*.segment' => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'not_in:page,feed.xml', 'distinct'],
@@ -79,6 +79,8 @@ final class ContentTypeInput
                 throw ValidationException::withMessages(["fields.$i.target" => __('admin.content.errors.target', ['field' => $field['label']])]);
             }
 
+            $subfields = $field['type'] === 'group' ? self::subfields($field['fields'] ?? $field['subfields'] ?? null, $i, $field['label']) : [];
+
             $terms = in_array($field['type'], Field::TERM_TYPES, true) && filter_var($field['terms'] ?? false, FILTER_VALIDATE_BOOL);
 
             $clean[] = Field::fromArray([
@@ -92,6 +94,7 @@ final class ContentTypeInput
                 'target' => $field['target'] ?? null,
                 'multiple' => filter_var($field['multiple'] ?? false, FILTER_VALIDATE_BOOL),
                 'segment' => $terms ? ($field['segment'] ?? null ?: Str::slug($field['label'])) : null,
+                'fields' => $subfields,
             ])->toArray();
         }
 
@@ -105,13 +108,13 @@ final class ContentTypeInput
             'prefix' => $data['prefix'],
             'fields' => $clean,
             'settings' => [
-                'blocks' => filter_var($settings['blocks'] ?? false, FILTER_VALIDATE_BOOL),
-                'archive' => filter_var($settings['archive'] ?? false, FILTER_VALIDATE_BOOL),
+                'blocks' => filter_var($settings['blocks'] ?? ContentType::DEFAULTS['blocks'], FILTER_VALIDATE_BOOL),
+                'archive' => filter_var($settings['archive'] ?? ContentType::DEFAULTS['archive'], FILTER_VALIDATE_BOOL),
                 'per_page' => (int) ($settings['per_page'] ?? ContentType::DEFAULTS['per_page']),
                 'sort_by' => in_array($sortBy, ['published_at', 'title', ...$keys], true) ? $sortBy : 'published_at',
                 'sort_direction' => ($settings['sort_direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc',
-                'hide_past' => filter_var($settings['hide_past'] ?? false, FILTER_VALIDATE_BOOL),
-                'feed' => filter_var($settings['feed'] ?? false, FILTER_VALIDATE_BOOL),
+                'hide_past' => filter_var($settings['hide_past'] ?? ContentType::DEFAULTS['hide_past'], FILTER_VALIDATE_BOOL),
+                'feed' => filter_var($settings['feed'] ?? ContentType::DEFAULTS['feed'], FILTER_VALIDATE_BOOL),
                 'schema_type' => $settings['schema_type'] ?? null ?: null,
             ],
         ];
@@ -121,6 +124,43 @@ final class ContentTypeInput
         }
 
         return $result;
+    }
+
+    /**
+     * The fields of a group: a list (from a file or an import), or text with
+     * one per line as "key | Label | type | schema.org property".
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function subfields(mixed $value, int|string $index, string $label): array
+    {
+        $lines = is_array($value) ? $value : array_filter(array_map('trim', preg_split('/\R/', (string) $value)));
+        $subfields = [];
+
+        foreach ($lines as $line) {
+            $parts = is_array($line) ? [$line['key'] ?? '', $line['label'] ?? '', $line['type'] ?? 'text', $line['schema'] ?? ''] : array_map('trim', explode('|', $line));
+            [$key, $subLabel, $type, $schema] = array_pad($parts, 4, '');
+            $type = $type ?: 'text';
+
+            if (! preg_match(Field::KEY_PATTERN, (string) $key) || ! in_array($type, Field::SUBFIELD_TYPES, true)
+                || ($schema !== '' && ! preg_match(Field::SCHEMA_PATTERN, (string) $schema)) || isset($subfields[$key])) {
+                throw ValidationException::withMessages(["fields.$index.fields" => __('admin.content.errors.subfield', ['field' => $label, 'line' => is_array($line) ? json_encode($line) : $line])]);
+            }
+
+            $subfields[$key] = array_filter(['key' => $key, 'label' => $subLabel ?: $key, 'type' => $type, 'schema' => $schema ?: null]);
+        }
+
+        if ($subfields === []) {
+            throw ValidationException::withMessages(["fields.$index.fields" => __('admin.content.errors.no_subfields', ['field' => $label])]);
+        }
+
+        return array_values($subfields);
+    }
+
+    /** A group's fields as the form shows them. */
+    public static function subfieldsText(array $subfields): string
+    {
+        return implode("\n", array_map(fn ($s) => implode(' | ', array_filter([$s['key'], $s['label'] ?? '', $s['type'] ?? 'text', $s['schema'] ?? null])), $subfields));
     }
 
     /**

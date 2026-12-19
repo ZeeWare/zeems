@@ -21,7 +21,16 @@ use Throwable;
  */
 final class Field
 {
-    public const TYPES = ['text', 'textarea', 'markdown', 'number', 'date', 'datetime', 'checkbox', 'select', 'url', 'email', 'image', 'entry', 'tags'];
+    public const TYPES = ['text', 'textarea', 'markdown', 'number', 'date', 'datetime', 'checkbox', 'select', 'url', 'email', 'image', 'entry', 'tags', 'group'];
+
+    /** What the fields of a group can be: plain values, no lists or links. */
+    public const SUBFIELD_TYPES = ['text', 'textarea', 'markdown', 'number', 'date', 'datetime', 'checkbox', 'url', 'email', 'image'];
+
+    /** A schema.org property, optionally with the type of its value: "subEvent:Event". */
+    public const SCHEMA_PATTERN = '/^[a-zA-Z]{1,50}(:[A-Z][a-zA-Z]{0,49})?$/';
+
+    /** At most this many rows in a group. */
+    public const MAX_ROWS = 100;
 
     /** Types whose values can have their own archive page: /news/category/press. */
     public const TERM_TYPES = ['select', 'tags'];
@@ -36,6 +45,7 @@ final class Field
      * @param  string|null  $target  For entry: the handle of the content type it links to.
      * @param  bool  $multiple  For entry: link to several entries.
      * @param  string|null  $segment  For select and tags: each value gets an archive at /<prefix>/<segment>/<value>.
+     * @param  list<Field>  $subfields  For group: the fields of each row.
      */
     public function __construct(
         public readonly string $key,
@@ -48,6 +58,7 @@ final class Field
         public readonly ?string $target = null,
         public readonly bool $multiple = false,
         public readonly ?string $segment = null,
+        public readonly array $subfields = [],
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -65,11 +76,15 @@ final class Field
             required: (bool) ($data['required'] ?? false),
             hint: (string) ($data['hint'] ?? ''),
             options: $options,
-            schema: is_string($data['schema'] ?? null) && preg_match('/^[a-zA-Z]+$/', $data['schema']) ? $data['schema'] : null,
+            schema: is_string($data['schema'] ?? null) && preg_match(self::SCHEMA_PATTERN, $data['schema']) ? $data['schema'] : null,
             target: ($data['type'] ?? null) === 'entry' && is_string($data['target'] ?? null) ? $data['target'] : null,
             multiple: ($data['type'] ?? null) === 'entry' && (bool) ($data['multiple'] ?? false),
             segment: in_array($data['type'] ?? null, self::TERM_TYPES, true) && is_string($data['segment'] ?? null)
                 && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $data['segment']) && $data['segment'] !== 'page' ? $data['segment'] : null,
+            subfields: ($data['type'] ?? null) === 'group' ? array_values(array_filter(array_map(
+                fn ($sub) => is_array($sub) && in_array($sub['type'] ?? 'text', self::SUBFIELD_TYPES, true) ? self::fromArray($sub) : null,
+                (array) ($data['fields'] ?? []),
+            ))) : [],
         );
     }
 
@@ -87,7 +102,41 @@ final class Field
             'target' => $this->target,
             'multiple' => $this->multiple ?: null,
             'segment' => $this->segment,
+            'fields' => $this->type === 'group' ? array_map(fn (self $sub) => $sub->toArray(), $this->subfields) : null,
         ], fn ($value) => $value !== null);
+    }
+
+    /** The schema.org property: "subEvent" of "subEvent:Event". */
+    public function schemaProperty(): ?string
+    {
+        return $this->schema !== null ? explode(':', $this->schema)[0] : null;
+    }
+
+    /** The schema.org type of the value, if given: "Event" of "subEvent:Event". */
+    public function schemaType(): ?string
+    {
+        return str_contains((string) $this->schema, ':') ? explode(':', $this->schema)[1] : null;
+    }
+
+    /**
+     * A group's rows, each with its fields' values ready to show.
+     *
+     * @return list<array<string, array{field: Field, value: mixed, display: HtmlString|string}>>
+     */
+    public function rows(mixed $value): array
+    {
+        $rows = [];
+
+        foreach ($this->type === 'group' ? (array) $value : [] as $row) {
+            $cells = [];
+            foreach ($this->subfields as $sub) {
+                $cellValue = ((array) $row)[$sub->key] ?? null;
+                $cells[$sub->key] = ['field' => $sub, 'value' => $cellValue, 'display' => $sub->display($cellValue)];
+            }
+            $rows[] = $cells;
+        }
+
+        return $rows;
     }
 
     /** Whether each value has its own archive page. */
@@ -111,7 +160,7 @@ final class Field
     /** Whether the value is a list: tags, or several linked entries. */
     public function isList(): bool
     {
-        return $this->type === 'tags' || ($this->type === 'entry' && $this->multiple);
+        return $this->type === 'tags' || $this->type === 'group' || ($this->type === 'entry' && $this->multiple);
     }
 
     /**
@@ -134,6 +183,28 @@ final class Field
             return $clean;
         }
 
+        if ($this->type === 'group') {
+            $rows = [];
+
+            foreach (array_values(is_array($value) ? $value : []) as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
+                $clean = [];
+                foreach ($this->subfields as $sub) {
+                    $clean[$sub->key] = $sub->prepare($row[$sub->key] ?? null);
+                }
+
+                // Rows left empty in the form are dropped.
+                if (array_filter($clean, fn ($v) => $v !== null && $v !== '' && $v !== false && $v !== '0')) {
+                    $rows[] = $clean;
+                }
+            }
+
+            return $rows;
+        }
+
         if ($this->type === 'entry') {
             $ids = is_array($value) ? $value : (is_string($value) && str_contains($value, ',') ? explode(',', $value) : [$value]);
             $ids = array_values(array_unique(array_filter(array_map(fn ($id) => is_numeric($id) ? (int) $id : $id, $ids), fn ($id) => $id !== null && $id !== '' && $id !== 0)));
@@ -150,6 +221,7 @@ final class Field
         return match ($this->type) {
             'tags' => ['string', 'max:60'],
             'entry' => ['integer', $this->existsRule()],
+            'group' => ['array'],
             default => [],
         };
     }
@@ -171,6 +243,7 @@ final class Field
             'email' => [$presence, 'email', 'max:255'],
             'image' => [$presence, 'string', 'max:2048', 'regex:~^(/[^/]|https?://)~i', 'not_regex:/[\s<>"]/'],
             'tags' => [$presence, 'array', 'max:'.self::MAX_ITEMS],
+            'group' => [$presence, 'array', 'max:'.self::MAX_ROWS],
             'entry' => $this->multiple ? [$presence, 'array', 'max:'.self::MAX_ITEMS] : [$presence, 'integer', $this->existsRule()],
             default => [$presence],
         };
@@ -186,6 +259,15 @@ final class Field
     {
         if ($this->type === 'checkbox') {
             return filter_var($value, FILTER_VALIDATE_BOOL);
+        }
+
+        if ($this->type === 'group') {
+            $rows = array_map(fn (array $row) => array_combine(
+                array_map(fn (self $sub) => $sub->key, $this->subfields),
+                array_map(fn (self $sub) => $sub->clean($row[$sub->key] ?? null), $this->subfields),
+            ), (array) $this->prepare($value));
+
+            return $rows === [] ? null : $rows;
         }
 
         if ($this->isList()) {
@@ -284,6 +366,7 @@ final class Field
             'email' => new HtmlString('<a href="mailto:'.e($value).'">'.e($value).'</a>'),
             'image' => new HtmlString(app(ResponsiveImages::class)->enhance('<img src="'.e($value).'" alt="">')),
             'tags' => implode(', ', (array) $value),
+            'group' => new HtmlString(view('content.group', ['field' => $this, 'rows' => $this->rows($value)])->render()),
             'entry' => new HtmlString($this->related($value)->map(fn (Entry $e) => '<a href="'.e($e->url()).'">'.e($e->title).'</a>')->implode(', ')),
             default => (string) $value,
         };
@@ -303,8 +386,30 @@ final class Field
             'select' => $this->options[(string) $value] ?? $value,
             'tags' => implode(', ', (array) $value),
             'entry' => $this->relatedSchema($value),
+            'group' => $this->groupSchema($value),
             default => $value,
         };
+    }
+
+    /** A group's rows as schema.org things, with the rows' fields that have a property. */
+    private function groupSchema(mixed $value): ?array
+    {
+        $items = [];
+
+        foreach ((array) $value as $row) {
+            $item = ['@type' => $this->schemaType() ?? 'Thing'];
+            foreach ($this->subfields as $sub) {
+                if ($sub->schemaProperty() && ($v = $sub->schemaValue(((array) $row)[$sub->key] ?? null)) !== null) {
+                    $item[$sub->schemaProperty()] = $v;
+                }
+            }
+
+            if (count($item) > 1) {
+                $items[] = $item;
+            }
+        }
+
+        return $items ?: null;
     }
 
     /** Linked entries as schema.org things: their type's schema type, name and address. */
@@ -340,6 +445,10 @@ final class Field
             'url' => ['type' => 'string', 'description' => 'A path on the site or an https:// URL'],
             'markdown' => ['type' => 'string', 'description' => 'Markdown'],
             'tags' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Tags'],
+            'group' => ['type' => 'array', 'description' => 'Rows, each an object with these keys', 'items' => [
+                'type' => 'object',
+                'properties' => (object) array_combine(array_map(fn (self $s) => $s->key, $this->subfields), array_map(fn (self $s) => $s->jsonSchema(), $this->subfields)),
+            ]],
             'entry' => $this->multiple
                 ? ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Ids of entries of the content type "'.$this->target.'" (list_entries)']
                 : ['type' => 'integer', 'description' => 'The id of an entry of the content type "'.$this->target.'" (list_entries)'],
