@@ -4,12 +4,14 @@ namespace App\Mcp\Library;
 
 use App\Analytics\DateRange;
 use App\Auth\Permission;
+use App\Languages\Languages;
 use App\Mcp\Context;
 use App\Mcp\Registry;
 use App\Mcp\Resource;
 use App\Mcp\ToolError;
 use App\Mcp\Tools\AnalyticsTools;
 use App\Mcp\Tools\EntryTools;
+use App\Mcp\Tools\LanguageTools;
 use App\Mcp\Tools\PageTools;
 use App\Models\ContentType;
 use App\Models\Page;
@@ -30,6 +32,7 @@ final class Resources
                 'tagline' => Setting::get('site.tagline'),
                 'url' => url('/'),
                 'language' => Setting::get('site.locale', config('app.locale')),
+                'languages' => array_keys(Languages::all()),
                 'mode' => Setting::get('site.mode', 'dynamic'),
                 'theme' => app(ThemeManager::class)->activeSetting(),
                 'zeems_version' => config('zeems.version'),
@@ -42,6 +45,11 @@ final class Resources
                     'permissions' => $context->user->roleEnum()->permissions(),
                 ],
             ]));
+
+        $registry->addResource(Resource::make('zeems://languages', 'languages')
+            ->title('Languages')
+            ->description('The languages the site is published in, and which is the main one.')
+            ->read(fn () => LanguageTools::describe()));
 
         $registry->addResource(Resource::make('zeems://blocks', 'blocks')
             ->title('Block types')

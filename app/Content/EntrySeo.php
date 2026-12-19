@@ -2,6 +2,7 @@
 
 namespace App\Content;
 
+use App\Languages\Alternates;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\Setting;
@@ -36,6 +37,7 @@ final class EntrySeo
             image: $image,
             jsonLd: $jsonLd,
         );
+        $seo->withAlternates(Alternates::forContent($entry));
 
         if ($type->hasFeed()) {
             $seo->feeds[] = ['title' => $type->name_plural, 'url' => $type->url().'/feed.xml'];
@@ -66,7 +68,7 @@ final class EntrySeo
                     'name' => $name,
                     'url' => $url,
                     'inLanguage' => app()->getLocale(),
-                    'isPartOf' => ['@type' => 'WebSite', 'name' => $site, 'url' => url('/')],
+                    'isPartOf' => ['@type' => 'WebSite', 'name' => $site, 'url' => SeoMeta::home()],
                     'mainEntity' => [
                         '@type' => 'ItemList',
                         'itemListElement' => collect($entries)->values()->map(fn (Entry $e, $i) => [
@@ -77,6 +79,10 @@ final class EntrySeo
                 self::breadcrumbs($type),
             ],
         );
+
+        if ($term === null && $page === 1) {
+            $seo->withAlternates(Alternates::forArchive($type));
+        }
 
         if ($type->hasFeed()) {
             $seo->feeds[] = ['title' => $type->name_plural, 'url' => $type->url().'/feed.xml'];
@@ -109,7 +115,7 @@ final class EntrySeo
                 'datePublished' => $entry->published_at?->toIso8601String(),
                 'dateModified' => $entry->updated_at?->toIso8601String(),
                 'author' => $entry->author ? ['@type' => 'Person', 'name' => $entry->author->name] : ['@type' => 'Organization', 'name' => SeoMeta::siteName()],
-                'publisher' => ['@type' => 'Organization', 'name' => SeoMeta::siteName(), 'url' => url('/')],
+                'publisher' => ['@type' => 'Organization', 'name' => SeoMeta::siteName(), 'url' => SeoMeta::home()],
                 'mainEntityOfPage' => $entry->url(),
             ];
         }
@@ -153,7 +159,7 @@ final class EntrySeo
 
     private static function breadcrumbs(ContentType $type, ?Entry $entry = null): array
     {
-        $items = [['@type' => 'ListItem', 'position' => 1, 'name' => SeoMeta::siteName(), 'item' => url('/')]];
+        $items = [['@type' => 'ListItem', 'position' => 1, 'name' => SeoMeta::siteName(), 'item' => SeoMeta::home()]];
 
         if ($type->hasArchive() || ! $entry) {
             $items[] = ['@type' => 'ListItem', 'position' => 2, 'name' => $type->name_plural, 'item' => $type->url()];

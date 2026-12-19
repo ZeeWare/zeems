@@ -22,6 +22,9 @@ HTML on publish).
   and **statistics in the admin** from the GA4 Data API (see below)
 - **Content types** besides pages, such as news, events, products or a team,
   each with its own fields, address, list and search engine data (see below)
+- **Multilingual sites**: every page and entry in several languages, with
+  its own address (`/en/about-us`), `hreflang`, a sitemap with every
+  language, a language switcher and translation in one click (see below)
 - **Themes** in `themes/`, with the `zee-starter` theme included: installed
   from a zip, previewed on your own site and then activated (see below)
 - **A plugin and theme store** in the admin: search, install with one click,
@@ -117,6 +120,44 @@ be made the site's own in the admin. AI changes to published entries become
 proposals, as for pages. See [docs/INNEHALLSTYPER.md](docs/INNEHALLSTYPER.md)
 for the plan (in Swedish).
 
+## Languages
+
+A site starts with one language, the one chosen when installing. Under
+**Languages**, administrators add more. Each has a name, a region for search
+engines (`en-GB`) and an address prefix:
+
+- **the main language has no prefix** (`/om-oss`), the others have theirs
+  (`/en/about-us`, and `/en` for the home page). Nothing changes for a site
+  with one language: no prefixes, no `hreflang`, the same HTML as before;
+- **a new language is unpublished** until it is published, so it can be
+  translated in peace: only signed-in staff see it;
+- **every page and entry is translated on its own**, with its own title,
+  address, blocks, SEO fields, status and review. The lists in the admin
+  show one language at a time, with a column for each of the others, and
+  **Translate** makes a draft copy in that language, linked to its source;
+- **content types get an address and names per language** (`/evenemang`
+  and `/en/events`), and the site its name and tagline per language;
+- **search engines get** `hreflang` links between the translations (with
+  `x-default` for the main language), `og:locale` and `og:locale:alternate`,
+  `inLanguage`, and a `sitemap.xml` with every language's addresses and
+  their alternates. A page that is not translated has no address in that
+  language: the switcher links to the language's home page instead;
+- **themes get** `$languages` (every language, linking to this page in it),
+  `$translations` and `$site['home']`; `zee-starter` has a language switcher
+  that any theme can include with `@include('theme::partials.language-switcher')`.
+  Archives, feeds, the menu, links between entries and the List of content
+  block show the language being shown. A theme can bring its own texts in
+  `lang/<code>/` and use them as `__('theme::file.key')`;
+- **static builds** write every published language, the main one at the root
+  and the others in their folder (`/en/about-us/index.html`);
+- changing a prefix or the main language **adds redirects** from the old
+  addresses.
+
+The admin's own language is chosen per user under **My account**. AI
+assistants can list the languages and translate with `create_translation`
+(see below). See [docs/FLERSPRAK.md](docs/FLERSPRAK.md) for the plan (in
+Swedish).
+
 ## Statistics
 
 The admin shows your Google Analytics 4 numbers: users, sessions, views,
@@ -205,11 +246,12 @@ commands to connect Claude Code, Claude Desktop and other clients are shown.
 
 - The assistant has the role of the person whose token it uses: an author's
   can write and send pages for review, an analyst's can only read.
-- Tools for pages and blocks, media and alt texts, redirects, SEO health,
-  statistics, building and sending the static site, users, settings, plugins,
-  themes and the store; resources (the site, block types, pages, the theme's
-  templates) and prompts ("write a page about …", "improve the meta
-  descriptions", "summarize the traffic").
+- Tools for pages and blocks, translations, media and alt texts, redirects,
+  SEO health, statistics, building and sending the static site, users,
+  settings, plugins, themes and the store; resources (the site, its
+  languages, block types, pages, the theme's templates) and prompts ("write a
+  page about …", "translate this page", "improve the meta descriptions",
+  "summarize the traffic").
 - Changes to published pages are saved as proposals that someone who may
   publish applies (on by default, under **Settings**).
 - Every call is logged with its token, under **AI assistants**.

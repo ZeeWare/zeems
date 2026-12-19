@@ -33,7 +33,8 @@
                 </datalist>
                 @break
             @case('entry')
-                @php($choices = $field->targetType()?->entries()->orderBy('title')->limit(500)->get(['id', 'title', 'status']) ?? collect())
+                {{-- Entries in this entry's language, and whatever it already links to (a translation keeps its source's links). --}}
+                @php($choices = $field->targetType()?->entries()->where(fn ($q) => $q->where('locale', $entry->locale ?? \App\Languages\Languages::defaultCode())->orWhereIn('id', array_filter((array) $value, 'is_int')))->orderBy('title')->limit(500)->get(['id', 'locale', 'title', 'status']) ?? collect())
                 @if ($field->multiple)
                     <input type="hidden" name="{{ $name }}" value="">
                     <div class="entry-choices" id="{{ $id }}">

@@ -13,11 +13,14 @@
         </div>
     </div>
 
+    @include('admin.languages.bar', ['translateUrl' => $translateUrl])
+
     @include('admin.proposals', ['subject' => $entry])
 
     <form method="post" action="{{ $entry->exists ? route('admin.entries.update', [$contentType, $entry]) : route('admin.entries.store', $contentType) }}" id="page-form">
         @csrf
         @if ($entry->exists) @method('put') @endif
+        <input type="hidden" name="locale" value="{{ $entry->locale }}">
 
         <div class="editor">
             <div class="editor-main">
@@ -27,7 +30,7 @@
                     <div class="field">
                         <label for="slug">{{ __('admin.pages.address') }}</label>
                         <div class="input-prefix">
-                            <span>{{ rtrim(url('/'), '/') }}/{{ $contentType->prefix }}/</span>
+                            <span>{{ rtrim($entry->language()->url('/'), '/') }}/{{ $contentType->prefixFor($entry->language()->code) }}/</span>
                             <input id="slug" name="slug" type="text" value="{{ old('slug', $entry->slug) }}" placeholder="{{ __('admin.pages.slug_auto') }}" @error('slug') aria-invalid="true" @enderror>
                         </div>
                         @error('slug')<div class="error">{{ $message }}</div>@else<div class="hint">{{ __('admin.pages.slug_hint') }}</div>@enderror
@@ -45,7 +48,7 @@
                 <section class="card">
                     <h2>{{ __('admin.pages.seo_heading') }}</h2>
                     <div class="serp" aria-label="{{ __('admin.pages.serp_preview') }}">
-                        <div class="serp-url">{{ parse_url(url('/'), PHP_URL_HOST) }} › {{ $contentType->prefix }} › <span data-serp-path>{{ $entry->slug }}</span></div>
+                        <div class="serp-url">{{ parse_url(url('/'), PHP_URL_HOST) }} › @unless ($entry->language()->isDefault){{ $entry->language()->prefix }} › @endunless{{ $contentType->prefixFor($entry->language()->code) }} › <span data-serp-path>{{ $entry->slug }}</span></div>
                         <div class="serp-title" data-serp-title></div>
                         <div class="serp-desc" data-serp-desc></div>
                     </div>
@@ -120,7 +123,7 @@
         (function () {
             const form = document.getElementById('page-form');
             const $ = (n) => form.querySelector('[name=' + n + ']:not([type=hidden])');
-            const site = @js(\App\Seo\SeoMeta::siteName());
+            const site = @js(\App\Languages\Languages::setting('site.name', config('app.name'), $entry->locale));
             const fallbackDesc = () => window.zeemsBlocksText ? window.zeemsBlocksText() : '';
 
             function slugify(s) {

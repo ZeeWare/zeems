@@ -4,7 +4,7 @@ namespace App\Pages;
 
 use App\Auth\Permission;
 use App\Blocks\BlockRenderer;
-use App\Models\ContentType;
+use App\Languages\Languages;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
@@ -30,9 +30,12 @@ final class PageInput
      */
     public static function validate(array $input, User $user, ?Page $page = null): array
     {
+        // A page keeps its language; a new one gets the one asked for, or the main language.
+        $locale = $page?->locale ?? Languages::codeOrDefault(is_string($input['locale'] ?? null) ? $input['locale'] : null);
+
         $input['slug'] = filled($input['slug'] ?? null)
             ? strtolower(trim((string) $input['slug'], '/ '))
-            : Page::uniqueSlug((string) ($input['title'] ?? ''), $page?->id);
+            : Page::uniqueSlug((string) ($input['title'] ?? ''), $page?->id, $locale);
 
         if (is_array($input['blocks'] ?? null)) {
             $input['blocks'] = json_encode($input['blocks']);
@@ -42,10 +45,9 @@ final class PageInput
             'title' => ['required', 'string', 'max:255'],
             'slug' => [
                 'required', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::notIn(Page::RESERVED_SLUGS),
-                // The address of a content type's archive.
-                Rule::notIn(ContentType::prefixes()),
-                Rule::unique('pages', 'slug')->ignore($page?->id),
+                // ZeeMS's own addresses, other languages' prefixes and content types' archives.
+                Rule::notIn(Page::reservedSlugs($locale)),
+                Rule::unique('pages', 'slug')->where('locale', $locale)->ignore($page?->id),
             ],
             'blocks' => ['nullable', 'string'],
             'status' => ['required', Rule::in(self::allowedStatuses($user))],
@@ -57,6 +59,10 @@ final class PageInput
             'noindex' => ['nullable', 'boolean'],
             'og_image' => ['nullable', 'url', 'max:255'],
         ])->validate();
+
+        if ($page === null) {
+            $data['locale'] = $locale;
+        }
 
         if (array_key_exists('blocks', $data)) {
             $data['blocks'] = app(BlockRenderer::class)->sanitize($data['blocks']);

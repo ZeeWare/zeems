@@ -4,6 +4,8 @@ namespace App\Theme;
 
 use App\Auth\Permission;
 use App\Content\CodeTypes;
+use App\Languages\Alternates;
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Page;
 use App\Models\Setting;
@@ -186,6 +188,10 @@ class ThemeManager
 
         View::replaceNamespace('theme', $paths);
         View::flushFinderCache();
+
+        // The theme's own texts, as __('theme::front.key'), from its lang/ folder.
+        $lang = $this->path($theme, 'lang');
+        app('translator')->addNamespace('theme', is_dir($lang) ? $lang : $this->path(self::DEFAULT, 'lang'));
         $this->activated = $theme;
 
         if ($this->composer) {
@@ -195,18 +201,28 @@ class ThemeManager
         $this->composer = true;
 
         View::composer('theme::*', function ($view) {
+            $language = Languages::current();
+            $seo = $view->getData()['seo'] ?? null;
+            $alternates = is_object($seo) && property_exists($seo, 'alternates') ? $seo->alternates : [];
+
             $view->with([
                 'theme' => $this,
                 'site' => [
-                    'name' => Setting::get('site.name', config('app.name')),
-                    'tagline' => Setting::get('site.tagline'),
+                    'name' => Languages::setting('site.name', config('app.name')),
+                    'tagline' => Languages::setting('site.tagline'),
                     'locale' => app()->getLocale(),
+                    // The home page of the language being shown: "/" or "/en".
+                    'home' => $language->url('/'),
                 ],
-                'navigation' => Page::query()->published()
+                'navigation' => Page::query()->published()->inLanguage($language->code)
                     ->orderByDesc('is_home')->orderBy('title')
-                    ->limit(8)->get(['id', 'title', 'slug', 'is_home']),
+                    ->limit(8)->get(['id', 'locale', 'title', 'slug', 'is_home']),
                 // Content types with an archive page, for the menu.
                 'contentTypes' => array_values(array_filter(ContentType::cached(), fn (ContentType $t) => $t->hasArchive())),
+                // Every language, linking to this page in it: for a language switcher.
+                'languages' => Alternates::links($alternates),
+                // This page's other languages, by code.
+                'translations' => array_diff_key($alternates, [$language->code => true]),
             ]);
         });
     }

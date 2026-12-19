@@ -70,6 +70,7 @@ The log keeps 90 days (`model:prune` in the scheduler).
 | --- | --- | --- |
 | Pages | `list_pages`, `get_page`, `create_page`, `update_page`, `delete_page`, `list_block_types` | `pages.create` (and the page policy) |
 | Content types | `list_content_types`, `list_entries`, `get_entry`, `create_entry`, `update_entry`, `delete_entry` | `pages.create` (and the entry policy) |
+| Languages | `list_languages`, `create_translation` | everyone, `pages.create` |
 | Media | `list_media`, `upload_media` (https:// URL or base64), `update_media` (alt text), `delete_media` | `media.upload` |
 | Redirects | `list_redirects`, `create_redirect`, `delete_redirect` | `redirects.manage` |
 | SEO | `seo_report` | everyone |
@@ -86,6 +87,14 @@ same cleaning of blocks, the same redirects when an address changes.
 block. Arguments are checked against each tool's JSON Schema, and unknown
 arguments are refused, so a typo is not silently ignored.
 
+On a site with several languages, `list_pages` and `list_entries` take a
+`locale`, `create_page` and `create_entry` create in a language, and
+`get_page` and `get_entry` list a page's `translations`. `get_page` finds a
+page by its path in any language (`/en/about-us`). `create_translation` makes
+a page or entry in another language, linked to its source: the assistant
+gives the translated title, blocks and SEO fields, and the rest is copied.
+Translations follow the same review rules as everything else.
+
 Some things are left to people on purpose:
 
 - **Passwords**: `create_user` makes no password; an administrator sets one.
@@ -98,11 +107,12 @@ Some things are left to people on purpose:
 
 Resources give the assistant context before it changes anything:
 `zeems://site` (the site, and the user's role and permissions),
-`zeems://blocks` (block types), `zeems://content-types`, `zeems://pages/{id}`, `zeems://theme` and
+`zeems://languages`, `zeems://blocks` (block types), `zeems://content-types`, `zeems://pages/{id}`, `zeems://theme` and
 `zeems://theme/templates/{name}`, and `zeems://analytics/overview`.
 
 Prompts are ready-made tasks a client can offer: `write_page`,
-`improve_meta_descriptions` and `summarize_traffic`.
+`translate_page`, `missing_translations`, `improve_meta_descriptions` and
+`summarize_traffic`.
 
 ## Tools from plugins
 

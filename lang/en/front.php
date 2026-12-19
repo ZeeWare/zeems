@@ -17,6 +17,7 @@ return [
     'edit' => 'Edit page',
     'powered_by' => 'Powered by ZeeMS',
     'skip' => 'Skip to content',
+    'languages' => 'Languages',
     'empty' => 'There is no content yet. Sign in to the admin and create the first page.',
     'embed' => [
         'video' => 'Video',

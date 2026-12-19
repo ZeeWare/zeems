@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use App\Languages\Alternates;
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Page;
 use App\Seo\SeoMeta;
@@ -15,38 +17,77 @@ class SeoFilesController extends Controller
 {
     public function sitemap(): Response
     {
-        $pages = SeoMeta::indexingDiscouraged()
-            ? collect()
-            : Page::query()->published()->where('noindex', false)
-                ->orderByDesc('is_home')->orderBy('slug')->get()
-                // A page whose canonical URL points elsewhere does not belong in the sitemap.
-                ->filter(fn (Page $page) => ! $page->canonical_url || $page->canonical_url === $page->url());
+        $multilingual = Languages::isMultilingual();
+        $items = [];
+
+        foreach (SeoMeta::indexingDiscouraged() ? [] : Languages::published() as $language) {
+            Languages::in($language, function () use (&$items) {
+                array_push($items, ...$this->sitemapItems());
+            });
+        }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
-            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+            .($multilingual ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '').'>'."\n";
+
+        foreach ($items as $item) {
+            $xml .= "  <url>\n    <loc>".e($item['loc'])."</loc>\n";
+
+            if ($item['lastmod'] ?? null) {
+                $xml .= '    <lastmod>'.$item['lastmod']."</lastmod>\n";
+            }
+
+            // Every language of the address, for search engines in other countries.
+            foreach ((new SeoMeta(''))->withAlternates($item['alternates'] ?? [])->hreflangs() as $link) {
+                $xml .= '    <xhtml:link rel="alternate" hreflang="'.e($link['hreflang']).'" href="'.e($link['url']).'"/>'."\n";
+            }
+
+            $xml .= "  </url>\n";
+        }
+
+        $xml .= "</urlset>\n";
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    /**
+     * The addresses in the language being shown: pages, archives, category
+     * and tag pages, and entries.
+     *
+     * @return list<array{loc: string, lastmod?: string, alternates?: array<string, string>}>
+     */
+    private function sitemapItems(): array
+    {
+        $items = [];
+
+        $pages = Page::query()->published()->inLanguage()->where('noindex', false)
+            ->orderByDesc('is_home')->orderBy('slug')->get()
+            // A page whose canonical URL points elsewhere does not belong in the sitemap.
+            ->filter(fn (Page $page) => ! $page->canonical_url || $page->canonical_url === $page->url());
 
         foreach ($pages as $page) {
-            $xml .= "  <url>\n"
-                .'    <loc>'.e($page->url())."</loc>\n"
-                .'    <lastmod>'.$page->updated_at->toAtomString()."</lastmod>\n"
-                ."  </url>\n";
+            $items[] = [
+                'loc' => $page->url(),
+                'lastmod' => $page->updated_at->toAtomString(),
+                'alternates' => $page->is_home ? Alternates::forHome() : Alternates::forContent($page),
+            ];
         }
 
         // Content types: their archives and entries.
-        foreach (SeoMeta::indexingDiscouraged() ? [] : ContentType::cached() as $type) {
-            $entries = $type->entries()->published()->where('noindex', false)->orderBy('slug')->get();
+        foreach (ContentType::cached() as $type) {
+            $entries = $type->entries()->published()->inLanguage()->where('noindex', false)->orderBy('slug')->get();
 
             if ($type->hasArchive()) {
                 $pages = max(1, (int) ceil($type->listed()->count() / $type->perPage()));
                 for ($page = 1; $page <= $pages; $page++) {
-                    $xml .= "  <url>\n    <loc>".e($type->url($page))."</loc>\n  </url>\n";
+                    $items[] = ['loc' => $type->url($page), 'alternates' => $page === 1 ? Alternates::forArchive($type) : []];
                 }
             }
 
             // Category and tag pages.
             foreach ($type->fieldList() as $field) {
                 foreach (array_keys($type->terms($field)) as $slug) {
-                    $xml .= "  <url>\n    <loc>".e(url($type->termPath($field, $slug)))."</loc>\n  </url>\n";
+                    $items[] = ['loc' => url($type->termPath($field, $slug))];
                 }
             }
 
@@ -57,16 +98,15 @@ class SeoFilesController extends Controller
                     continue;
                 }
 
-                $xml .= "  <url>\n"
-                    .'    <loc>'.e($entry->url())."</loc>\n"
-                    .'    <lastmod>'.$entry->updated_at->toAtomString()."</lastmod>\n"
-                    ."  </url>\n";
+                $items[] = [
+                    'loc' => $entry->url(),
+                    'lastmod' => $entry->updated_at->toAtomString(),
+                    'alternates' => Alternates::forContent($entry),
+                ];
             }
         }
 
-        $xml .= "</urlset>\n";
-
-        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        return $items;
     }
 
     public function robots(): Response

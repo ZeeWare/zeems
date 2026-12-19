@@ -5,11 +5,13 @@ namespace App\Mcp\Tools;
 use App\Auth\Permission;
 use App\Blocks\BlockRegistry;
 use App\Blocks\BlockRenderer;
+use App\Languages\Languages;
 use App\Mcp\Context;
 use App\Mcp\Registry;
 use App\Mcp\Review;
 use App\Mcp\Tool;
 use App\Mcp\ToolError;
+use App\Models\Entry;
 use App\Models\Page;
 use App\Models\Proposal;
 use App\Pages\PageInput;
@@ -41,6 +43,7 @@ final class PageTools
             ->input([
                 'status' => ['type' => 'string', 'enum' => ['all', 'draft', 'review', 'published', 'scheduled'], 'description' => 'Default: all.'],
                 'search' => ['type' => 'string', 'maxLength' => 100, 'description' => 'Words in the title or address.'],
+                'locale' => ['type' => 'string', 'maxLength' => 12, 'description' => 'Only pages in this language (a code from list_languages). Default: every language.'],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200],
                 'offset' => ['type' => 'integer', 'minimum' => 0],
             ])
@@ -49,6 +52,7 @@ final class PageTools
             ->handle(function (array $args) {
                 $status = $args['status'] ?? 'all';
                 $query = Page::query()->with('author')
+                    ->when($args['locale'] ?? null, fn ($q, $locale) => $q->where('locale', $locale))
                     ->when($status === 'draft', fn ($q) => $q->where('status', Page::STATUS_DRAFT))
                     ->when($status === 'review', fn ($q) => $q->where('status', Page::STATUS_REVIEW))
                     ->when($status === 'published', fn ($q) => $q->published())
@@ -68,7 +72,7 @@ final class PageTools
 
         $registry->add(Tool::make('get_page')
             ->title('Get a page')
-            ->description('A page with all its fields and blocks, by id or by path ("/about").')
+            ->description('A page with all its fields, blocks and translations, by id or by path ("/about", or "/en/about" in another language).')
             ->input([
                 'id' => ['type' => 'integer'],
                 'path' => ['type' => 'string', 'maxLength' => 200],
@@ -85,11 +89,12 @@ final class PageTools
         $registry->add(Tool::make('create_page')
             ->title('Create a page')
             ->description('Create a page. Without the right to publish, or when changes by AI need review, a page you ask to publish is sent for review instead.')
-            ->input($fields, ['title'])
+            ->input(['locale' => ['type' => 'string', 'maxLength' => 12, 'description' => 'The page\'s language (a code from list_languages). Default: the main language. To translate an existing page, use create_translation.']] + $fields, ['title'])
             ->permission(Permission::PAGES_CREATE)
             ->handle(function (array $args, Context $context) {
                 $user = $context->user;
-                $input = self::input($args) + ['status' => Page::STATUS_DRAFT];
+                $input = self::input($args) + ['status' => Page::STATUS_DRAFT, 'locale' => $args['locale'] ?? null];
+                self::checkLocale($input['locale']);
                 $note = null;
 
                 if ($input['status'] === Page::STATUS_PUBLISHED && (Review::required() || $user->cannot(Permission::PAGES_PUBLISH))) {
@@ -198,11 +203,44 @@ final class PageTools
         ];
     }
 
+    /** A language code an assistant gave: one of the site's, or none. */
+    public static function checkLocale(?string $code): void
+    {
+        if ($code !== null && Languages::find($code) === null) {
+            throw new ToolError(__('admin.ai.errors.unknown_language', ['code' => $code, 'languages' => implode(', ', array_keys(Languages::all()))]));
+        }
+    }
+
+    /**
+     * The other languages of a page or entry, by code.
+     *
+     * @return array<string, array{id: int, title: string, path: string, status: string}>|null
+     */
+    public static function translations(Page|Entry $model): ?array
+    {
+        if (! Languages::isMultilingual()) {
+            return null;
+        }
+
+        $list = [];
+        foreach ($model->translationSet() as $code => $translation) {
+            if ($code !== $model->locale) {
+                if ($translation instanceof Entry) {
+                    $translation->setRelation('contentType', $model->contentType);
+                }
+                $list[$code] = ['id' => $translation->id, 'title' => $translation->title, 'path' => $translation->path(), 'status' => $translation->displayStatus()];
+            }
+        }
+
+        return $list;
+    }
+
     /** @return array<string, mixed> */
     public static function summary(Page $page): array
     {
         return [
             'id' => $page->id,
+            'locale' => $page->locale,
             'title' => $page->title,
             'path' => $page->path(),
             'url' => $page->url(),
@@ -225,6 +263,8 @@ final class PageTools
             'noindex' => (bool) $page->noindex,
             'og_image' => $page->og_image,
             'blocks' => $page->blocks ?? [],
+            'translations' => self::translations($page),
+            'translated_from_id' => $page->translated_from_id,
             'pending_proposals' => Proposal::query()->pending()->where('page_id', $page->id)->get()
                 ->map(fn (Proposal $p) => ['id' => $p->id, 'fields' => array_keys($p->diff()), 'created_at' => $p->created_at->toIso8601String()])->all(),
             'admin_url' => route('admin.pages.edit', $page),
@@ -237,15 +277,16 @@ final class PageTools
             return Page::query()->findOrFail($args['id']);
         }
 
-        $path = trim((string) ($args['path'] ?? ''), '/ ');
+        [$language, $path] = Languages::split((string) ($args['path'] ?? ''), all: true);
+        $query = Page::query()->where('locale', $language->code);
 
-        return ($path === '' ? Page::query()->where('is_home', true) : Page::query()->where('slug', $path))->firstOr(
+        return ($path === '' ? $query->where('is_home', true) : $query->where('slug', strtolower($path)))->firstOr(
             fn () => throw new ToolError(__('admin.ai.errors.not_found')),
         );
     }
 
     /** The arguments as the editor's fields. */
-    private static function input(array $args): array
+    public static function input(array $args): array
     {
         if (array_key_exists('markdown', $args)) {
             $args['blocks'] = BlockRenderer::fromMarkdown($args['markdown']);
@@ -255,7 +296,7 @@ final class PageTools
     }
 
     /** @return array<string, mixed> The page's fields as the editor would send them. */
-    private static function current(Page $page): array
+    public static function current(Page $page): array
     {
         return [
             'title' => $page->title,

@@ -4,10 +4,11 @@ namespace App\Static;
 
 use App\Http\Controllers\Front\PageController;
 use App\Http\Controllers\Front\SeoFilesController;
+use App\Languages\Language;
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Page;
 use App\Models\Redirect;
-use App\Models\Setting;
 use App\Plugins\Hooks;
 use App\Plugins\PluginManager;
 use App\Theme\ThemeManager;
@@ -72,7 +73,7 @@ class StaticSiteBuilder
         app()->instance('zeems.static_build', true);
         URL::forceRootUrl($this->baseUrl);
         URL::forceScheme(parse_url($this->baseUrl, PHP_URL_SCHEME));
-        app()->setLocale(Setting::get('site.locale', config('app.locale')));
+        Languages::use(Languages::default());
 
         try {
             $pages = $this->renderPages($progress);
@@ -96,6 +97,7 @@ class StaticSiteBuilder
             URL::forceScheme(null);
             URL::setRequest($originalRequest);
             app()->setLocale($originalLocale);
+            app()->forgetInstance('zeems.language');
         }
 
         $result = new BuildResult($output, $this->baseUrl, $pages, $this->files, microtime(true) - $started, $this->warnings);
@@ -104,15 +106,30 @@ class StaticSiteBuilder
         return $result;
     }
 
+    /** Every published language: the main one at the root, the others under their prefix. */
     private function renderPages(?callable $progress): int
     {
-        $this->savePath('/', $this->pages->home($this->request('/')), $progress);
+        $count = 0;
+
+        foreach (Languages::published() as $language) {
+            $count += Languages::in($language, fn () => $this->renderLanguage($language, $progress));
+        }
+
+        return $count;
+    }
+
+    private function renderLanguage(Language $language, ?callable $progress): int
+    {
+        $home = $language->path('/');
+        $this->savePath($home, $language->isDefault
+            ? $this->pages->home($this->request('/'))
+            : $this->pages->show($this->request($home), ltrim($home, '/')), $progress);
         $count = 1;
 
-        $pages = Page::query()->published()->where('is_home', false)->orderBy('slug')->get();
+        $pages = Page::query()->published()->inLanguage($language->code)->where('is_home', false)->orderBy('slug')->get();
 
         foreach ($pages as $page) {
-            $this->savePath($page->path(), $this->pages->show($this->request($page->path()), $page->slug), $progress);
+            $this->renderPath($page->path(), $progress);
             $count++;
         }
 
@@ -122,8 +139,7 @@ class StaticSiteBuilder
                 $pages = max(1, (int) ceil($type->listed()->count() / $type->perPage()));
 
                 for ($page = 1; $page <= $pages; $page++) {
-                    $path = $type->path($page);
-                    $this->savePath($path, $this->pages->show($this->request($path), ltrim($path, '/')), $progress);
+                    $this->renderPath($type->path($page), $progress);
                     $count++;
                 }
             }
@@ -135,26 +151,29 @@ class StaticSiteBuilder
                     $pages = max(1, (int) ceil($query->count() / $type->perPage()));
 
                     for ($page = 1; $page <= $pages; $page++) {
-                        $path = $type->termPath($field, $slug, $page);
-                        $this->savePath($path, $this->pages->show($this->request($path), ltrim($path, '/')), $progress);
+                        $this->renderPath($type->termPath($field, $slug, $page), $progress);
                         $count++;
                     }
                 }
             }
 
             if ($type->hasFeed()) {
-                $path = $type->path().'/feed.xml';
-                $this->savePath($path, $this->pages->show($this->request($path), ltrim($path, '/')), $progress);
+                $this->renderPath($type->path().'/feed.xml', $progress);
             }
 
-            foreach ($type->entries()->published()->orderBy('slug')->get() as $entry) {
+            foreach ($type->entries()->published()->inLanguage($language->code)->orderBy('slug')->get() as $entry) {
                 $entry->setRelation('contentType', $type);
-                $this->savePath($entry->path(), $this->pages->show($this->request($entry->path()), ltrim($entry->path(), '/')), $progress);
+                $this->renderPath($entry->path(), $progress);
                 $count++;
             }
         }
 
         return $count;
+    }
+
+    private function renderPath(string $path, ?callable $progress): void
+    {
+        $this->savePath($path, $this->pages->show($this->request($path), ltrim($path, '/')), $progress);
     }
 
     private function renderSpecialFiles(?callable $progress): void

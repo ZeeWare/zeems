@@ -17,6 +17,7 @@ return [
     'edit' => 'Redigera sidan',
     'powered_by' => 'Drivs med ZeeMS',
     'skip' => 'Hoppa till innehållet',
+    'languages' => 'Språk',
     'empty' => 'Här finns inget innehåll än. Logga in i admin och skapa den första sidan.',
     'embed' => [
         'video' => 'Video',

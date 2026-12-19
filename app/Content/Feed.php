@@ -16,7 +16,7 @@ final class Feed
 
     public static function rss(ContentType $type): string
     {
-        $entries = $type->entries()->published()->with(['contentType', 'author'])
+        $entries = $type->entries()->published()->inLanguage()->with(['contentType', 'author'])
             ->orderByDesc('published_at')->orderByDesc('id')->limit(self::ITEMS)->get();
         $site = SeoMeta::siteName();
         $self = $type->url().'/feed.xml';
@@ -26,7 +26,7 @@ final class Feed
             .'<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">'."\n"
             ."<channel>\n"
             .'  <title>'.$x("{$type->name_plural} – {$site}")."</title>\n"
-            .'  <link>'.$x($type->hasArchive() ? $type->url() : url('/'))."</link>\n"
+            .'  <link>'.$x($type->hasArchive() ? $type->url() : SeoMeta::home())."</link>\n"
             .'  <atom:link href="'.$x($self).'" rel="self" type="application/rss+xml"/>'."\n"
             .'  <description>'.$x("{$type->name_plural} – {$site}")."</description>\n"
             .'  <language>'.$x(app()->getLocale())."</language>\n";

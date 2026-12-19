@@ -14,6 +14,7 @@ class Registry
     public const CORE = [
         Tools\PageTools::class,
         Tools\EntryTools::class,
+        Tools\LanguageTools::class,
         Tools\MediaTools::class,
         Tools\RedirectTools::class,
         Tools\SiteTools::class,

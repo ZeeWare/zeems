@@ -13,7 +13,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Everyone's own account: name, email and password. The role is set by an
+ * Everyone's own account: name, email, password and the admin's language. The role is set by an
  * administrator.
  */
 class AccountController extends Controller
@@ -39,9 +39,10 @@ class AccountController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'current_password' => ['required_with:password', 'nullable', 'current_password'],
             'password' => ['nullable', 'string', 'confirmed', Password::min(10)],
+            'locale' => ['nullable', Rule::in(array_keys(config('zeems.locales')))],
         ]);
 
-        $user->fill(['name' => $data['name'], 'email' => Str::lower($data['email'])]);
+        $user->fill(['name' => $data['name'], 'email' => Str::lower($data['email']), 'locale' => $data['locale'] ?? null]);
 
         if (filled($data['password'] ?? null)) {
             $user->password = $data['password'];

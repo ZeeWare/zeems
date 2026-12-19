@@ -5,12 +5,14 @@
 @section('content')
     <div class="page-head">
         <h1>{{ __('admin.pages.heading') }}</h1>
-        <a class="btn btn-primary" href="{{ route('admin.pages.create') }}">{{ __('admin.pages.new') }}</a>
+        <a class="btn btn-primary" href="{{ route('admin.pages.create', array_filter(['locale' => $locale])) }}">{{ __('admin.pages.new') }}</a>
     </div>
+
+    @include('admin.languages.tabs', ['route' => 'admin.pages.index', 'params' => array_filter(['filter' => $filter])])
 
     <nav class="tabs" aria-label="{{ __('admin.pages.filter') }}">
         @foreach ($filters as $key => $count)
-            <a href="{{ route('admin.pages.index', array_filter(['filter' => $key])) }}" @class(['active' => $filter === $key])>
+            <a href="{{ route('admin.pages.index', array_filter(['filter' => $key, 'locale' => $locale])) }}" @class(['active' => $filter === $key])>
                 {{ __('admin.pages.filters.'.($key ?: 'all')) }}@if ($count !== null) <span @class(['count', 'count-attention' => $key === 'review' && $count > 0])>{{ $count }}</span>@endif
             </a>
         @endforeach
@@ -28,6 +30,9 @@
                         <th>{{ __('admin.pages.status') }}</th>
                         <th>{{ __('admin.pages.author') }}</th>
                         <th>{{ __('admin.pages.seo') }}</th>
+                        @foreach ($languages as $code => $language)
+                            @if ($code !== $locale)<th title="{{ $language->name }}">{{ strtoupper($code) }}</th>@endif
+                        @endforeach
                         <th>{{ __('admin.pages.updated') }}</th>
                     </tr>
                 </thead>
@@ -60,6 +65,15 @@
                                     <span class="badge badge-ok">OK</span>
                                 @endif
                             </td>
+                            @foreach ($languages as $code => $language)
+                                @if ($code !== $locale)
+                                    @include('admin.languages.cell', [
+                                        'translation' => $translations[$page->translation_group][$code] ?? null,
+                                        'editUrl' => fn ($t) => route('admin.pages.edit', $t),
+                                        'translateUrl' => route('admin.pages.translate', $page),
+                                    ])
+                                @endif
+                            @endforeach
                             <td class="muted">{{ $page->updated_at->diffForHumans() }}</td>
                         </tr>
                     @endforeach

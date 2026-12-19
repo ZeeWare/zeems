@@ -54,6 +54,7 @@ final class EntryTools
                 'type' => ['type' => 'string', 'description' => 'The content type\'s handle, e.g. "event".'],
                 'status' => ['type' => 'string', 'enum' => ['all', 'draft', 'review', 'published']],
                 'search' => ['type' => 'string', 'maxLength' => 100],
+                'locale' => ['type' => 'string', 'maxLength' => 12, 'description' => 'Only entries in this language (a code from list_languages). Default: every language.'],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200],
                 'offset' => ['type' => 'integer', 'minimum' => 0],
             ], ['type'])
@@ -63,6 +64,7 @@ final class EntryTools
                 $type = self::type($args['type']);
                 $status = $args['status'] ?? 'all';
                 $query = $type->entries()->with('author')
+                    ->when($args['locale'] ?? null, fn ($q, $locale) => $q->where('locale', $locale))
                     ->when($status === 'draft', fn ($q) => $q->where('status', Page::STATUS_DRAFT))
                     ->when($status === 'review', fn ($q) => $q->where('status', Page::STATUS_REVIEW))
                     ->when($status === 'published', fn ($q) => $q->published())
@@ -91,11 +93,16 @@ final class EntryTools
         $registry->add(Tool::make('create_entry')
             ->title('Create an entry')
             ->description('Create an entry of a content type. A request to publish is sent for review when changes by AI need review, or when your role cannot publish.')
-            ->input(['type' => ['type' => 'string', 'description' => 'The content type\'s handle.']] + $fields, ['type', 'title'])
+            ->input([
+                'type' => ['type' => 'string', 'description' => 'The content type\'s handle.'],
+                'locale' => ['type' => 'string', 'maxLength' => 12, 'description' => 'The entry\'s language (a code from list_languages). Default: the main language. To translate an existing entry, use create_translation.'],
+            ] + $fields, ['type', 'title'])
             ->permission(Permission::PAGES_CREATE)
             ->handle(function (array $args, Context $context) {
                 $type = self::type($args['type']);
                 [$input, $note] = self::input($args, $context, null);
+                PageTools::checkLocale($args['locale'] ?? null);
+                $input['locale'] = $args['locale'] ?? null;
                 $entry = $type->entries()->create(EntryInput::validate($input + ['status' => Page::STATUS_DRAFT], $context->user, $type) + ['author_id' => $context->user->id]);
                 $context->subject('entry', $entry->id);
 
@@ -192,7 +199,7 @@ final class EntryTools
         ];
     }
 
-    private static function type(string $handle): ContentType
+    public static function type(string $handle): ContentType
     {
         foreach (ContentType::cached() as $type) {
             if ($type->handle === $handle) {
@@ -204,7 +211,7 @@ final class EntryTools
     }
 
     /** @return array{array<string, mixed>, ?string} The editor's fields, and a note when publishing becomes review. */
-    private static function input(array $args, Context $context, ?Entry $entry): array
+    public static function input(array $args, Context $context, ?Entry $entry): array
     {
         if (array_key_exists('markdown', $args)) {
             $args['blocks'] = BlockRenderer::fromMarkdown($args['markdown']);
@@ -222,7 +229,7 @@ final class EntryTools
         return [$input, $note];
     }
 
-    private static function current(Entry $entry): array
+    public static function current(Entry $entry): array
     {
         return [
             'title' => $entry->title,
@@ -252,6 +259,7 @@ final class EntryTools
     {
         return [
             'id' => $entry->id,
+            'locale' => $entry->locale,
             'type' => $entry->contentType->handle,
             'title' => $entry->title,
             'path' => $entry->path(),
@@ -262,7 +270,7 @@ final class EntryTools
         ];
     }
 
-    private static function details(Entry $entry): array
+    public static function details(Entry $entry): array
     {
         return self::summary($entry) + [
             'slug' => $entry->slug,
@@ -274,6 +282,8 @@ final class EntryTools
             'canonical_url' => $entry->canonical_url,
             'noindex' => (bool) $entry->noindex,
             'og_image' => $entry->og_image,
+            'translations' => PageTools::translations($entry),
+            'translated_from_id' => $entry->translated_from_id,
             'pending_proposals' => Proposal::query()->pending()->where('entry_id', $entry->id)->get()
                 ->map(fn (Proposal $p) => ['id' => $p->id, 'fields' => array_keys($p->setRelation('entry', $entry)->diff()), 'created_at' => $p->created_at->toIso8601String()])->all(),
             'admin_url' => route('admin.entries.edit', [$entry->contentType, $entry]),

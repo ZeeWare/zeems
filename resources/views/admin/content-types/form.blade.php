@@ -52,6 +52,36 @@
             </div>
         </section>
 
+        @if (\App\Languages\Languages::isMultilingual())
+            <section class="card">
+                <h2>{{ __('admin.languages.heading') }}</h2>
+                <p class="hint">{{ __('admin.content.languages_hint') }}</p>
+                @foreach (\App\Languages\Languages::all() as $code => $language)
+                    @continue($language->isDefault)
+                    @php($own = (array) (((array) $contentType->languages)[$code] ?? []))
+                    <h3 class="subhead">{{ $language->name }}</h3>
+                    <div class="row-3">
+                        <div class="field">
+                            <label for="lang-{{ $code }}-prefix">{{ __('admin.pages.address') }}</label>
+                            <div class="input-prefix">
+                                <span>/{{ $language->prefix }}/</span>
+                                <input id="lang-{{ $code }}-prefix" name="languages[{{ $code }}][prefix]" type="text" value="{{ old("languages.$code.prefix", $own['prefix'] ?? '') }}" placeholder="{{ $contentType->prefix }}">
+                            </div>
+                            @error("languages.$code.prefix")<div class="error">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="field">
+                            <label for="lang-{{ $code }}-name">{{ __('admin.content.name') }}</label>
+                            <input id="lang-{{ $code }}-name" name="languages[{{ $code }}][name]" type="text" value="{{ old("languages.$code.name", $own['name'] ?? '') }}" placeholder="{{ $contentType->name }}">
+                        </div>
+                        <div class="field">
+                            <label for="lang-{{ $code }}-plural">{{ __('admin.content.name_plural') }}</label>
+                            <input id="lang-{{ $code }}-plural" name="languages[{{ $code }}][name_plural]" type="text" value="{{ old("languages.$code.name_plural", $own['name_plural'] ?? '') }}" placeholder="{{ $contentType->name_plural }}">
+                        </div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
+
         <fieldset class="plain-fieldset" @disabled($contentType->isLocked())>
         <section class="card" data-fields>
             <h2>{{ __('admin.content.fields') }}</h2>

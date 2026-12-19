@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Content\Field;
+use App\Languages\Languages;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
@@ -33,14 +34,14 @@ class ContentType extends Model
         'feed' => false,
     ];
 
-    protected $fillable = ['handle', 'name', 'name_plural', 'prefix', 'fields', 'settings', 'source'];
+    protected $fillable = ['handle', 'name', 'name_plural', 'prefix', 'fields', 'settings', 'languages', 'source'];
 
     /** @var array<string, self>|null All types, once per request. */
     private static ?array $all = null;
 
     protected function casts(): array
     {
-        return ['fields' => 'array', 'settings' => 'array'];
+        return ['fields' => 'array', 'settings' => 'array', 'languages' => 'array'];
     }
 
     protected static function booted(): void
@@ -48,16 +49,48 @@ class ContentType extends Model
         static::saved(fn () => self::$all = null);
         static::deleted(fn () => self::$all = null);
 
-        // Keep old links working when the prefix changes.
-        static::updated(function (ContentType $type) {
-            if ($type->wasChanged('prefix') && $type->getOriginal('prefix')) {
-                Redirect::remember('/'.$type->getOriginal('prefix'), '/'.$type->prefix);
-
-                foreach ($type->entries()->pluck('slug') as $slug) {
-                    Redirect::remember('/'.$type->getOriginal('prefix').'/'.$slug, '/'.$type->prefix.'/'.$slug);
-                }
+        // Keep old links working when an address changes, in every language.
+        static::updating(function (ContentType $type) {
+            if ($type->isDirty('prefix') || $type->isDirty('languages')) {
+                $type->oldPaths = $type->getOriginalPaths();
             }
         });
+
+        static::updated(function (ContentType $type) {
+            foreach ($type->oldPaths ?? [] as $code => $old) {
+                $language = Languages::find($code);
+                $prefix = $type->prefixFor($code);
+
+                if ($language === null || $old['prefix'] === $prefix) {
+                    continue;
+                }
+
+                Redirect::remember($language->path('/'.$old['prefix']), $language->path('/'.$prefix));
+
+                foreach ($type->entries()->where('locale', $code)->pluck('slug') as $slug) {
+                    Redirect::remember($language->path('/'.$old['prefix'].'/'.$slug), $language->path('/'.$prefix.'/'.$slug));
+                }
+            }
+
+            $type->oldPaths = null;
+        });
+    }
+
+    /** @var array<string, array{prefix: string}>|null The prefixes before a change, while it is saved. */
+    private ?array $oldPaths = null;
+
+    /** @return array<string, array{prefix: string}> */
+    private function getOriginalPaths(): array
+    {
+        $original = new self;
+        $original->setRawAttributes($this->getRawOriginal());
+        $paths = [];
+
+        foreach (Languages::all() as $code => $language) {
+            $paths[$code] = ['prefix' => $original->prefixFor($code)];
+        }
+
+        return $paths;
     }
 
     /**
@@ -84,15 +117,63 @@ class ContentType extends Model
         self::$all = null;
     }
 
-    public static function forPrefix(string $prefix): ?self
+    /** The type at a prefix in a language (by default the one being shown). */
+    public static function forPrefix(string $prefix, ?string $code = null): ?self
     {
-        return self::cached()[strtolower($prefix)] ?? null;
+        $prefix = strtolower($prefix);
+        $code ??= Languages::currentCode();
+
+        foreach (self::cached() as $type) {
+            if ($type->prefixFor($code) === $prefix) {
+                return $type;
+            }
+        }
+
+        return null;
     }
 
-    /** Prefixes in use, which pages may not take as their address. @return list<string> */
-    public static function prefixes(): array
+    /**
+     * Prefixes in use in a language (by default the main one), which pages
+     * may not take as their address.
+     *
+     * @return list<string>
+     */
+    public static function prefixes(?string $code = null): array
     {
-        return array_keys(self::cached());
+        $code ??= Languages::defaultCode();
+
+        return array_values(array_map(fn (self $type) => $type->prefixFor($code), self::cached()));
+    }
+
+    /**
+     * The type's address in a language: its own for that language, if it
+     * has one, else the main one ("events" and "evenemang").
+     */
+    public function prefixFor(string $code): string
+    {
+        $own = ((array) ($this->getAttribute('languages') ?? []))[$code]['prefix'] ?? null;
+
+        return is_string($own) && $own !== '' && $code !== Languages::defaultCode() ? $own : (string) $this->prefix;
+    }
+
+    /** A name in a language ("name" or "name_plural"), or the main one. */
+    public function nameFor(string $key, ?string $code = null): string
+    {
+        $code ??= Languages::currentCode();
+        $own = $code !== Languages::defaultCode() ? (((array) ($this->getAttribute('languages') ?? []))[$code][$key] ?? null) : null;
+
+        return is_string($own) && $own !== '' ? $own : (string) $this->getAttributeFromArray($key);
+    }
+
+    /** On the site, in the language being shown: "Events" on /en/events. */
+    protected function getNameAttribute(?string $value): ?string
+    {
+        return $this->exists && $value !== null ? $this->nameFor('name') : $value;
+    }
+
+    protected function getNamePluralAttribute(?string $value): ?string
+    {
+        return $this->exists && $value !== null ? $this->nameFor('name_plural') : $value;
     }
 
     /**
@@ -152,14 +233,17 @@ class ContentType extends Model
         return max(1, min(100, (int) $this->setting('per_page')));
     }
 
-    public function path(int $page = 1): string
+    /** The archive's path, in a language (by default the one being shown). */
+    public function path(int $page = 1, ?string $code = null): string
     {
-        return '/'.$this->prefix.($page > 1 ? '/page/'.$page : '');
+        $language = Languages::find($code) ?? Languages::current();
+
+        return $language->path('/'.$this->prefixFor($language->code).($page > 1 ? '/page/'.$page : ''));
     }
 
-    public function url(int $page = 1): string
+    public function url(int $page = 1, ?string $code = null): string
     {
-        return url($this->path($page));
+        return url($this->path($page, $code));
     }
 
     /**
@@ -175,7 +259,7 @@ class ContentType extends Model
         }
 
         $tags = [];
-        $query = $publishedOnly ? $this->entries()->published() : $this->entries();
+        $query = $publishedOnly ? $this->entries()->published()->inLanguage() : $this->entries();
 
         foreach ($query->pluck('fields') as $fields) {
             foreach ((array) (((array) $fields)[$field->key] ?? []) as $tag) {
@@ -265,11 +349,11 @@ class ContentType extends Model
 
     /**
      * Published entries in the type's order, without past ones when the
-     * type hides them.
+     * type hides them, in a language (by default the one being shown).
      */
-    public function listed()
+    public function listed(?string $code = null)
     {
-        $query = $this->entries()->published();
+        $query = $this->entries()->published()->inLanguage($code);
         $sort = (string) $this->setting('sort_by');
         $direction = $this->setting('sort_direction') === 'asc' ? 'asc' : 'desc';
         $field = $this->field($sort);

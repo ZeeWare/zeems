@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Blocks\BlockRenderer;
 use App\Content\Field;
+use App\Languages\Languages;
+use App\Languages\Translatable;
 use App\Plugins\Hooks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -22,12 +24,15 @@ use Illuminate\Support\Str;
  */
 class Entry extends Model
 {
+    use Translatable;
+
     /** Not usable as a slug: /<prefix>/page/2 is the archive's second page. */
     public const RESERVED_SLUGS = ['page'];
 
     protected $fillable = [
         'content_type_id', 'title', 'slug', 'status', 'published_at', 'author_id', 'fields', 'blocks',
         'meta_title', 'meta_description', 'canonical_url', 'noindex', 'og_image',
+        'locale', 'translation_group', 'translated_from_id', 'source_updated_at',
     ];
 
     protected function casts(): array
@@ -37,6 +42,7 @@ class Entry extends Model
             'blocks' => 'array',
             'noindex' => 'boolean',
             'published_at' => 'datetime',
+            'source_updated_at' => 'datetime',
         ];
     }
 
@@ -50,7 +56,8 @@ class Entry extends Model
 
         static::updated(function (Entry $entry) {
             if ($entry->wasChanged('slug') && $entry->getOriginal('slug') && $entry->contentType) {
-                Redirect::remember('/'.$entry->contentType->prefix.'/'.$entry->getOriginal('slug'), $entry->path());
+                $language = $entry->language();
+                Redirect::remember($language->path('/'.$entry->contentType->prefixFor($language->code).'/'.$entry->getOriginal('slug')), $entry->path());
             }
         });
     }
@@ -87,9 +94,30 @@ class Entry extends Model
         };
     }
 
+    /** "/events/spring-concert", or "/en/events/spring-concert" in another language. */
     public function path(): string
     {
-        return '/'.$this->contentType->prefix.'/'.$this->slug;
+        $language = $this->language();
+
+        return $language->path('/'.$this->contentType->prefixFor($language->code).'/'.$this->slug);
+    }
+
+    /** A draft of this entry in another language, to translate. Not saved. */
+    public function newTranslation(string $code): self
+    {
+        $copy = $this->replicate(['published_at', 'translated_from_id', 'source_updated_at']);
+        $copy->fill($this->translationAttributes($code) + [
+            'status' => Page::STATUS_DRAFT,
+            'slug' => self::uniqueSlug($this->contentType, $this->slug, null, $code),
+        ]);
+        $copy->setRelation('contentType', $this->contentType);
+
+        return $copy;
+    }
+
+    protected function translationQuery(): Builder
+    {
+        return static::query()->where('content_type_id', $this->content_type_id)->where('translation_group', $this->translation_group);
     }
 
     public function url(): string
@@ -148,6 +176,7 @@ class Entry extends Model
     public function linkedFrom(?string $handle = null): Collection
     {
         $found = collect();
+        $ids = array_map(fn (Entry $e) => $e->id, array_values($this->translationSet()));
 
         foreach (ContentType::cached() as $type) {
             if ($handle !== null && $type->handle !== $handle) {
@@ -159,10 +188,15 @@ class Entry extends Model
                     continue;
                 }
 
+                // Links to any language of this one: a translation keeps its source's links.
                 $query = $type->listed()->with('contentType');
-                $field->multiple
-                    ? $query->whereJsonContains('fields->'.$field->key, $this->id)
-                    : $query->where('fields->'.$field->key, $this->id);
+                $query->where(function ($q) use ($field, $ids) {
+                    foreach ($ids as $id) {
+                        $field->multiple
+                            ? $q->orWhereJsonContains('fields->'.$field->key, $id)
+                            : $q->orWhere('fields->'.$field->key, $id);
+                    }
+                });
                 $found = $found->merge($query->get());
             }
         }
@@ -220,14 +254,15 @@ class Entry extends Model
         return parent::getJsonCastFlags($key) | (in_array($key, ['blocks', 'fields'], true) ? JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE : 0);
     }
 
-    public static function uniqueSlug(ContentType $type, string $title, ?int $ignoreId = null): string
+    public static function uniqueSlug(ContentType $type, string $title, ?int $ignoreId = null, ?string $code = null): string
     {
+        $code = Languages::codeOrDefault($code);
         $base = Str::slug($title) ?: 'entry';
         $slug = $base;
         $i = 2;
 
         while (in_array($slug, self::RESERVED_SLUGS, true)
-            || static::query()->where('content_type_id', $type->id)->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
+            || static::query()->where('content_type_id', $type->id)->where('locale', $code)->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
             $slug = $base.'-'.$i++;
         }
 

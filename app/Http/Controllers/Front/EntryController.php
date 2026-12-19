@@ -25,9 +25,14 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EntryController extends Controller
 {
-    /** The response for a path under a content type's prefix, or null when it is not one. */
-    public function resolve(Request $request, string $path): ?Response
+    /**
+     * The response for a path under a content type's prefix, or null when it
+     * is not one. $path is without the language prefix, $requested the whole
+     * path, as asked for.
+     */
+    public function resolve(Request $request, string $path, ?string $requested = null): ?Response
     {
+        $requested = '/'.trim($requested ?? $path, '/');
         $segments = explode('/', trim($path, '/'));
         $type = ContentType::forPrefix($segments[0]);
 
@@ -38,10 +43,10 @@ class EntryController extends Controller
         $page = fn (int $at) => isset($segments[$at]) && $segments[$at - 1] === 'page' && ctype_digit($segments[$at]) && (int) $segments[$at] > 1 ? (int) $segments[$at] : null;
 
         return match (true) {
-            count($segments) === 1 && $type->hasArchive() => $this->archive($type, 1, $segments[0]),
+            count($segments) === 1 && $type->hasArchive() => $this->archive($type, 1, $requested),
             count($segments) === 2 && $segments[1] === 'feed.xml' && $type->hasFeed() => $this->feed($type),
-            count($segments) === 2 => $this->entry($type, $segments[1], $segments[0]),
-            count($segments) === 3 && $page(2) !== null && $type->hasArchive() => $this->archive($type, $page(2), $segments[0]),
+            count($segments) === 2 => $this->entry($type, $segments[1], $requested),
+            count($segments) === 3 && $page(2) !== null && $type->hasArchive() => $this->archive($type, $page(2), $requested),
             count($segments) === 3 => $this->termArchive($type, $segments[1], $segments[2], 1),
             count($segments) === 5 && $page(4) !== null => $this->termArchive($type, $segments[1], $segments[2], $page(4)),
             default => null,
@@ -51,6 +56,7 @@ class EntryController extends Controller
     private function entry(ContentType $type, string $slug, string $requested): ?Response
     {
         $entry = $type->entries()
+            ->inLanguage()
             ->when(! Viewer::isStaff(), fn ($q) => $q->published())
             ->where('slug', strtolower($slug))
             ->first();
@@ -62,7 +68,7 @@ class EntryController extends Controller
         $entry->setRelation('contentType', $type);
 
         // One address per entry, in lower case.
-        if ($slug !== $entry->slug || $requested !== $type->prefix) {
+        if ($requested !== $entry->path()) {
             return redirect($entry->path(), 301);
         }
 
@@ -75,7 +81,7 @@ class EntryController extends Controller
 
     private function archive(ContentType $type, int $page, string $requested): ?Response
     {
-        if ($requested !== $type->prefix) {
+        if ($requested !== $type->path($page)) {
             return redirect($type->path($page), 301);
         }
 

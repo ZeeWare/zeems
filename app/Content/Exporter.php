@@ -2,6 +2,7 @@
 
 namespace App\Content;
 
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\Setting;
@@ -38,7 +39,8 @@ final class Exporter
                 'prefix' => $type->prefix,
                 'fields' => array_values((array) $type->getAttribute('fields')),
                 'settings' => array_merge(ContentType::DEFAULTS, (array) $type->settings),
-            ])->all(),
+                'languages' => $type->languages ?: null,
+            ])->map(fn (array $type) => array_filter($type, fn ($value) => $value !== null))->all(),
             'entries' => [],
         ];
 
@@ -62,6 +64,8 @@ final class Exporter
 
                 $data['entries'][] = array_filter([
                     'type' => $type->handle,
+                    'locale' => $entry->locale,
+                    'translation_group' => $entry->translation_group,
                     'title' => $entry->title,
                     'slug' => $entry->slug,
                     'status' => $entry->status,
@@ -82,12 +86,18 @@ final class Exporter
     }
 
     /** @return array<int, string> "type:slug" by entry id. */
+    /**
+     * Links between entries by type and address, since ids differ between
+     * sites: "event:spring-concert", or "event:spring-concert@en" for an
+     * entry in a language other than the main one.
+     */
     private static function refs(): array
     {
         $handles = ContentType::query()->pluck('handle', 'id');
+        $main = Languages::defaultCode();
 
-        return Entry::query()->get(['id', 'content_type_id', 'slug'])
-            ->mapWithKeys(fn (Entry $e) => [$e->id => ($handles[$e->content_type_id] ?? '?').':'.$e->slug])
+        return Entry::query()->get(['id', 'content_type_id', 'locale', 'slug'])
+            ->mapWithKeys(fn (Entry $e) => [$e->id => ($handles[$e->content_type_id] ?? '?').':'.$e->slug.($e->locale !== $main ? '@'.$e->locale : '')])
             ->all();
     }
 

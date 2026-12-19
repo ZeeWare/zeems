@@ -225,7 +225,7 @@ språk hoppas posterna på det språket över, med ett tydligt besked.
 
 ## Faser
 
-### Fas 1: grunden
+### Fas 1: grunden (klar)
 
 1. Språk i admin, `site.languages`, huvudspråk och inställningar per språk.
    Admin får eget språk per användare.
@@ -246,9 +246,55 @@ språk hoppas posterna på det språket över, med ett tydligt besked.
 9. Tester (en webbplats med ett språk ska ge exakt samma HTML som idag) och
    dokumentation.
 
+Så blev det, där det skiljer sig från planen:
+
+- **Huvudspråket är fortfarande `site.locale`**, och ingen ny inställning
+  `site.default_language`. Alla befintliga installationer har den redan.
+  `site.languages` listar språken med namn, region, prefix och om de är
+  publicerade.
+- **Startsidan för ett annat språk ligger på `/en`**, utan snedstreck på
+  slutet, som alla andra adresser i ZeeMS. `/EN` och `/en/` skickas dit.
+- **En webbplats med ett språk ger samma HTML som före språken.** Det
+  kontrollerades genom att rendera samma innehåll före och efter. Det enda
+  som skiljer är `zee-starter`s versionsnummer (0.3.0) och CSS:en för
+  språkväljaren.
+- **Segmenten för kategori- och taggsidor och `feed.xml` översätts inte i
+  fas 1**: `/en/news/kategori/press`. De hör ihop med valfältens etiketter,
+  som översätts i fas 2, så båda flyttas dit.
+- **Språken ligger i den ordning de lades till.** Att ordna om dem kommer
+  i fas 2. Ett opublicerat språk syns för inloggade, både i språkväljaren
+  och på sina adresser.
+- **Innehållstypernas adress och namn per språk** ligger i en egen kolumn,
+  `content_types.languages`, så att typer från plugins och teman behåller
+  dem när filen läses in igen. På webbplatsen ger `$type->name_plural`
+  namnet på språket som visas, i admin huvudspråkets.
+- **"Översätt till …"** kopierar rubrik, adress, block, fält och SEO-fält
+  till ett utkast med den som översätter som skribent. Fälten markeras inte
+  som oöversatta; redigeraren visar i stället vilket språk det översattes
+  från. `translated_from_id` och `source_updated_at` sparas redan, så att
+  "kan vara inaktuell" i fas 2 inte kräver någon ny migrering.
+- **Relationsfält**: en översättning behåller källans kopplingar, och på
+  webbplatsen visas de kopplade posternas översättning på samma språk.
+  Redigeraren visar posterna på postens språk, plus det den redan pekar på.
+- **Admins språk** väljs under Mitt konto. Standard är webbplatsens
+  huvudspråk om ZeeMS finns på det, annars engelska.
+- **Byta huvudspråk** flyttar också webbplatsens namn och slogan och
+  innehållstypernas adress och namn, så att varje språk behåller sina.
+- **Plugins** får `App\Languages\Languages::current()` och `::all()` (inte
+  `Locale`, som krockar med PHP:s egen klass), `$context->locale()` i block
+  och kroken `translation.created`. Teman kan ha egna texter i `lang/`, som
+  `__('theme::fil.nyckel')`.
+- **MCP** fick också promptmallen "Vad behöver översättas?"
+  (`missing_translations`), och `get_page` hittar en sida på dess adress på
+  alla språk (`/en/about-us`).
+- **Export och import** tar med språk och översättningsgrupper. Kopplingar
+  till poster på andra språk än huvudspråket skrivs `event:konsert@en`.
+
 ### Fas 2: arbeta med översättningar
 
 - "Kan vara inaktuell", med jämförelse av vad som ändrats i källan.
+- Översatta segment för kategori- och taggsidor (`/en/news/category/press`).
+- Ordna om språken.
 - Fält som är "samma på alla språk" och typer som är "samma på alla språk".
 - Översatta etiketter för valfält.
 - Alt-text per språk i mediebiblioteket.
