@@ -48,6 +48,7 @@
                                 @else
                                     <strong>{{ $entry->title }}</strong>
                                 @endcan
+                                @if (isset($proposed[$entry->id]))<span class="badge badge-info">{{ __('admin.ai.proposal_badge') }}</span>@endif
                                 <div class="muted mono small">{{ $entry->path() }}</div>
                             </td>
                             @foreach ($listed as $field)

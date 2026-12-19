@@ -26,6 +26,7 @@ return [
     ],
     'yes' => 'Ja',
     'archive' => [
+        'linked' => 'Kopplat hit',
         'page' => 'sida :page',
         'empty' => 'Här finns inget än.',
         'pages' => 'Sidor',

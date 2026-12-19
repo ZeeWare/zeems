@@ -29,9 +29,12 @@ final class Presets
                 'fields' => [
                     $f('summary', 'textarea', $t('post.summary'), 'abstract'),
                     $f('image', 'image', $t('common.image'), 'image'),
-                    $f('category', 'text', $t('post.category'), 'articleSection'),
+                    $f('category', 'select', $t('post.category'), 'articleSection', ['segment' => $t('post.category_segment'), 'options' => [
+                        'news' => $t('post.category_news'), 'press' => $t('post.category_press'),
+                    ]]),
+                    $f('tags', 'tags', $t('post.tags'), 'keywords', ['segment' => $t('post.tags_segment')]),
                 ],
-                'settings' => ['schema_type' => 'BlogPosting', 'sort_by' => 'published_at', 'sort_direction' => 'desc'],
+                'settings' => ['schema_type' => 'BlogPosting', 'sort_by' => 'published_at', 'sort_direction' => 'desc', 'feed' => true],
             ],
             'event' => [
                 'handle' => 'event',

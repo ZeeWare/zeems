@@ -7,7 +7,7 @@ use App\Blocks\BlockRenderer;
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Models\Page;
-use App\Models\PageProposal;
+use App\Models\Proposal;
 use App\Pages\PageInput;
 use App\Seo\SeoMeta;
 use App\Theme\ThemeManager;
@@ -27,7 +27,7 @@ class PageController extends Controller
             ->with('author')
             ->when($filter === 'mine', fn ($q) => $q->where('author_id', $user->id))
             ->when($filter === 'review', fn ($q) => $q->where(fn ($q) => $q->where('status', Page::STATUS_REVIEW)
-                ->orWhereIn('id', PageProposal::query()->pending()->select('page_id'))))
+                ->orWhereIn('id', Proposal::query()->pending()->whereNotNull('page_id')->select('page_id'))))
             ->when($filter === 'drafts', fn ($q) => $q->where('status', Page::STATUS_DRAFT))
             ->orderByDesc('is_home')
             ->orderByDesc('updated_at')
@@ -41,10 +41,10 @@ class PageController extends Controller
                 '' => null,
                 'mine' => null,
                 'review' => Page::query()->where('status', Page::STATUS_REVIEW)
-                    ->orWhereIn('id', PageProposal::query()->pending()->select('page_id'))->count(),
+                    ->orWhereIn('id', Proposal::query()->pending()->whereNotNull('page_id')->select('page_id'))->count(),
                 'drafts' => null,
             ],
-            'proposed' => PageProposal::query()->pending()->pluck('page_id')->flip(),
+            'proposed' => Proposal::query()->pending()->whereNotNull('page_id')->pluck('page_id')->flip(),
         ]);
     }
 
@@ -146,7 +146,7 @@ class PageController extends Controller
             'blocks' => array_values($blocks),
             'blockTypes' => app(BlockRegistry::class)->editorSchema(),
             'libraryAlt' => $libraryAlt,
-            'proposals' => $page->exists ? PageProposal::query()->pending()->with(['user', 'page'])->where('page_id', $page->id)->latest()->get() : collect(),
+            'proposals' => $page->exists ? Proposal::query()->pending()->with(['user', 'page'])->where('page_id', $page->id)->latest()->get() : collect(),
         ]);
     }
 

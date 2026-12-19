@@ -3,6 +3,7 @@
 namespace App\Theme;
 
 use App\Auth\Permission;
+use App\Content\CodeTypes;
 use App\Models\ContentType;
 use App\Models\Page;
 use App\Models\Setting;
@@ -126,6 +127,11 @@ class ThemeManager
 
         Setting::put(['theme.active' => $slug]);
         StaticSite::contentChanged();
+
+        // Content types the theme brings along.
+        if (is_dir($theme->path('content-types'))) {
+            CodeTypes::sync();
+        }
     }
 
     /** Remove a theme that is not in use. */

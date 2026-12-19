@@ -27,7 +27,7 @@ final class EntrySeo
         $jsonLd = array_values(array_filter([self::item($entry, $description, $image), self::breadcrumbs($type, $entry)]));
         array_push($jsonLd, ...$entry->blocksJsonLd());
 
-        return new SeoMeta(
+        $seo = new SeoMeta(
             title: $entry->meta_title ?: "{$entry->title} – $site",
             description: $description ?: null,
             canonical: $entry->canonical_url ?: $entry->url(),
@@ -36,23 +36,35 @@ final class EntrySeo
             image: $image,
             jsonLd: $jsonLd,
         );
+
+        if ($type->hasFeed()) {
+            $seo->feeds[] = ['title' => $type->name_plural, 'url' => $type->url().'/feed.xml'];
+        }
+
+        return $seo;
     }
 
     /** @param  iterable<Entry>  $entries */
-    public static function forArchive(ContentType $type, int $page, iterable $entries): SeoMeta
+    /**
+     * @param  string|null  $term  The label of the category or tag, on its archive.
+     * @param  string|null  $url  The archive's address, when it is a term's.
+     */
+    public static function forArchive(ContentType $type, int $page, iterable $entries, ?string $term = null, ?string $url = null): SeoMeta
     {
         $site = SeoMeta::siteName();
-        $title = $type->name_plural.($page > 1 ? ' – '.__('front.archive.page', ['page' => $page]) : '');
+        $name = $term !== null ? "{$term} – {$type->name_plural}" : $type->name_plural;
+        $title = $name.($page > 1 ? ' – '.__('front.archive.page', ['page' => $page]) : '');
+        $url ??= $type->url($page);
 
         $seo = new SeoMeta(
             title: "$title – $site",
-            canonical: $type->url($page),
+            canonical: $url,
             jsonLd: [
                 [
                     '@context' => 'https://schema.org',
                     '@type' => 'CollectionPage',
-                    'name' => $type->name_plural,
-                    'url' => $type->url($page),
+                    'name' => $name,
+                    'url' => $url,
                     'inLanguage' => app()->getLocale(),
                     'isPartOf' => ['@type' => 'WebSite', 'name' => $site, 'url' => url('/')],
                     'mainEntity' => [
@@ -65,6 +77,10 @@ final class EntrySeo
                 self::breadcrumbs($type),
             ],
         );
+
+        if ($type->hasFeed()) {
+            $seo->feeds[] = ['title' => $type->name_plural, 'url' => $type->url().'/feed.xml'];
+        }
 
         return $seo;
     }
@@ -111,9 +127,10 @@ final class EntrySeo
                 'price' => $offer['price'] = $value,
                 'priceCurrency' => $offer['priceCurrency'] = strtoupper((string) $value),
                 'availability' => $offer['availability'] = 'https://schema.org/'.$entry->field($field->key),
-                'location' => $item['location'] = ['@type' => 'Place', 'name' => $value, 'address' => $value],
-                'brand' => $item['brand'] = ['@type' => 'Brand', 'name' => $value],
-                'sourceOrganization' => $item['sourceOrganization'] = ['@type' => 'Organization', 'name' => $value],
+                // Text becomes a thing of the right kind; a linked entry already is one.
+                'location' => $item['location'] = is_array($value) ? self::as($value, 'Place') : ['@type' => 'Place', 'name' => $value, 'address' => $value],
+                'brand' => $item['brand'] = is_array($value) ? self::as($value, 'Brand') : ['@type' => 'Brand', 'name' => $value],
+                'sourceOrganization' => $item['sourceOrganization'] = is_array($value) ? self::as($value, 'Organization') : ['@type' => 'Organization', 'name' => $value],
                 default => $item[$field->schema] = $value,
             };
         }
@@ -124,6 +141,14 @@ final class EntrySeo
         }
 
         return array_filter($item, fn ($value) => $value !== null && $value !== '');
+    }
+
+    /** A linked entry (or several) as the schema.org type a property expects, unless it has a type of its own. */
+    private static function as(array $value, string $type): array
+    {
+        $one = fn (array $thing) => ($thing['@type'] ?? 'Thing') === 'Thing' ? ['@type' => $type] + $thing : $thing;
+
+        return array_is_list($value) ? array_map($one, $value) : $one($value);
     }
 
     private static function breadcrumbs(ContentType $type, ?Entry $entry = null): array

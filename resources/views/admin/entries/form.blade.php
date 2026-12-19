@@ -13,6 +13,8 @@
         </div>
     </div>
 
+    @include('admin.proposals', ['subject' => $entry])
+
     <form method="post" action="{{ $entry->exists ? route('admin.entries.update', [$contentType, $entry]) : route('admin.entries.store', $contentType) }}" id="page-form">
         @csrf
         @if ($entry->exists) @method('put') @endif

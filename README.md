@@ -73,8 +73,14 @@ news, events, products, team members, case studies (five templates to start
 from) or anything else. Each has:
 
 - **its own fields**: text, long text, Markdown, number, date, date and time,
-  yes/no, choice, link, email and image, required or not. Values are stored as
-  JSON, so adding a type or a field needs no database change;
+  yes/no, choice, link, email, image, tags, and links to entries of another
+  type (one or several: an event's place, a post's authors), required or not.
+  Values are stored as JSON, so adding a type or a field needs no database
+  change;
+- **categories and tags with their own pages**: a choice or tags field can
+  give each value a page, `/news/category/press`, linked from the archive as
+  filters that work in static mode too;
+- **an RSS feed** at `/news/feed.xml`, if wanted;
 - **its own address**: `/events` lists the entries, sorted and split into
   pages (`/events/page/2`), and `/events/spring-concert` is one entry. Past
   events can be hidden automatically;
@@ -90,7 +96,15 @@ The **List of content** block shows the latest or next entries of a type on
 any page. Themes use `entry.blade.php` and `archive.blade.php` (or
 `entry-<handle>` and `archive-<handle>` for one type), with
 `$entry->field('start')`, `$entry->display('start')` and `$entry->fieldList()`.
-See [docs/INNEHALLSTYPER.md](docs/INNEHALLSTYPER.md) for the plan (in Swedish).
+`$entry->related('place')` gives linked entries and `$entry->linkedFrom()` the
+entries that link here.
+
+Plugins and themes can bring content types in `content-types/<handle>.json`
+(the same fields as in the admin; see `App\Content\CodeTypes`). They appear
+when the plugin is enabled or the theme activated, follow the file, and can
+be made the site's own in the admin. AI changes to published entries become
+proposals, as for pages. See [docs/INNEHALLSTYPER.md](docs/INNEHALLSTYPER.md)
+for the plan (in Swedish).
 
 ## Statistics
 

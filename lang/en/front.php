@@ -26,6 +26,7 @@ return [
     ],
     'yes' => 'Yes',
     'archive' => [
+        'linked' => 'Linked here',
         'page' => 'page :page',
         'empty' => 'Nothing here yet.',
         'pages' => 'Pages',

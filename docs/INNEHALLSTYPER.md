@@ -154,7 +154,7 @@ Så blev det, där det skiljer sig från planen:
 - Valutan för `price` tas från fältet med `priceCurrency`, annars SEK.
 - Fältvärdena är också sorterbara efter text, nummer och val, inte bara datum.
 
-### Fas 2: koppla ihop innehåll
+### Fas 2: koppla ihop innehåll (klar)
 
 - **Relationsfält**: en post pekar på en annan, t.ex. ett evenemang som pekar på
   en plats eller ett inlägg som pekar på en medarbetare som författare.
@@ -166,6 +166,30 @@ Så blev det, där det skiljer sig från planen:
 - **Typer i kod**: ett tema eller plugin tar med egna typer i en
   `content-types/*.json`, t.ex. ett eventplugin med "Evenemang".
 - **Flöden**: RSS eller Atom per typ, t.ex. för nyheter.
+
+Så blev det:
+
+- **Relationsfält** är fälttypen "Koppling till en post", till en eller flera
+  poster av en vald typ. På posten blir kopplingen en länk, och i schema.org
+  den kopplade postens typ (en plats under `location` blir en `Place`). Den
+  kopplade posten visar vad som pekar på den (`$entry->linkedFrom()`).
+- **Kategorier och taggar** är inte egna tabeller. Ett valfält eller ett
+  taggfält kan få "en sida för varje värde": `/nyheter/kategori/press` och
+  `/nyheter/tagg/lansering`, med egna sidor, canonical och sitemap. Mallen
+  "Nyheter" har båda.
+- **Filter i arkivet** är länkar till kategori- och taggsidorna. De fungerar
+  även statiskt, vilket filter med `?kategori=` inte skulle göra. "Kommande
+  evenemang" fanns redan i fas 1 (dölj passerade). Blocket "Lista med
+  innehåll" kan visa bara en kategori eller tagg.
+- **Förslag** gäller nu både sidor och poster: tabellen heter `proposals`.
+- **Typer i kod**: `content-types/*.json` i ett aktiverat plugin eller i det
+  aktiva temat läses in när pluginet aktiveras, temat byts eller listan med
+  innehållstyper öppnas. Fält och inställningar följer filen. Namn och adress
+  kan ändras i admin, och "Gör den till vår egen" kopplar loss typen. En
+  typ som skapats i admin tas aldrig över.
+- **Flöden** är RSS 2.0, på `/<prefix>/feed.xml`, med kategorier och taggar,
+  och en `<link rel="alternate">` på typens sidor. Det slås på per typ, och är
+  på för mallen "Nyheter".
 
 ### Fas 3: vidare
 

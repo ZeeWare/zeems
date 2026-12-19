@@ -8,6 +8,7 @@ use App\Models\AccessToken;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\Page;
+use App\Models\Proposal;
 use App\Models\Redirect;
 use App\Models\Setting;
 use App\Models\User;
@@ -245,10 +246,22 @@ class ContentTypesTest extends TestCase
         $this->assertSame('Lund', $entry->fresh()->field('location'));
         $this->assertSame('2027-05-01T10:00', $entry->fresh()->field('start'));
 
-        // Published entries are left to people while AI changes need review.
+        // A change to a published entry becomes a proposal that a person applies.
         $entry->update(['status' => Page::STATUS_PUBLISHED]);
-        $this->assertTrue($call('update_entry', ['id' => $entry->id, 'title' => 'Changed'])['isError']);
-        $this->assertTrue($call('delete_entry', ['id' => $entry->id])['isError']);
+        $result = $call('update_entry', ['id' => $entry->id, 'title' => 'Changed', 'fields' => ['location' => 'Ystad'], 'note' => 'Moved.']);
+        $this->assertFalse($result['isError']);
+        $this->assertSame(['title', 'fields.location'], $result['structuredContent']['changed_fields']);
         $this->assertSame('AI fair', $entry->fresh()->title);
+        $this->assertTrue($call('delete_entry', ['id' => $entry->id])['isError']);
+
+        $admin = User::factory()->create();
+        $this->actingAs($admin)->get('/admin/content/event?filter=review')->assertSee('AI fair')->assertSee('AI proposal');
+        $this->actingAs($admin)->get("/admin/content/event/{$entry->id}/edit")
+            ->assertSee('Proposed change by an AI assistant')->assertSee('Moved.')->assertSee('Ystad');
+        $proposal = Proposal::query()->sole();
+        $this->actingAs($admin)->post("/admin/proposals/{$proposal->id}/apply")->assertRedirect(route('admin.entries.edit', [$type, $entry]));
+        $this->assertSame('Changed', $entry->fresh()->title);
+        $this->assertSame('Ystad', $entry->fresh()->field('location'));
+        $this->assertSame('2027-05-01T10:00', $entry->fresh()->field('start'));
     }
 }

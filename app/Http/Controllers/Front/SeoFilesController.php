@@ -43,6 +43,13 @@ class SeoFilesController extends Controller
                 }
             }
 
+            // Category and tag pages.
+            foreach ($type->fieldList() as $field) {
+                foreach (array_keys($type->terms($field)) as $slug) {
+                    $xml .= "  <url>\n    <loc>".e(url($type->termPath($field, $slug)))."</loc>\n  </url>\n";
+                }
+            }
+
             foreach ($entries as $entry) {
                 $entry->setRelation('contentType', $type);
 

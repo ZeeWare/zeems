@@ -128,6 +128,25 @@ class StaticSiteBuilder
                 }
             }
 
+            // Category and tag pages, every page of each.
+            foreach ($type->fieldList() as $field) {
+                foreach (array_keys($type->terms($field)) as $slug) {
+                    $query = $type->termQuery($field, $slug)['query'];
+                    $pages = max(1, (int) ceil($query->count() / $type->perPage()));
+
+                    for ($page = 1; $page <= $pages; $page++) {
+                        $path = $type->termPath($field, $slug, $page);
+                        $this->savePath($path, $this->pages->show($this->request($path), ltrim($path, '/')), $progress);
+                        $count++;
+                    }
+                }
+            }
+
+            if ($type->hasFeed()) {
+                $path = $type->path().'/feed.xml';
+                $this->savePath($path, $this->pages->show($this->request($path), ltrim($path, '/')), $progress);
+            }
+
             foreach ($type->entries()->published()->orderBy('slug')->get() as $entry) {
                 $entry->setRelation('contentType', $type);
                 $this->savePath($entry->path(), $this->pages->show($this->request($entry->path()), ltrim($entry->path(), '/')), $progress);
@@ -243,6 +262,11 @@ class StaticSiteBuilder
 
         if ($path === '' || str_contains($path, '..')) {
             return 'index.html';
+        }
+
+        // Files such as feed.xml keep their name.
+        if (preg_match('~\.(xml|json|txt)$~', $path)) {
+            return $path;
         }
 
         return $path.'/index.html';

@@ -8,6 +8,7 @@ use App\Plugins\Hooks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
@@ -105,7 +106,7 @@ class Entry extends Model
     /** A field's value formatted for visitors: escaped text, or HTML for Markdown, links and images. */
     public function display(string $key): HtmlString|string
     {
-        return $this->contentType->field($key)?->display($this->field($key)) ?? '';
+        return $this->contentType->field($key)?->display($this->field($key), $this->contentType) ?? '';
     }
 
     /**
@@ -121,11 +122,52 @@ class Entry extends Model
             $value = $this->field($field->key);
 
             if (! $field->isEmpty($value)) {
-                $list[] = ['field' => $field, 'value' => $value, 'display' => $field->display($value)];
+                $list[] = ['field' => $field, 'value' => $value, 'display' => $field->display($value, $this->contentType)];
             }
         }
 
         return $list;
+    }
+
+    /**
+     * The entries a relation field links to (published ones).
+     *
+     * @return Collection<int, Entry>
+     */
+    public function related(string $key): Collection
+    {
+        return $this->contentType->field($key)?->related($this->field($key)) ?? collect();
+    }
+
+    /**
+     * Published entries of other types that link to this one, e.g. the events
+     * at a place.
+     *
+     * @return Collection<int, Entry>
+     */
+    public function linkedFrom(?string $handle = null): Collection
+    {
+        $found = collect();
+
+        foreach (ContentType::cached() as $type) {
+            if ($handle !== null && $type->handle !== $handle) {
+                continue;
+            }
+
+            foreach ($type->fieldList() as $field) {
+                if ($field->type !== 'entry' || $field->target !== $this->contentType->handle) {
+                    continue;
+                }
+
+                $query = $type->listed()->with('contentType');
+                $field->multiple
+                    ? $query->whereJsonContains('fields->'.$field->key, $this->id)
+                    : $query->where('fields->'.$field->key, $this->id);
+                $found = $found->merge($query->get());
+            }
+        }
+
+        return $found->unique('id')->values();
     }
 
     /** The first image field's value, for lists and social media. */

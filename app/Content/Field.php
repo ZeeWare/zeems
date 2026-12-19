@@ -4,10 +4,14 @@ namespace App\Content;
 
 use App\Blocks\Types\TextBlock;
 use App\Media\ResponsiveImages;
+use App\Models\ContentType;
+use App\Models\Entry;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Throwable;
 
 /**
@@ -17,11 +21,22 @@ use Throwable;
  */
 final class Field
 {
-    public const TYPES = ['text', 'textarea', 'markdown', 'number', 'date', 'datetime', 'checkbox', 'select', 'url', 'email', 'image'];
+    public const TYPES = ['text', 'textarea', 'markdown', 'number', 'date', 'datetime', 'checkbox', 'select', 'url', 'email', 'image', 'entry', 'tags'];
+
+    /** Types whose values can have their own archive page: /news/category/press. */
+    public const TERM_TYPES = ['select', 'tags'];
+
+    /** At most this many tags or linked entries per field. */
+    public const MAX_ITEMS = 50;
 
     public const KEY_PATTERN = '/^[a-z][a-z0-9_]{0,39}$/';
 
-    /** @param  array<string, string>  $options  For select: value => label. */
+    /**
+     * @param  array<string, string>  $options  For select: value => label.
+     * @param  string|null  $target  For entry: the handle of the content type it links to.
+     * @param  bool  $multiple  For entry: link to several entries.
+     * @param  string|null  $segment  For select and tags: each value gets an archive at /<prefix>/<segment>/<value>.
+     */
     public function __construct(
         public readonly string $key,
         public readonly string $type,
@@ -30,6 +45,9 @@ final class Field
         public readonly string $hint = '',
         public readonly array $options = [],
         public readonly ?string $schema = null,
+        public readonly ?string $target = null,
+        public readonly bool $multiple = false,
+        public readonly ?string $segment = null,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -48,6 +66,10 @@ final class Field
             hint: (string) ($data['hint'] ?? ''),
             options: $options,
             schema: is_string($data['schema'] ?? null) && preg_match('/^[a-zA-Z]+$/', $data['schema']) ? $data['schema'] : null,
+            target: ($data['type'] ?? null) === 'entry' && is_string($data['target'] ?? null) ? $data['target'] : null,
+            multiple: ($data['type'] ?? null) === 'entry' && (bool) ($data['multiple'] ?? false),
+            segment: in_array($data['type'] ?? null, self::TERM_TYPES, true) && is_string($data['segment'] ?? null)
+                && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $data['segment']) && $data['segment'] !== 'page' ? $data['segment'] : null,
         );
     }
 
@@ -62,7 +84,74 @@ final class Field
             'hint' => $this->hint ?: null,
             'options' => $this->type === 'select' ? $this->options : null,
             'schema' => $this->schema,
+            'target' => $this->target,
+            'multiple' => $this->multiple ?: null,
+            'segment' => $this->segment,
         ], fn ($value) => $value !== null);
+    }
+
+    /** Whether each value has its own archive page. */
+    public function hasTerms(): bool
+    {
+        return $this->segment !== null;
+    }
+
+    /** The content type an entry field links to. */
+    public function targetType(): ?ContentType
+    {
+        foreach ($this->target ? ContentType::cached() : [] as $type) {
+            if ($type->handle === $this->target) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether the value is a list: tags, or several linked entries. */
+    public function isList(): bool
+    {
+        return $this->type === 'tags' || ($this->type === 'entry' && $this->multiple);
+    }
+
+    /**
+     * The value as the form or an AI assistant sends it, before validation:
+     * tags as "a, b" become a list, and so do linked entries as "1,2".
+     */
+    public function prepare(mixed $value): mixed
+    {
+        if ($this->type === 'tags') {
+            $tags = is_array($value) ? $value : preg_split('/\s*,\s*/u', (string) $value);
+            $clean = [];
+
+            foreach ($tags as $tag) {
+                $tag = is_scalar($tag) ? trim(preg_replace('/\s+/u', ' ', (string) $tag)) : '';
+                if ($tag !== '' && ! in_array(mb_strtolower($tag), array_map('mb_strtolower', $clean), true)) {
+                    $clean[] = $tag;
+                }
+            }
+
+            return $clean;
+        }
+
+        if ($this->type === 'entry') {
+            $ids = is_array($value) ? $value : (is_string($value) && str_contains($value, ',') ? explode(',', $value) : [$value]);
+            $ids = array_values(array_unique(array_filter(array_map(fn ($id) => is_numeric($id) ? (int) $id : $id, $ids), fn ($id) => $id !== null && $id !== '' && $id !== 0)));
+
+            return $this->multiple ? $ids : ($ids[0] ?? null);
+        }
+
+        return $value;
+    }
+
+    /** Rules for each item of a list value. */
+    public function itemRules(): array
+    {
+        return match ($this->type) {
+            'tags' => ['string', 'max:60'],
+            'entry' => ['integer', $this->existsRule()],
+            default => [],
+        };
     }
 
     /** Laravel validation rules for the value. */
@@ -81,8 +170,15 @@ final class Field
             'url' => [$presence, 'string', 'max:2048', 'regex:~^(/[^/]|https?://)~i', 'not_regex:/[\s<>"]/'],
             'email' => [$presence, 'email', 'max:255'],
             'image' => [$presence, 'string', 'max:2048', 'regex:~^(/[^/]|https?://)~i', 'not_regex:/[\s<>"]/'],
+            'tags' => [$presence, 'array', 'max:'.self::MAX_ITEMS],
+            'entry' => $this->multiple ? [$presence, 'array', 'max:'.self::MAX_ITEMS] : [$presence, 'integer', $this->existsRule()],
             default => [$presence],
         };
+    }
+
+    private function existsRule(): Exists
+    {
+        return Rule::exists('entries', 'id')->where('content_type_id', $this->targetType()?->id ?? 0);
     }
 
     /** The value as it is stored, after validation. */
@@ -90,6 +186,16 @@ final class Field
     {
         if ($this->type === 'checkbox') {
             return filter_var($value, FILTER_VALIDATE_BOOL);
+        }
+
+        if ($this->isList()) {
+            $list = (array) $this->prepare($value);
+
+            return $list === [] ? null : $list;
+        }
+
+        if ($this->type === 'entry') {
+            return $this->prepare($value);
         }
 
         if ($value === null || (is_string($value) && trim($value) === '')) {
@@ -107,14 +213,63 @@ final class Field
 
     public function isEmpty(mixed $value): bool
     {
-        return $value === null || $value === '' || ($this->type === 'checkbox' && $value === false);
+        return $value === null || $value === '' || $value === [] || ($this->type === 'checkbox' && $value === false);
+    }
+
+    /**
+     * The values of a term field as [slug => label]: the select's chosen
+     * option, or the tags.
+     *
+     * @return array<string, string>
+     */
+    public function terms(mixed $value): array
+    {
+        $labels = match ($this->type) {
+            'select' => $this->isEmpty($value) ? [] : [(string) $value => $this->options[(string) $value] ?? (string) $value],
+            'tags' => array_combine(array_map('strval', (array) $value), array_map('strval', (array) $value)),
+            default => [],
+        };
+
+        $terms = [];
+        foreach ($labels as $raw => $label) {
+            $terms[self::termSlug($raw)] = $label;
+        }
+
+        return $terms;
+    }
+
+    public static function termSlug(string $value): string
+    {
+        return Str::slug($value) ?: substr(md5($value), 0, 8);
+    }
+
+    /** The entries a relation field links to, published ones only, in the stored order. */
+    public function related(mixed $value): Collection
+    {
+        $ids = array_values(array_filter((array) $value, 'is_int'));
+
+        if ($ids === [] || $this->type !== 'entry') {
+            return collect();
+        }
+
+        $found = Entry::query()->with('contentType')->published()->whereIn('id', $ids)->get()->keyBy('id');
+
+        return collect($ids)->map(fn ($id) => $found[$id] ?? null)->filter()->values();
     }
 
     /** The value for a visitor: a formatted date, Markdown as HTML, an image. */
-    public function display(mixed $value): HtmlString|string
+    public function display(mixed $value, ?ContentType $type = null): HtmlString|string
     {
         if ($this->isEmpty($value)) {
             return '';
+        }
+
+        // Values with their own archive page link to it.
+        if ($type && $this->hasTerms()) {
+            return new HtmlString(implode(', ', array_map(
+                fn ($slug, $label) => '<a href="'.e($type->url().'/'.$this->segment.'/'.$slug).'" rel="tag">'.e($label).'</a>',
+                array_keys($terms = $this->terms($value)), $terms,
+            )));
         }
 
         return match ($this->type) {
@@ -128,6 +283,8 @@ final class Field
             'url' => new HtmlString('<a href="'.e(str_starts_with($value, '/') ? url($value) : $value).'">'.e(Str::limit(preg_replace('~^https?://(www\.)?~', '', $value), 60)).'</a>'),
             'email' => new HtmlString('<a href="mailto:'.e($value).'">'.e($value).'</a>'),
             'image' => new HtmlString(app(ResponsiveImages::class)->enhance('<img src="'.e($value).'" alt="">')),
+            'tags' => implode(', ', (array) $value),
+            'entry' => new HtmlString($this->related($value)->map(fn (Entry $e) => '<a href="'.e($e->url()).'">'.e($e->title).'</a>')->implode(', ')),
             default => (string) $value,
         };
     }
@@ -144,8 +301,22 @@ final class Field
             'url', 'image' => str_starts_with($value, '/') ? url($value) : $value,
             'markdown' => trim(strip_tags(TextBlock::markdown((string) $value))),
             'select' => $this->options[(string) $value] ?? $value,
+            'tags' => implode(', ', (array) $value),
+            'entry' => $this->relatedSchema($value),
             default => $value,
         };
+    }
+
+    /** Linked entries as schema.org things: their type's schema type, name and address. */
+    private function relatedSchema(mixed $value): mixed
+    {
+        $items = $this->related($value)->map(fn (Entry $e) => array_filter([
+            '@type' => $e->contentType->setting('schema_type') ?: 'Thing',
+            'name' => $e->title,
+            'url' => $e->url(),
+        ]))->all();
+
+        return $items === [] ? null : ($this->multiple ? $items : $items[0]);
     }
 
     /** The value as plain text, for excerpts and search. */
@@ -168,6 +339,10 @@ final class Field
             'image' => ['type' => 'string', 'description' => 'A path from the media library ("/media/…") or an https:// URL'],
             'url' => ['type' => 'string', 'description' => 'A path on the site or an https:// URL'],
             'markdown' => ['type' => 'string', 'description' => 'Markdown'],
+            'tags' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Tags'],
+            'entry' => $this->multiple
+                ? ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Ids of entries of the content type "'.$this->target.'" (list_entries)']
+                : ['type' => 'integer', 'description' => 'The id of an entry of the content type "'.$this->target.'" (list_entries)'],
             default => ['type' => 'string'],
         };
 

@@ -24,6 +24,37 @@
                     @endforeach
                 </select>
                 @break
+            @case('tags')
+                <input id="{{ $id }}" name="{{ $name }}" type="text" value="{{ is_array($value) ? implode(', ', $value) : $value }}" list="{{ $id }}-list" @required($field->required)>
+                <datalist id="{{ $id }}-list">
+                    @foreach ($contentType->usedTerms($field) as $tag)
+                        <option value="{{ $tag }}">
+                    @endforeach
+                </datalist>
+                @break
+            @case('entry')
+                @php($choices = $field->targetType()?->entries()->orderBy('title')->limit(500)->get(['id', 'title', 'status']) ?? collect())
+                @if ($field->multiple)
+                    <input type="hidden" name="{{ $name }}" value="">
+                    <div class="entry-choices" id="{{ $id }}">
+                        @forelse ($choices as $choice)
+                            <label class="checkbox">
+                                <input type="checkbox" name="{{ $name }}[]" value="{{ $choice->id }}" @checked(in_array($choice->id, array_map('intval', (array) $value), true))>
+                                {{ $choice->title }}@if ($choice->status !== 'published') <span class="muted small">({{ __('admin.pages.statuses.'.$choice->status) }})</span>@endif
+                            </label>
+                        @empty
+                            <p class="muted small">{{ __('admin.content.no_entries') }}</p>
+                        @endforelse
+                    </div>
+                @else
+                    <select id="{{ $id }}" name="{{ $name }}" @required($field->required)>
+                        <option value="">–</option>
+                        @foreach ($choices as $choice)
+                            <option value="{{ $choice->id }}" @selected((int) $value === $choice->id)>{{ $choice->title }}@if ($choice->status !== 'published') ({{ __('admin.pages.statuses.'.$choice->status) }})@endif</option>
+                        @endforeach
+                    </select>
+                @endif
+                @break
             @case('image')
                 <input id="{{ $id }}" name="{{ $name }}" type="text" value="{{ $value }}" placeholder="/media/…" @required($field->required)>
                 <button type="button" class="btn btn-secondary btn-small" data-media-pick="url:#{{ $id }}">{{ __('admin.media.choose') }}</button>
@@ -35,10 +66,11 @@
                     value="{{ $value }}">
         @endswitch
     @endif
-    @error('fields.'.$field->key)
-        <div class="error">{{ $message }}</div>
+    @if ($fieldError = $errors->first('fields.'.$field->key) ?: $errors->first('fields.'.$field->key.'.*'))
+        <div class="error">{{ $fieldError }}</div>
     @else
         @if ($field->hint)<div class="hint">{{ $field->hint }}</div>@endif
         @if ($field->type === 'markdown')<div class="hint">{{ __('admin.blocks.ui.markdown_hint') }}</div>@endif
-    @enderror
+        @if ($field->type === 'tags')<div class="hint">{{ __('admin.content.tags_hint') }}</div>@endif
+    @endif
 </div>

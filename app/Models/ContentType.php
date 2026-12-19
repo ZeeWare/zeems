@@ -30,9 +30,10 @@ class ContentType extends Model
         'hide_past' => false,
         'archive' => true,
         'schema_type' => null,
+        'feed' => false,
     ];
 
-    protected $fillable = ['handle', 'name', 'name_plural', 'prefix', 'fields', 'settings'];
+    protected $fillable = ['handle', 'name', 'name_plural', 'prefix', 'fields', 'settings', 'source'];
 
     /** @var array<string, self>|null All types, once per request. */
     private static ?array $all = null;
@@ -94,6 +95,15 @@ class ContentType extends Model
         return array_keys(self::cached());
     }
 
+    /**
+     * Defined by a plugin or theme: its fields and settings come from there.
+     * After "make it our own" the source is kept as "own:<source>".
+     */
+    public function isLocked(): bool
+    {
+        return $this->source !== null && ! str_starts_with($this->source, 'own:');
+    }
+
     public function entries(): HasMany
     {
         return $this->hasMany(Entry::class);
@@ -131,6 +141,12 @@ class ContentType extends Model
         return (bool) $this->setting('archive');
     }
 
+    /** An RSS feed at /<prefix>/feed.xml. */
+    public function hasFeed(): bool
+    {
+        return (bool) $this->setting('feed');
+    }
+
     public function perPage(): int
     {
         return max(1, min(100, (int) $this->setting('per_page')));
@@ -144,6 +160,107 @@ class ContentType extends Model
     public function url(int $page = 1): string
     {
         return url($this->path($page));
+    }
+
+    /**
+     * The values in use for a term field, as labels: a select's options, or
+     * every tag any entry has.
+     *
+     * @return list<string>
+     */
+    public function usedTerms(Field $field, bool $publishedOnly = false): array
+    {
+        if ($field->type === 'select') {
+            return array_values($field->options);
+        }
+
+        $tags = [];
+        $query = $publishedOnly ? $this->entries()->published() : $this->entries();
+
+        foreach ($query->pluck('fields') as $fields) {
+            foreach ((array) (((array) $fields)[$field->key] ?? []) as $tag) {
+                $tags[mb_strtolower((string) $tag)] ??= (string) $tag;
+            }
+        }
+
+        natcasesort($tags);
+
+        return array_values($tags);
+    }
+
+    /**
+     * The term pages of a field: [slug => label] for every value with
+     * published entries.
+     *
+     * @return array<string, string>
+     */
+    public function terms(Field $field): array
+    {
+        if (! $field->hasTerms()) {
+            return [];
+        }
+
+        $terms = [];
+
+        if ($field->type === 'select') {
+            foreach ($field->options as $value => $label) {
+                if ((clone $this->listed())->where('fields->'.$field->key, (string) $value)->exists()) {
+                    $terms[Field::termSlug((string) $value)] = $label;
+                }
+            }
+
+            return $terms;
+        }
+
+        foreach ($this->usedTerms($field, publishedOnly: true) as $tag) {
+            $terms[Field::termSlug($tag)] ??= $tag;
+        }
+
+        return $terms;
+    }
+
+    /**
+     * The listed entries with one term, and its label, or null when nothing has it.
+     *
+     * @return array{label: string, query: HasMany}|null
+     */
+    public function termQuery(Field $field, string $slug): ?array
+    {
+        if ($field->type === 'select') {
+            foreach ($field->options as $value => $label) {
+                if (Field::termSlug((string) $value) === $slug) {
+                    return ['label' => $label, 'query' => $this->listed()->where('fields->'.$field->key, (string) $value)];
+                }
+            }
+
+            return null;
+        }
+
+        foreach ($this->usedTerms($field, publishedOnly: true) as $tag) {
+            if (Field::termSlug($tag) === $slug) {
+                // Tags are matched as written; case variants were merged above.
+                return ['label' => $tag, 'query' => $this->listed()->whereJsonContains('fields->'.$field->key, $tag)];
+            }
+        }
+
+        return null;
+    }
+
+    /** The field whose values have archives at this address segment. */
+    public function termField(string $segment): ?Field
+    {
+        foreach ($this->fieldList() as $field) {
+            if ($field->segment === $segment) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    public function termPath(Field $field, string $slug, int $page = 1): string
+    {
+        return $this->path().'/'.$field->segment.'/'.$slug.($page > 1 ? '/page/'.$page : '');
     }
 
     /**

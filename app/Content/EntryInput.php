@@ -59,8 +59,17 @@ final class EntryInput
         $attributes = [];
 
         foreach ($type->fieldList() as $field) {
+            if (array_key_exists($field->key, $fields)) {
+                $fields[$field->key] = $field->prepare($fields[$field->key]);
+            }
+
             $rules['fields.'.$field->key] = $field->rules();
             $attributes['fields.'.$field->key] = $field->label;
+
+            if ($field->isList()) {
+                $rules['fields.'.$field->key.'.*'] = $field->itemRules();
+                $attributes['fields.'.$field->key.'.*'] = $field->label;
+            }
         }
 
         $data = Validator::make(['fields' => $fields] + $input, $rules, [], $attributes)->validate();

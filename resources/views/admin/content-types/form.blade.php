@@ -10,6 +10,17 @@
         @endif
     </div>
 
+    @if ($contentType->isLocked())
+        <div class="alert alert-info">
+            {{ __('admin.content.locked', ['source' => \App\Content\CodeTypes::describe($contentType->source)]) }}
+            <form method="post" action="{{ route('admin.content-types.detach', $contentType) }}" class="inline-form"
+                  onsubmit="return confirm(@js(__('admin.content.confirm_detach')))">
+                @csrf
+                <button class="btn btn-secondary btn-small" type="submit">{{ __('admin.content.detach') }}</button>
+            </form>
+        </div>
+    @endif
+
     <form method="post" action="{{ $contentType->exists ? route('admin.content-types.update', $contentType) : route('admin.content-types.store') }}" class="settings" id="type-form">
         @csrf
         @if ($contentType->exists) @method('put') @endif
@@ -41,6 +52,7 @@
             </div>
         </section>
 
+        <fieldset class="plain-fieldset" @disabled($contentType->isLocked())>
         <section class="card" data-fields>
             <h2>{{ __('admin.content.fields') }}</h2>
             <p class="hint">{{ __('admin.content.fields_hint') }}</p>
@@ -68,6 +80,11 @@
                 <input type="hidden" name="settings[archive]" value="0">
                 <input type="checkbox" name="settings[archive]" value="1" @checked(old('settings.archive', $settings['archive']))>
                 {{ __('admin.content.has_archive') }}
+            </label>
+            <label class="checkbox">
+                <input type="hidden" name="settings[feed]" value="0">
+                <input type="checkbox" name="settings[feed]" value="1" @checked(old('settings.feed', $settings['feed']))>
+                {{ __('admin.content.has_feed', ['url' => url(($contentType->prefix ?: 'prefix').'/feed.xml')]) }}
             </label>
             <div class="row">
                 <div class="field">
@@ -111,6 +128,8 @@
             </div>
         </section>
 
+        </fieldset>
+
         <div class="actions">
             <span></span>
             <button class="btn btn-primary" type="submit">{{ __('admin.save') }}</button>
@@ -136,6 +155,9 @@
             function sync(row) {
                 const type = row.querySelector('[data-field-type]').value;
                 row.querySelector('[data-field-options]').hidden = type !== 'select';
+                row.querySelectorAll('[data-field-show]').forEach(function (el) {
+                    el.hidden = !el.dataset.fieldShow.split(' ').includes(type);
+                });
             }
 
             function slug(s) {

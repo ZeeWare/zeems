@@ -11,6 +11,9 @@
 @if ($seo->canonical)
 <link rel="canonical" href="{{ $seo->canonical }}">
 @endif
+@foreach ($seo->feeds as $feed)
+<link rel="alternate" type="application/rss+xml" title="{{ $feed['title'] }}" href="{{ $feed['url'] }}">
+@endforeach
 @if ($seo->prev)
 <link rel="prev" href="{{ $seo->prev }}">
 @endif

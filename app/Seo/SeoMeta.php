@@ -16,6 +16,9 @@ final class SeoMeta
 
     public ?string $next = null;
 
+    /** @var list<array{title: string, url: string}> RSS feeds, for <link rel="alternate">. */
+    public array $feeds = [];
+
     /**
      * @param  list<array<string, mixed>>  $jsonLd
      */

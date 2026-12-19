@@ -494,3 +494,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .field-row-tools { display: flex; gap: 4px; padding-bottom: 4px; }
 .field-row-extra .checkbox { margin-bottom: 10px; }
 @media (max-width: 800px) { .field-row-main, .field-row-extra { grid-template-columns: 1fr; } }
+.field-row [hidden] { display: none !important; }
+.entry-choices { max-height: 220px; overflow-y: auto; border: 1px solid var(--zee-border); border-radius: 4px; padding: 8px 12px; }
+.plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.plain-fieldset:disabled { opacity: .7; }
+.plain-fieldset > .card + .card, .plain-fieldset > .card { margin-top: 16px; }

@@ -44,5 +44,17 @@
             @endforeach
             {!! $entry->html() !!}
         </div>
+
+        {{-- Entries of other types that link here, e.g. the events at a place. --}}
+        @if ($entry->exists && ($linked = $entry->linkedFrom())->isNotEmpty())
+            <section class="entry-linked">
+                <h2>{{ __('front.archive.linked') }}</h2>
+                <ul class="entry-list">
+                    @foreach ($linked as $item)
+                        @include(view()->exists('theme::partials.entry-card') ? 'theme::partials.entry-card' : 'content.entry-card', ['entry' => $item])
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </article>
 @endsection

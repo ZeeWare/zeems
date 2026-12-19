@@ -10,7 +10,8 @@ plugins/hello/
 ├── views/                   Blade views, as view('hello::name')
 ├── lang/en/messages.php     translations, as __('hello::messages.key')
 ├── assets/                  CSS, JS and images, served at /plugins/hello/…
-└── database/migrations/     run when the plugin is enabled
+├── database/migrations/     run when the plugin is enabled
+└── content-types/*.json     content types it brings, e.g. events (see below)
 ```
 
 The three plugins that come with ZeeMS are small, complete examples:
@@ -133,6 +134,33 @@ $zee->mcpTool(Tool::make('list')
 it before `handle()` runs. Return an array (sent as JSON) or a string. Throw
 `App\Mcp\ToolError` with a message to tell the assistant what went wrong.
 `$context->user` is the token's user. The `not-found-log` plugin has an example.
+
+## Content types
+
+A plugin (or a theme) can bring content types in `content-types/<handle>.json`.
+They are created when the plugin is enabled, and follow the file afterwards:
+
+```json
+{
+    "handle": "event",
+    "name": {"en": "Event", "sv": "Evenemang"},
+    "name_plural": {"en": "Events", "sv": "Evenemang"},
+    "prefix": "events",
+    "fields": [
+        {"key": "start", "type": "datetime", "label": {"en": "Starts", "sv": "Börjar"}, "required": true, "schema": "startDate"},
+        {"key": "kind", "type": "select", "label": "Kind", "options": {"talk": "Talk", "concert": "Concert"}, "segment": "kind"},
+        {"key": "place", "type": "entry", "label": "Place", "target": "place", "schema": "location"}
+    ],
+    "settings": {"schema_type": "Event", "sort_by": "start", "sort_direction": "asc", "hide_past": true, "feed": false}
+}
+```
+
+Field types: `text`, `textarea`, `markdown`, `number`, `date`, `datetime`,
+`checkbox`, `select` (with `options`), `url`, `email`, `image`, `tags`, and
+`entry` (with `target`, the handle of a content type, and `multiple`).
+`segment` gives each value of a `select` or `tags` field its own page.
+Administrators can change the names and the address, or make the type their
+own; a type the site already has with the same handle is never taken over.
 
 ## Permissions
 

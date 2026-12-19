@@ -7,7 +7,7 @@ use App\Models\AccessToken;
 use App\Models\AiActivity;
 use App\Models\Media;
 use App\Models\Page;
-use App\Models\PageProposal;
+use App\Models\Proposal;
 use App\Models\Redirect;
 use App\Models\Setting;
 use App\Models\StoreRequest;
@@ -236,7 +236,7 @@ class McpTest extends TestCase
         $this->assertNotNull($page->fresh());
 
         // In the admin: shown on the page and in the list, and applied by someone who may publish.
-        $proposal = PageProposal::query()->sole();
+        $proposal = Proposal::query()->sole();
         $admin = User::factory()->create();
         $this->actingAs($admin)->get('/admin/pages?filter=review')->assertSee('Prices')->assertSee('AI proposal');
         $this->actingAs($admin)->get("/admin/pages/{$page->id}/edit")
@@ -247,11 +247,11 @@ class McpTest extends TestCase
         $this->actingAs(User::factory()->author()->create())->post("/admin/proposals/{$proposal->id}/apply")->assertForbidden();
         $this->actingAs($admin)->post("/admin/proposals/{$proposal->id}/apply")->assertRedirect(route('admin.pages.edit', $page));
         $this->assertSame('Our prices for 2027.', $page->fresh()->meta_description);
-        $this->assertSame(PageProposal::APPLIED, $proposal->fresh()->status);
+        $this->assertSame(Proposal::APPLIED, $proposal->fresh()->status);
         $this->actingAs($admin)->post("/admin/proposals/{$proposal->id}/apply")->assertNotFound();
 
         $this->ok($token, 'update_page', ['id' => $page->id, 'title' => 'Prices 2027']);
-        $second = PageProposal::query()->pending()->sole();
+        $second = Proposal::query()->pending()->sole();
         $this->actingAs($admin)->post("/admin/proposals/{$second->id}/discard");
         $this->assertSame('Prices', $page->fresh()->title);
 

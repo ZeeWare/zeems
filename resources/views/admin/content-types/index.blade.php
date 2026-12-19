@@ -8,6 +8,9 @@
         <a class="btn btn-primary" href="{{ route('admin.content-types.create') }}">{{ __('admin.content.new') }}</a>
     </div>
 
+    @foreach ($problems as $problem)
+        <div class="alert alert-warning" role="alert">{{ $problem }}</div>
+    @endforeach
     @error('type')
         <div class="alert alert-error" role="alert">{{ $message }}</div>
     @enderror
@@ -29,7 +32,10 @@
                 <tbody>
                     @foreach ($types as $type)
                         <tr>
-                            <td><a href="{{ route('admin.entries.index', $type) }}"><strong>{{ $type->name_plural }}</strong></a></td>
+                            <td>
+                                <a href="{{ route('admin.entries.index', $type) }}"><strong>{{ $type->name_plural }}</strong></a>
+                                @if ($type->isLocked())<span class="pill">{{ \App\Content\CodeTypes::describe($type->source) }}</span>@endif
+                            </td>
                             <td class="muted mono">/{{ $type->prefix }}</td>
                             <td class="muted small">{{ implode(', ', array_map(fn ($f) => $f->label, $type->fieldList())) ?: '–' }}</td>
                             <td class="num">{{ $type->entries_count }}</td>

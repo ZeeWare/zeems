@@ -28,6 +28,9 @@ i den ordning det ska byggas.
   mallar), poster med roller och granskning, post- och arkivsidor, schema.org
   från fälten, sitemap, statiska byggen, blocket "Lista med innehåll" och
   MCP-verktyg (se [INNEHALLSTYPER.md](INNEHALLSTYPER.md))
+- Egna innehållstyper, fas 2: kopplingar mellan poster, kategori- och
+  taggsidor med filter, RSS-flöden, AI-förslag för poster, och innehållstyper
+  från teman och plugins
 
 ## Nästa
 
@@ -53,14 +56,9 @@ terminal.
 - **Installationer med Composer** eller Git uppdateras på sitt sätt; admin
   visar då bara att en ny version finns och hur man uppdaterar.
 
-### 2. Egna innehållstyper, fas 2
-
-Relationsfält, kategorier och taggar, filter i arkiven, förslag för
-AI-ändringar på publicerade poster, typer i teman och plugins, och RSS-flöden
-(se [INNEHALLSTYPER.md](INNEHALLSTYPER.md)).
-
 ### Sedan
 
+- Egna innehållstyper, fas 3: export och import, upprepningsbara fältgrupper
 - Flerspråkiga webbplatser
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin

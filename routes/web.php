@@ -60,8 +60,8 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
                 Route::put('{entry}', [Admin\EntryController::class, 'update'])->name('update');
                 Route::delete('{entry}', [Admin\EntryController::class, 'destroy'])->name('destroy');
             });
-            Route::post('proposals/{proposal}/apply', [Admin\PageProposalController::class, 'apply'])->name('proposals.apply');
-            Route::post('proposals/{proposal}/discard', [Admin\PageProposalController::class, 'discard'])->name('proposals.discard');
+            Route::post('proposals/{proposal}/apply', [Admin\ProposalController::class, 'apply'])->name('proposals.apply');
+            Route::post('proposals/{proposal}/discard', [Admin\ProposalController::class, 'discard'])->name('proposals.discard');
         });
 
         Route::resource('media', Admin\MediaController::class)->except(['create', 'show'])
@@ -105,6 +105,8 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         });
 
         Route::resource('content-types', Admin\ContentTypeController::class)->except('show')
+            ->middleware('can:'.Permission::CONTENT_TYPES_MANAGE);
+        Route::post('content-types/{content_type}/detach', [Admin\ContentTypeController::class, 'detach'])->name('content-types.detach')
             ->middleware('can:'.Permission::CONTENT_TYPES_MANAGE);
 
         Route::middleware('can:'.Permission::THEMES_MANAGE)->prefix('themes')->name('themes.')->group(function () {

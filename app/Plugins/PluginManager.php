@@ -2,6 +2,7 @@
 
 namespace App\Plugins;
 
+use App\Content\CodeTypes;
 use App\Installer\InstallState;
 use App\Models\Setting;
 use Composer\Autoload\ClassLoader;
@@ -200,6 +201,11 @@ class PluginManager
         }
 
         Setting::put(['plugins.enabled' => array_values(array_unique([...$this->enabled(), $slug]))]);
+
+        // Content types the plugin brings along.
+        if (is_dir($manifest->path('content-types'))) {
+            CodeTypes::sync();
+        }
     }
 
     public function disable(string $slug): void

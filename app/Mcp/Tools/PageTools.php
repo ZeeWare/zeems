@@ -11,7 +11,7 @@ use App\Mcp\Review;
 use App\Mcp\Tool;
 use App\Mcp\ToolError;
 use App\Models\Page;
-use App\Models\PageProposal;
+use App\Models\Proposal;
 use App\Pages\PageInput;
 use Illuminate\Support\Facades\Gate;
 
@@ -58,7 +58,7 @@ final class PageTools
                 $total = (clone $query)->count();
                 $pages = $query->orderByDesc('is_home')->orderByDesc('updated_at')
                     ->offset($args['offset'] ?? 0)->limit($args['limit'] ?? 50)->get();
-                $proposals = PageProposal::query()->pending()->whereIn('page_id', $pages->pluck('id'))->pluck('page_id')->flip();
+                $proposals = Proposal::query()->pending()->whereIn('page_id', $pages->pluck('id'))->pluck('page_id')->flip();
 
                 return [
                     'total' => $total,
@@ -131,7 +131,7 @@ final class PageTools
                 $data = PageInput::validate($input, $user, $page);
 
                 if (Review::guards($page)) {
-                    $proposal = PageProposal::create([
+                    $proposal = Proposal::create([
                         'page_id' => $page->id,
                         'user_id' => $user->id,
                         'access_token_id' => $context->token?->id,
@@ -225,8 +225,8 @@ final class PageTools
             'noindex' => (bool) $page->noindex,
             'og_image' => $page->og_image,
             'blocks' => $page->blocks ?? [],
-            'pending_proposals' => PageProposal::query()->pending()->where('page_id', $page->id)->get()
-                ->map(fn (PageProposal $p) => ['id' => $p->id, 'fields' => array_keys($p->diff()), 'created_at' => $p->created_at->toIso8601String()])->all(),
+            'pending_proposals' => Proposal::query()->pending()->where('page_id', $page->id)->get()
+                ->map(fn (Proposal $p) => ['id' => $p->id, 'fields' => array_keys($p->diff()), 'created_at' => $p->created_at->toIso8601String()])->all(),
             'admin_url' => route('admin.pages.edit', $page),
         ];
     }

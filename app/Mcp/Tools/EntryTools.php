@@ -13,12 +13,13 @@ use App\Mcp\ToolError;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\Page;
+use App\Models\Proposal;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Entries of content types (events, products, news …), with the same rules
- * as pages. In phase 1, changes to published entries are refused while
- * changes by AI need review; see docs/INNEHALLSTYPER.md.
+ * as pages: changes to published entries become proposals while changes by
+ * AI need review.
  */
 final class EntryTools
 {
@@ -107,8 +108,8 @@ final class EntryTools
 
         $registry->add(Tool::make('update_entry')
             ->title('Change an entry')
-            ->description('Change some of an entry\'s fields; the others stay as they are. "fields" is merged with the current values.')
-            ->input(['id' => ['type' => 'integer']] + $fields, ['id'])
+            ->description('Change some of an entry\'s fields; the others stay as they are. "fields" is merged with the current values. Changes to a published entry may be saved as a proposal for a person to review: the result says so.')
+            ->input(['id' => ['type' => 'integer'], 'note' => ['type' => 'string', 'maxLength' => 1000, 'description' => 'Why, for the person who reviews the change.']] + $fields, ['id'])
             ->permission(Permission::PAGES_CREATE)
             ->handle(function (array $args, Context $context) {
                 $entry = Entry::query()->with('contentType')->findOrFail($args['id']);
@@ -116,13 +117,33 @@ final class EntryTools
                 $context->subject('entry', $entry->id);
                 Gate::forUser($context->user)->authorize('update', $entry);
 
-                if (Review::required() && $entry->status === Page::STATUS_PUBLISHED) {
-                    throw ToolError::denied(__('admin.ai.errors.entry_published'));
-                }
-
                 [$input, $note] = self::input($args, $context, $entry);
                 $input['fields'] = array_merge((array) $entry->fields, (array) ($input['fields'] ?? []));
-                $entry->update(EntryInput::validate($input + self::current($entry), $context->user, $type, $entry));
+                $data = EntryInput::validate($input + self::current($entry), $context->user, $type, $entry);
+
+                // Published: saved as a proposal for a person to apply, as for pages.
+                if (Review::required() && $entry->status === Page::STATUS_PUBLISHED) {
+                    $proposal = Proposal::create([
+                        'entry_id' => $entry->id,
+                        'user_id' => $context->user->id,
+                        'access_token_id' => $context->token?->id,
+                        'changes' => self::storable($data),
+                        'note' => $args['note'] ?? null,
+                    ]);
+                    $proposal->setRelation('entry', $entry);
+
+                    if ($proposal->diff() === []) {
+                        $proposal->delete();
+
+                        return ['entry' => self::details($entry), 'note' => __('admin.ai.no_changes')];
+                    }
+
+                    $context->proposed(__('admin.ai.proposed'));
+
+                    return ['proposal_id' => $proposal->id, 'changed_fields' => array_keys($proposal->diff()), 'note' => __('admin.ai.proposed')];
+                }
+
+                $entry->update($data);
 
                 if ($note) {
                     $context->proposed($note);
@@ -163,7 +184,11 @@ final class EntryTools
             'has_blocks' => $type->hasBlocks(),
             'schema_type' => $type->setting('schema_type'),
             'entries' => $type->entries()->count(),
-            'fields' => array_map(fn ($field) => $field->toArray() + ['json_schema' => $field->jsonSchema()], $type->fieldList()),
+            'fields' => array_map(fn ($field) => array_filter($field->toArray() + [
+                'json_schema' => $field->jsonSchema(),
+                // Categories and tags in use, to reuse rather than invent new ones.
+                'values_in_use' => $field->type === 'tags' ? $type->usedTerms($field) : null,
+            ], fn ($v) => $v !== null), $type->fieldList()),
         ];
     }
 
@@ -213,6 +238,16 @@ final class EntryTools
         ];
     }
 
+    /** @return array<string, mixed> */
+    private static function storable(array $data): array
+    {
+        if (($data['published_at'] ?? null) instanceof \DateTimeInterface) {
+            $data['published_at'] = $data['published_at']->format(DATE_ATOM);
+        }
+
+        return $data;
+    }
+
     private static function summary(Entry $entry): array
     {
         return [
@@ -239,6 +274,8 @@ final class EntryTools
             'canonical_url' => $entry->canonical_url,
             'noindex' => (bool) $entry->noindex,
             'og_image' => $entry->og_image,
+            'pending_proposals' => Proposal::query()->pending()->where('entry_id', $entry->id)->get()
+                ->map(fn (Proposal $p) => ['id' => $p->id, 'fields' => array_keys($p->setRelation('entry', $entry)->diff()), 'created_at' => $p->created_at->toIso8601String()])->all(),
             'admin_url' => route('admin.entries.edit', [$entry->contentType, $entry]),
         ];
     }

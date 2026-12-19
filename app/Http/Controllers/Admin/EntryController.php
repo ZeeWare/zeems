@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\Page;
+use App\Models\Proposal;
 use App\Pages\PageInput;
 use App\Theme\ThemeManager;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,8 @@ class EntryController extends Controller
 
         $entries = $contentType->entries()->with('author')
             ->when($filter === 'mine', fn ($q) => $q->where('author_id', $request->user()->id))
-            ->when($filter === 'review', fn ($q) => $q->where('status', Page::STATUS_REVIEW))
+            ->when($filter === 'review', fn ($q) => $q->where(fn ($q) => $q->where('status', Page::STATUS_REVIEW)
+                ->orWhereIn('id', Proposal::query()->pending()->whereNotNull('entry_id')->select('entry_id'))))
             ->when($filter === 'drafts', fn ($q) => $q->where('status', Page::STATUS_DRAFT))
             ->when($request->query('q'), fn ($q, $term) => $q->where('title', 'like', "%{$term}%"))
             ->orderByDesc('updated_at')
@@ -40,7 +42,9 @@ class EntryController extends Controller
             'contentType' => $contentType,
             'entries' => $entries,
             'filter' => $filter,
-            'review' => $contentType->entries()->where('status', Page::STATUS_REVIEW)->count(),
+            'review' => $contentType->entries()->where(fn ($q) => $q->where('status', Page::STATUS_REVIEW)
+                ->orWhereIn('id', Proposal::query()->pending()->whereNotNull('entry_id')->select('entry_id')))->count(),
+            'proposed' => Proposal::query()->pending()->whereNotNull('entry_id')->pluck('entry_id')->flip(),
         ]);
     }
 
@@ -136,6 +140,7 @@ class EntryController extends Controller
             'statuses' => PageInput::allowedStatuses(request()->user()),
             'blocks' => $old !== null ? (json_decode((string) $old, true) ?: []) : array_values($entry->blocks ?? []),
             'blockTypes' => app(BlockRegistry::class)->editorSchema(),
+            'proposals' => $entry->exists ? Proposal::query()->pending()->with(['user', 'entry.contentType'])->where('entry_id', $entry->id)->latest()->get() : collect(),
         ]);
     }
 }

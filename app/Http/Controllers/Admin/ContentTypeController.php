@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Content\CodeTypes;
 use App\Content\ContentTypeInput;
 use App\Content\Presets;
 use App\Http\Controllers\Controller;
@@ -18,7 +19,11 @@ class ContentTypeController extends Controller
 {
     public function index(): View
     {
+        // Types from plugins and the theme, up to date with their files.
+        $problems = CodeTypes::sync();
+
         return view('admin.content-types.index', [
+            'problems' => $problems,
             'types' => ContentType::query()->withCount('entries')->orderBy('name_plural')->get(),
             'presets' => Presets::all(),
         ]);
@@ -58,9 +63,28 @@ class ContentTypeController extends Controller
 
     public function update(Request $request, ContentType $contentType): RedirectResponse
     {
-        $contentType->update(ContentTypeInput::validate($request->all(), $contentType));
+        $input = $request->all();
+
+        // From a plugin or theme: the fields and settings come from its file.
+        if ($contentType->isLocked()) {
+            $input['fields'] = array_map(fn ($f) => $f + ['terms' => filled($f['segment'] ?? null)], (array) $contentType->getAttribute('fields'));
+            $input['settings'] = (array) $contentType->settings;
+        }
+
+        $data = ContentTypeInput::validate($input, $contentType);
+
+        $contentType->update($data);
 
         return redirect()->route('admin.content-types.edit', $contentType)->with('status', __('admin.content.saved', ['name' => $contentType->name_plural]));
+    }
+
+    /** Stop following the plugin's or theme's file: the type becomes the site's own. */
+    public function detach(ContentType $contentType): RedirectResponse
+    {
+        abort_unless($contentType->isLocked(), 404);
+        $contentType->update(['source' => 'own:'.$contentType->source]);
+
+        return redirect()->route('admin.content-types.edit', $contentType)->with('status', __('admin.content.detached', ['name' => $contentType->name_plural]));
     }
 
     public function destroy(ContentType $contentType): RedirectResponse

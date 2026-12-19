@@ -50,6 +50,8 @@ final class ContentTypeInput
             'fields.*.hint' => ['nullable', 'string', 'max:300'],
             'fields.*.schema' => ['nullable', 'string', 'regex:/^[a-zA-Z]{1,50}$/'],
             'fields.*.options' => ['nullable'],
+            'fields.*.target' => ['nullable', 'string', Rule::in([...array_map(fn ($t) => $t->handle, ContentType::cached()), $type?->handle ?? ($input['handle'] ?? '')])],
+            'fields.*.segment' => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'not_in:page,feed.xml', 'distinct'],
             'settings.per_page' => ['nullable', 'integer', 'between:1,100'],
             'settings.sort_direction' => ['nullable', 'in:asc,desc'],
             'settings.schema_type' => ['nullable', Rule::in(ContentType::SCHEMA_TYPES)],
@@ -62,6 +64,7 @@ final class ContentTypeInput
         $data = Validator::make($input, $rules, [], [
             'fields.*.key' => __('admin.content.field_key'),
             'fields.*.label' => __('admin.content.field_label'),
+            'fields.*.segment' => __('admin.content.field_segment'),
         ])->validate();
 
         $clean = [];
@@ -72,6 +75,12 @@ final class ContentTypeInput
                 throw ValidationException::withMessages(["fields.$i.options" => __('admin.content.errors.options', ['field' => $field['label']])]);
             }
 
+            if ($field['type'] === 'entry' && blank($field['target'] ?? null)) {
+                throw ValidationException::withMessages(["fields.$i.target" => __('admin.content.errors.target', ['field' => $field['label']])]);
+            }
+
+            $terms = in_array($field['type'], Field::TERM_TYPES, true) && filter_var($field['terms'] ?? false, FILTER_VALIDATE_BOOL);
+
             $clean[] = Field::fromArray([
                 'key' => $field['key'],
                 'type' => $field['type'],
@@ -80,6 +89,9 @@ final class ContentTypeInput
                 'hint' => trim((string) ($field['hint'] ?? '')),
                 'options' => $options,
                 'schema' => filled($field['schema'] ?? null) ? $field['schema'] : null,
+                'target' => $field['target'] ?? null,
+                'multiple' => filter_var($field['multiple'] ?? false, FILTER_VALIDATE_BOOL),
+                'segment' => $terms ? ($field['segment'] ?? null ?: Str::slug($field['label'])) : null,
             ])->toArray();
         }
 
@@ -99,6 +111,7 @@ final class ContentTypeInput
                 'sort_by' => in_array($sortBy, ['published_at', 'title', ...$keys], true) ? $sortBy : 'published_at',
                 'sort_direction' => ($settings['sort_direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc',
                 'hide_past' => filter_var($settings['hide_past'] ?? false, FILTER_VALIDATE_BOOL),
+                'feed' => filter_var($settings['feed'] ?? false, FILTER_VALIDATE_BOOL),
                 'schema_type' => $settings['schema_type'] ?? null ?: null,
             ],
         ];

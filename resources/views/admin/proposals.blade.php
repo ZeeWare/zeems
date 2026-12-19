@@ -1,4 +1,4 @@
-{{-- Changes AI assistants proposed for this published page. --}}
+{{-- Changes AI assistants proposed for a published page or entry ($subject). --}}
 @error('proposal')
     <div class="alert alert-error" role="alert">{{ $message }}</div>
 @enderror
@@ -18,8 +18,8 @@
         @else
             <div class="proposal-diff">
                 @foreach ($diff as $field => $change)
-                    <strong>{{ __('admin.ai.fields.'.$field) }}</strong>
-                    @if ($field === 'blocks')
+                    <strong>{{ $change['label'] }}</strong>
+                    @if ($change['kind'] === 'blocks')
                         <span class="from">{{ \Illuminate\Support\Str::limit(app(\App\Blocks\BlockRenderer::class)->text($change['from'] ?? []), 300) }}</span>
                         <span class="to">{{ \Illuminate\Support\Str::limit(app(\App\Blocks\BlockRenderer::class)->text($change['to'] ?? []), 300) }}</span>
                     @else
@@ -30,7 +30,7 @@
             </div>
         @endif
 
-        @if (auth()->user()->can('pages.publish') && auth()->user()->can('update', $page))
+        @if (auth()->user()->can('pages.publish') && auth()->user()->can('update', $subject))
             <div class="proposal-actions">
                 <form method="post" action="{{ route('admin.proposals.apply', $proposal) }}">
                     @csrf
