@@ -6,7 +6,8 @@ ZeeMS is an open-source CMS built on Laravel, with first-class **SEO** and
 HTML on publish).
 
 > Status: early development. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-> (Swedish) for the plan.
+> for the plan and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next,
+> including an MCP server so AI assistants can run the whole site (both in Swedish).
 
 ## What works today
 
@@ -28,7 +29,8 @@ HTML on publish).
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: plugins.
+Coming next: plugins, then an MCP server so an AI assistant can do everything
+the admin can (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Blocks
 
