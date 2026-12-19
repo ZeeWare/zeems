@@ -1,0 +1,178 @@
+# Plan: egna innehållstyper
+
+Idag har ZeeMS en sorts innehåll: **sidor**. Egna innehållstyper låter en
+administratör skapa fler sorter, som inlägg, evenemang, produkter eller
+medarbetare. Var och en får egna fält, en egen adress (`/evenemang/…`), en
+lista i admin, mallar i temat och rätt strukturerad data för sökmotorer.
+
+## Mål
+
+- En administratör skapar en innehållstyp i admin, utan att skriva kod: namn,
+  adress, fält och hur den syns för sökmotorer.
+- Redaktörer och skribenter fyller i ett formulär med riktiga fält (datum,
+  pris, bild …) och samma blockredigerare som för sidor.
+- Webbplatsen visar varje post på en egen adress och listar posterna på en
+  arkivsida, sorterade och sidindelade. Det fungerar i både dynamiskt och statiskt läge.
+- Fälten blir strukturerad data (schema.org), så att ett evenemang kan synas
+  med datum och plats i Googles resultat.
+- Samma roller, granskning, SEO, omdirigeringar, sitemap och MCP-stöd som sidor
+  redan har.
+
+## Begrepp
+
+| Begrepp | Betydelse |
+| --- | --- |
+| **Innehållstyp** | En sort innehåll, t.ex. "Evenemang". Har ett namn i singular och plural, en adressdel (`evenemang`) och en lista med fält. |
+| **Fält** | En uppgift som varje post har, t.ex. "Startdatum". Har en nyckel (`start`), en fälttyp, en etikett, om det är obligatoriskt och ev. en schema.org-egenskap. |
+| **Post** | En sak av en innehållstyp, t.ex. evenemanget "Vårkonsert". Har rubrik, adress, status, fältvärden, block och SEO-fält, precis som en sida. |
+| **Arkiv** | Sidan som listar en typs poster, på typens adress (`/evenemang`). |
+
+## Datamodell
+
+Två nya tabeller. Fältvärden lagras som JSON, så att en ny typ eller ett nytt
+fält inte kräver någon databasmigrering. MariaDB, MySQL och SQLite kan alla
+sortera och filtrera på JSON-värden.
+
+**`content_types`**: `id`, `handle` (unik, t.ex. `event`), `name`,
+`name_plural`, `prefix` (adressdel, unik), `fields` (JSON), `settings` (JSON:
+om posterna har block, standardsortering, antal per arkivsida, schema.org-typ,
+om arkivet visas), tidsstämplar.
+
+**`entries`**: `id`, `content_type_id`, `title`, `slug` (unik inom typen),
+`status` (utkast, granskning, publicerad), `published_at`, `author_id`,
+`fields` (JSON), `blocks` (JSON), `meta_title`, `meta_description`,
+`canonical_url`, `noindex`, `og_image`, tidsstämplar.
+
+Sidor stannar som de är. Att göra om sidor till "bara en innehållstyp" vore
+renare på sikt, men det skulle röra allt som redan fungerar. Det kan göras
+senare, när innehållstyperna har satt sig.
+
+## Fälttyper
+
+Fas 1: text, flerradig text, Markdown, nummer, datum, datum och tid,
+kryssruta, val ur lista, länk (URL), e-post och bild (från mediebiblioteket).
+
+Varje fälttyp är en klass med samma upplägg som blocktyperna, och sköter fyra
+saker:
+
+- **formulärfältet** i admin,
+- **kontroll och rensning** av det som skickas in (obligatoriskt, rätt format,
+  tillåtna länkar),
+- **visning** i temat (datum i webbplatsens språk, Markdown som HTML, bild som
+  responsiv `<picture>`),
+- **värdet för schema.org** (datum som ISO 8601, bild som URL).
+
+Plugins kan senare registrera egna fälttyper på samma sätt som de lägger till
+blocktyper.
+
+## Admin
+
+- **Innehållstyper** (bara administratörer, ny behörighet
+  `content_types.manage`): skapa, ändra och ta bort typer. Fälten byggs i en
+  lista där de kan läggas till, ordnas om och tas bort. Fem färdiga mallar
+  finns att utgå från: Inlägg, Evenemang, Produkt, Medarbetare och Referens.
+- **Varje typ i menyn** (t.ex. "Evenemang") med lista, filter (alla, mina,
+  väntar på granskning, utkast) och redigerare. Redigeraren har typens fält
+  överst, sedan blocken (om typen har block) och SEO-fälten, med samma
+  förhandsvisning av Googles resultat som för sidor.
+- **Behörigheter**: samma som sidor (`pages.create`, `pages.edit_any`,
+  `pages.publish`). Skribenter skriver egna poster och skickar dem för
+  granskning, redaktörer publicerar.
+- **Ta bort en typ** går bara när den saknar poster, så att inget innehåll
+  försvinner av misstag.
+- **Ändra ett fält**: ett borttaget fält försvinner ur formuläret, men värdena
+  ligger kvar i posterna tills de sparas. Om fältet läggs tillbaka med samma
+  nyckel kommer värdena tillbaka.
+
+## Webbplatsen och temat
+
+- **Adresser**: `/{prefix}` är arkivet, `/{prefix}/{slug}` en post,
+  `/{prefix}/page/2` nästa arkivsida (en sökväg och ingen `?page=`, så att det fungerar statiskt). Ett prefix får inte krocka med en sida
+  eller med det ZeeMS använder (`admin`, `mcp` …), och tvärtom: en sida kan
+  inte få en adress som en typ redan använder.
+- **Mallar** letas upp från det mest specifika till det allmänna:
+  `entry-{handle}` → `entry` för en post, och `archive-{handle}` → `archive`
+  för arkivet. `zee-starter` får `entry` och `archive`, som visar fälten i en
+  enkel faktaruta.
+- **I mallarna**: `$entry->field('start')` ger värdet,
+  `$entry->display('start')` ger det färdigformaterat (t.ex. "12 mars 2027"),
+  och `$entry->fieldList()` alla ifyllda fält med etiketter.
+- **Ett nytt block, "Lista med innehåll"**, visar de senaste eller kommande
+  posterna av en typ på vilken sida som helst. Det kan till exempel vara "tre
+  senaste nyheterna" på startsidan.
+- **Omdirigeringar**: ändras en posts adress eller en typs prefix läggs
+  301-omdirigeringar till automatiskt, precis som för sidor.
+
+## SEO
+
+- Titel, beskrivning, canonical, Open Graph och noindex per post, som för sidor.
+- **schema.org**: typen väljer en schema.org-typ (`Article`, `BlogPosting`,
+  `NewsArticle`, `Event`, `Product`, `Person`, `CreativeWork` eller ingen), och
+  varje fält kan kopplas till en egenskap (`startDate`, `location`, `price`,
+  `jobTitle` …). Mallarna för Evenemang, Produkt och de andra har detta ifyllt.
+  Därtill kommer `BreadcrumbList`: webbplats › arkiv › post.
+- Arkivet får `CollectionPage` och `rel="next"`/`rel="prev"`.
+- Posterna och arkiven tas med i `sitemap.xml`.
+
+## Statiskt läge
+
+Byggen skriver alla publicerade poster och alla arkivsidor. Det statiska
+läget byggs om när en post eller en typ ändras, och schemalagda poster går
+live på samma sätt som schemalagda sidor.
+
+## MCP
+
+- `list_content_types` beskriver typerna och deras fält, så att AI:n vet vad
+  den ska fylla i. Samma information finns som resursen `zeems://content-types`.
+- `list_entries`, `get_entry`, `create_entry`, `update_entry` och
+  `delete_entry` följer samma regler som verktygen för sidor.
+- Granskningsregeln gäller också poster. I fas 1 kan AI:n inte ändra en
+  publicerad post när granskning krävs; den får ett tydligt besked om det.
+  Förslag som en människa godkänner kommer i fas 2.
+
+## Faser
+
+### Fas 1: grunden (påbörjas nu)
+
+1. Tabeller, modeller och fälttyperna ovan.
+2. Innehållstyper i admin, med fältbyggare och fem färdiga mallar.
+3. Poster i admin: lista, redigerare, roller och granskning.
+4. Webbplatsen: post- och arkivsidor, mallar i temat, `zee-starter`-mallar.
+5. SEO: metadata, schema.org med fältkoppling, brödsmulor, sitemap,
+   automatiska omdirigeringar.
+6. Statiska byggen med poster och arkiv.
+7. Blocket "Lista med innehåll".
+8. MCP-verktyg och resurs för typer och poster.
+9. Tester och dokumentation.
+
+### Fas 2: koppla ihop innehåll
+
+- **Relationsfält**: en post pekar på en annan, t.ex. ett evenemang som pekar på
+  en plats eller ett inlägg som pekar på en medarbetare som författare.
+- **Kategorier och taggar** (taxonomier), med egna arkivsidor
+  (`/nyheter/kategori/press`).
+- **Filter i arkivet** på fält, t.ex. kommande evenemang eller produkter i lager.
+- **Förslag för poster**: AI-ändringar på publicerade poster väntar på
+  granskning, som för sidor.
+- **Typer i kod**: ett tema eller plugin tar med egna typer i en
+  `content-types/*.json`, t.ex. ett eventplugin med "Evenemang".
+- **Flöden**: RSS eller Atom per typ, t.ex. för nyheter.
+
+### Fas 3: vidare
+
+- Export och import av typer och poster (JSON).
+- Upprepningsbara fältgrupper (t.ex. programpunkter i ett evenemang).
+- Headless-API och flerspråkighet, som redan finns på roadmappen, bygger på
+  innehållstyperna.
+
+## Beslut och öppna frågor
+
+- **Beslutat**: fältvärden i JSON i stället för en tabell per typ. Det är
+  enklare att installera och ändra, och räcker för de mängder en
+  ZeeMS-webbplats har. Blir det långsamt för stora typer kan virtuella
+  kolumner med index läggas till för enskilda fält.
+- **Beslutat**: sidor förblir egen modell i fas 1.
+- **Öppet**: ska skribenter kunna skapa innehållstyper? Förslaget är nej, bara
+  administratörer.
+- **Öppet**: ska ett arkiv kunna vara startsida? Förslaget är att det inte
+  behövs: blocket "Lista med innehåll" på startsidan täcker det.

@@ -30,7 +30,8 @@ i den ordning det ska byggas.
 Inget är bestämt i detalj än. Förslag:
 
 - Flerspråkiga webbplatser
-- Egna innehållstyper och fält (t.ex. inlägg, produkter, evenemang)
+- Egna innehållstyper och fält (t.ex. inlägg, produkter, evenemang): pågår,
+  se [INNEHALLSTYPER.md](INNEHALLSTYPER.md)
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)
