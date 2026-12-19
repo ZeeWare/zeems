@@ -40,3 +40,4 @@ Thumbs.db
 # Release zips and signing keys from zeems:package.
 /dist
 zeems-package.key
+/.zeems-update

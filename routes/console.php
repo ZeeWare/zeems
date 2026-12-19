@@ -11,5 +11,9 @@ Schedule::command('zeems:build --if-needed')->everyMinute()->withoutOverlapping(
 // shows which plugins and themes have updates.
 Schedule::command('zeems:updates --refresh')->dailyAt('04:17')->withoutOverlapping();
 
+// Updates of ZeeMS itself: check once a day, and install patch releases
+// when automatic updates are turned on in the admin.
+Schedule::command('zeems:self-update --refresh --auto')->dailyAt('04:47')->withoutOverlapping();
+
 // The log of what AI assistants did is kept for 90 days.
 Schedule::command('model:prune', ['--model' => [AiActivity::class]])->dailyAt('03:41');

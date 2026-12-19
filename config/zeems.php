@@ -107,6 +107,32 @@ return [
     ],
 
     /*
+    | Updates of ZeeMS itself (see docs/UPDATES.md). The feed is a JSON list
+    | of releases: an https:// address, or a path on the server. Each release
+    | is a zip of ZeeMS signed with Ed25519, and only releases signed by one
+    | of the public keys (base64, separated by commas) are installed.
+    |
+    | method: "auto" updates from the admin, unless the site is a Git
+    | checkout; "zip" always does; "git" and "composer" only tell when a new
+    | version exists and how to update; "none" turns the check off.
+    */
+    'updates' => [
+        'feed' => env('ZEEMS_UPDATES_FEED', ''),
+        'public_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('ZEEMS_UPDATES_PUBLIC_KEYS', ''))))),
+        'method' => env('ZEEMS_UPDATES_METHOD', 'auto'),
+        // The ZeeMS folder that updates replace files in.
+        'root' => env('ZEEMS_UPDATES_ROOT', base_path()),
+        // The PHP command line program, for migrations and checks after an
+        // update. Found automatically when empty.
+        'php' => env('ZEEMS_PHP_BINARY', ''),
+        'max_age_hours' => 24,
+        'cache_path' => storage_path('app/zeems/updates.json'),
+        'max_download_kb' => 204800,
+        // Run migrations and check that the site answers, in a separate PHP process.
+        'health_check' => (bool) env('ZEEMS_UPDATES_HEALTH_CHECK', true),
+    ],
+
+    /*
     | The MCP server, for AI assistants: Streamable HTTP at /mcp, and stdio
     | with `php artisan zeems:mcp`. Each person creates a personal access
     | token under My account; the assistant gets exactly their role.

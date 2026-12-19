@@ -63,6 +63,12 @@ final class RegistryRelease
         }
     }
 
+    /** Fixes a security problem: shown clearly, and installed first. */
+    public function security(): bool
+    {
+        return ($this->data['security'] ?? false) === true;
+    }
+
     public function size(): ?int
     {
         return is_int($this->data['size'] ?? null) ? $this->data['size'] : null;

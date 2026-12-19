@@ -8,6 +8,15 @@
         <span>{{ __('admin.dashboard.mode') }}: <span class="pill">{{ __('admin.modes.'.$mode) }}</span></span>
     </div>
 
+    @can('zeems.update')
+        @if ($zeemsUpdate = app(\App\Updates\CoreUpdates::class)->cached())
+            <div @class(['alert', 'alert-error' => $zeemsUpdate['security'], 'alert-info' => ! $zeemsUpdate['security']]) role="status">
+                {{ __($zeemsUpdate['security'] ? 'admin.updates.security_available' : 'admin.updates.available', ['version' => $zeemsUpdate['release']->version]) }}
+                <a href="{{ route('admin.updates.index') }}">{{ __('admin.updates.see') }}</a>
+            </div>
+        @endif
+    @endcan
+
     @if ($review > 0)
         @can('pages.publish')
             <div class="alert alert-info">

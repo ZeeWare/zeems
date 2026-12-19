@@ -33,32 +33,15 @@ i den ordning det ska byggas.
   från teman och plugins
 - Egna innehållstyper, fas 3: upprepningsbara fältgrupper (t.ex. program för
   evenemang), och export och import av typer och poster som JSON
+- Uppdatera ZeeMS från admin: nya versioner visas på översikten och i menyn
+  (säkerhetsuppdateringar i rött), signerade releaser, uppdatering med ett
+  klick i underhållsläge med migrationer, kontroll att sidan svarar och
+  automatisk återställning, varningar för plugins, teman och PHP-version,
+  automatiska uppdateringar av felrättningar som val, `zeems:self-update`,
+  `zeems:release` för att bygga releaser, och instruktioner för Git- och
+  Composer-installationer (se [UPDATES.md](UPDATES.md))
 
 ## Nästa
-
-### 1. Uppdatera ZeeMS från admin
-
-Som i WordPress: när en ny version av ZeeMS finns visar admin det, med vad
-som är nytt, och en administratör uppdaterar med ett klick, utan FTP eller
-terminal.
-
-- **Kolla efter nya versioner** dagligen (som butiken gör för plugins och
-  teman), och visa det på översikten och i menyn. Säkerhetsuppdateringar märks
-  tydligt.
-- **Signerade releaser**: samma SHA-256 och Ed25519 som i butiken, så att bara
-  officiella releaser installeras.
-- **Säkert genomförande**: underhållsläge medan filerna byts, en kopia av
-  nuvarande version, migrationer, rensning av cachar, en kontroll att sidan
-  svarar efteråt, och automatisk återställning om något går fel.
-- **Kompatibilitet**: varna i förväg för plugins och teman som inte fungerar
-  med den nya versionen, och för PHP-versionen.
-- **Automatiska uppdateringar** som val: säkerhetsuppdateringar och
-  felrättningar (1.2.3 → 1.2.4) direkt, större versioner manuellt.
-- **Terminal**: `php artisan zeems:self-update`.
-- **Installationer med Composer** eller Git uppdateras på sitt sätt; admin
-  visar då bara att en ny version finns och hur man uppdaterar.
-
-### Sedan
 
 - Flerspråkiga webbplatser
 - Google Search Console i statistiken
