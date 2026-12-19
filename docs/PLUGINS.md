@@ -90,6 +90,7 @@ reads the settings form, `$this->path()` a file in the plugin's folder.
 | `staticFiles(fn () => ['feed.xml' => …])` | extra files in static builds |
 | `on($hook, $callback)` / `filter($hook, $callback)` | code at a hook, see below |
 | `asset('style.css')` | the URL of a file in `assets/`, in both modes |
+| `mcpTool(Tool $tool)` | a tool for AI assistants on the MCP server, see below |
 
 Output callbacks return a string of HTML, a view or `null`. Strings are
 output as they are, so **escape everything with `e()`**.
@@ -108,6 +109,29 @@ Admin pages extend the admin layout: `@extends('admin.layout')`.
 | `static.files` | filter | `array $files` (path ⇒ contents) |
 
 Laravel's own events work too, for example `Page::saved(…)`.
+
+## Tools for AI assistants
+
+A plugin can offer AI assistants its own tools on the [MCP server](MCP.md).
+They are named `<plugin>_<name>` (hyphens become underscores), offered only to
+users with the permission, and logged like ZeeMS's own:
+
+```php
+use App\Mcp\Tool;
+
+$zee->mcpTool(Tool::make('list')
+    ->title('Addresses not found')
+    ->description('Addresses visitors tried that do not exist.')
+    ->input(['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365]])
+    ->permission(Permission::REDIRECTS_MANAGE)
+    ->readOnly()
+    ->handle(fn (array $args, \App\Mcp\Context $context) => ['addresses' => …]));
+```
+
+`input()` takes a JSON Schema for each argument; arguments are checked against
+it before `handle()` runs. Return an array (sent as JSON) or a string. Throw
+`App\Mcp\ToolError` with a message to tell the assistant what went wrong.
+`$context->user` is the token's user. The `not-found-log` plugin has an example.
 
 ## Permissions
 

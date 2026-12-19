@@ -42,6 +42,7 @@
                                     <a class="muted small" href="{{ url($page->path()) }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
                                 @endcan
                                 @if ($page->is_home)<span class="pill">{{ __('admin.pages.home') }}</span>@endif
+                                @if (isset($proposed[$page->id]))<span class="badge badge-info">{{ __('admin.ai.proposal_badge') }}</span>@endif
                             </td>
                             <td class="muted mono">{{ $page->path() }}</td>
                             <td>

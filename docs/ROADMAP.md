@@ -19,38 +19,15 @@ i den ordning det ska byggas.
   signerade releaser (SHA-256 och Ed25519), butiken i admin, dagliga
   uppdateringar med automatisk återställning och `zeems:package` för
   utvecklare (se [STORE.md](STORE.md))
+- MCP-server: personliga åtkomsttokens med användarens roll, verktyg för allt
+  i admin, resurser och promptmallar, Streamable HTTP och stdio, logg över
+  allt AI:n gör, granskning av ändringar på publicerade sidor, verktyg från
+  plugins och förslag från butiken som en administratör godkänner (se
+  [MCP.md](MCP.md))
 
 ## Nästa
 
-### 1. MCP-server – låt en AI sköta webbplatsen
-
-En inbyggd [MCP-server](https://modelcontextprotocol.io) så att en AI-assistent
-(Claude, eller en annan MCP-klient) kan göra allt som går att göra i admin,
-direkt och utan att klicka i gränssnittet.
-
-- **Verktyg för allt i admin**: skapa, ändra, granska och publicera sidor och
-  deras block, ladda upp media och sätta alt-texter, hantera omdirigeringar,
-  läsa SEO-hälsan, bygga och skicka den statiska webbplatsen, hämta
-  GA4-rapporter, hantera användare, inställningar och plugins.
-- **Samma behörigheter som i admin**: varje användare skapar en personlig
-  åtkomsttoken under Mitt konto, och AI:n får exakt den användarens roll. En
-  skribent-token kan alltså bara skicka sidor för granskning, och en
-  analytiker-token kan bara läsa statistik.
-- **Resurser**: sidor, block-scheman, temats mallar och statistik som
-  MCP-resurser, så att AI:n kan läsa in sammanhang innan den ändrar något.
-- **Promptmallar**: färdiga flöden som "skriv en sida om …", "förbättra
-  metabeskrivningarna på sidor som saknar dem", "sammanfatta förra veckans
-  trafik".
-- **Transport**: Streamable HTTP på `/mcp` (för fjärrklienter) och stdio via
-  `php artisan zeems:mcp` (för lokala klienter).
-- **Spårbarhet**: allt AI:n gör loggas med vilken token som gjorde det, och
-  ändringar på publicerade sidor kan kräva granskning, precis som för skribenter.
-- **Plugins kan lägga till egna verktyg**, så att funktioner från plugins också
-  blir åtkomliga för AI:n.
-- **Butiken via AI**: AI:n kan söka i butiken och föreslå plugins och teman,
-  men en administratör godkänner installationen.
-
-### 2. Sedan
+Inget är bestämt i detalj än. Förslag:
 
 - Flerspråkiga webbplatser
 - Egna innehållstyper och fält (t.ex. inlägg, produkter, evenemang)

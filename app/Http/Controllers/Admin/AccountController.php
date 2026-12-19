@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,14 @@ class AccountController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('admin.account', ['user' => $request->user()]);
+        $user = $request->user();
+
+        return view('admin.account', [
+            'user' => $user,
+            'mcp' => (bool) config('zeems.mcp.enabled'),
+            'tokens' => $user->accessTokens()->latest()->get(),
+            'activity' => AiActivity::query()->where('user_id', $user->id)->latest('id')->limit(15)->get(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse

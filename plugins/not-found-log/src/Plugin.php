@@ -3,6 +3,7 @@
 namespace ZeemsPlugins\NotFoundLog;
 
 use App\Auth\Permission;
+use App\Mcp\Tool;
 use App\Plugins\PluginApi;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -25,6 +26,19 @@ class Plugin extends \App\Plugins\Plugin
         }, Permission::REDIRECTS_MANAGE);
 
         $zee->menu(__('not-found-log::log.menu'), 'admin.plugin.not-found-log.index', Permission::REDIRECTS_MANAGE);
+
+        // For AI assistants: "not_found_log_list" on the MCP server.
+        $zee->mcpTool(Tool::make('list')
+            ->title('Addresses not found')
+            ->description('Addresses visitors tried that do not exist, most tried first. Add redirects for them with create_redirect.')
+            ->input(['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365, 'description' => 'Seen in the last N days (default 30).']])
+            ->permission(Permission::REDIRECTS_MANAGE)
+            ->readOnly()
+            ->handle(fn (array $args) => ['addresses' => DB::table(self::TABLE)
+                ->where('last_seen_at', '>=', now()->subDays($args['days'] ?? 30))
+                ->orderByDesc('hits')->limit(100)
+                ->get(['path', 'hits', 'referrer', 'last_seen_at'])
+                ->all()]));
 
         $zee->dashboardCard(function () {
             if (! auth()->user()?->can(Permission::REDIRECTS_MANAGE)) {

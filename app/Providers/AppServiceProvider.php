@@ -15,8 +15,11 @@ use App\Static\StaticSite;
 use App\Store\Registry;
 use App\Support\Viewer;
 use App\Theme\ThemeManager;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -28,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ThemeManager::class, fn () => new ThemeManager((string) config('zeems.themes.path')));
         $this->app->singleton(Registry::class, fn () => Registry::fromConfig());
+        $this->app->singleton(\App\Mcp\Registry::class);
         $this->app->bind(MediaManager::class, fn () => MediaManager::fromConfig());
 
         $this->app->singleton(BlockRegistry::class, function () {
@@ -52,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // Settings are memoized per request; start each application fresh.
         Setting::flush();
+
+        // The MCP server: per token (or address, before authentication).
+        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute((int) config('zeems.mcp.per_minute', 120))
+            ->by(($token = $request->bearerToken()) ? hash('sha256', $token) : $request->ip()));
 
         // Every permission is a gate: @can('pages.publish'), can:pages.publish.
         foreach (Permission::ALL as $permission) {

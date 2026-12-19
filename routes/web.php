@@ -4,6 +4,7 @@ use App\Auth\Permission;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Front;
 use App\Http\Controllers\Install\InstallController;
+use App\Http\Controllers\McpController;
 use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\MarkStaticPreview;
 use App\Http\Middleware\SetInstallerLocale;
@@ -43,10 +44,15 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::post('logout', [Admin\AuthController::class, 'destroy'])->name('logout');
         Route::get('account', [Admin\AccountController::class, 'edit'])->name('account.edit');
         Route::put('account', [Admin\AccountController::class, 'update'])->name('account.update');
+        Route::post('account/tokens', [Admin\AccessTokenController::class, 'store'])->name('tokens.store');
+        Route::delete('tokens/{token}', [Admin\AccessTokenController::class, 'destroy'])->name('tokens.destroy');
+        Route::get('ai', [Admin\AiController::class, 'index'])->name('ai.index')->middleware('can:'.Permission::USERS_MANAGE);
 
         Route::middleware('can:'.Permission::PAGES_CREATE)->group(function () {
             Route::match(['post', 'put'], 'pages/preview', [Admin\PageController::class, 'preview'])->name('pages.preview');
             Route::resource('pages', Admin\PageController::class)->except('show');
+            Route::post('proposals/{proposal}/apply', [Admin\PageProposalController::class, 'apply'])->name('proposals.apply');
+            Route::post('proposals/{proposal}/discard', [Admin\PageProposalController::class, 'discard'])->name('proposals.discard');
         });
 
         Route::resource('media', Admin\MediaController::class)->except(['create', 'show'])
@@ -102,6 +108,8 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::prefix('store')->name('store.')->controller(Admin\StoreController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('refresh', 'refresh')->name('refresh');
+            Route::post('requests/{storeRequest}/approve', 'approveRequest')->name('requests.approve');
+            Route::post('requests/{storeRequest}/dismiss', 'dismissRequest')->name('requests.dismiss');
             Route::get('updates', 'updates')->name('updates');
             Route::post('updates', 'update')->name('update');
             Route::get('{type}/{slug}', 'show')->name('show');
@@ -109,6 +117,12 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         });
     });
 });
+
+// The MCP server for AI assistants: token authentication, no session or CSRF.
+Route::match(['get', 'post', 'delete'], 'mcp', McpController::class)
+    ->withoutMiddleware('web')
+    ->middleware('throttle:mcp')
+    ->name('mcp');
 
 // Public site. The catch-all page route must stay last.
 Route::middleware([SetSiteLocale::class, MarkStaticPreview::class, ThemePreviewBar::class])->group(function () {

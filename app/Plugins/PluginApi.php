@@ -5,6 +5,8 @@ namespace App\Plugins;
 use App\Blocks\Block;
 use App\Blocks\BlockRegistry;
 use App\Http\Middleware\SetSiteLocale;
+use App\Mcp\Registry as McpRegistry;
+use App\Mcp\Tool;
 use Closure;
 use Illuminate\Support\Facades\Route;
 
@@ -100,6 +102,18 @@ final class PluginApi
     public function staticFiles(callable $files): self
     {
         return $this->filter('static.files', fn (array $all) => $all + (array) $files());
+    }
+
+    /**
+     * A tool for AI assistants on the MCP server. It is named
+     * "<plugin>_<name>" (hyphens become underscores) and, like ZeeMS's own
+     * tools, only offered to users with its permission. Calls are logged.
+     */
+    public function mcpTool(Tool $tool): self
+    {
+        app(McpRegistry::class)->addFromPlugin($this->plugin->slug(), $tool);
+
+        return $this;
     }
 
     /** URL of a file in the plugin's assets/ folder. Works in both modes. */

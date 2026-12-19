@@ -10,6 +10,8 @@
         @endif
     </div>
 
+    @include('admin.pages.proposals')
+
     <form method="post" action="{{ $page->exists ? route('admin.pages.update', $page) : route('admin.pages.store') }}" id="page-form">
         @csrf
         @if ($page->exists) @method('put') @endif

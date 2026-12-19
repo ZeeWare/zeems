@@ -27,6 +27,11 @@ class User extends Authenticatable
 
     public const ROLE_ANALYST = 'analyst';
 
+    public function accessTokens(): HasMany
+    {
+        return $this->hasMany(AccessToken::class);
+    }
+
     public function pages(): HasMany
     {
         return $this->hasMany(Page::class, 'author_id');

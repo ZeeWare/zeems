@@ -23,7 +23,7 @@ class Page extends Model
 
     /** Paths a page may not use, because ZeeMS routes them itself. */
     public const RESERVED_SLUGS = [
-        'admin', 'install', 'up', 'sitemap.xml', 'robots.txt', 'zeems', 'themes', 'plugins', 'storage', 'build',
+        'admin', 'install', 'up', 'mcp', 'sitemap.xml', 'robots.txt', 'zeems', 'themes', 'plugins', 'storage', 'build',
     ];
 
     protected $fillable = [

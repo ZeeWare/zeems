@@ -106,4 +106,15 @@ return [
         'health_check' => (bool) env('ZEEMS_STORE_HEALTH_CHECK', true),
     ],
 
+    /*
+    | The MCP server, for AI assistants: Streamable HTTP at /mcp, and stdio
+    | with `php artisan zeems:mcp`. Each person creates a personal access
+    | token under My account; the assistant gets exactly their role.
+    */
+    'mcp' => [
+        'enabled' => (bool) env('ZEEMS_MCP', true),
+        // Requests per minute and token.
+        'per_minute' => (int) env('ZEEMS_MCP_PER_MINUTE', 120),
+    ],
+
 ];

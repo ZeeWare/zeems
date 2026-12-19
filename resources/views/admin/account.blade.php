@@ -33,4 +33,8 @@
             </div>
         </section>
     </form>
+
+    @if ($mcp)
+        @include('admin.ai.account')
+    @endif
 @endsection

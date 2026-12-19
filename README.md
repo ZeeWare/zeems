@@ -6,8 +6,8 @@ ZeeMS is an open-source CMS built on Laravel, with first-class **SEO** and
 HTML on publish).
 
 > Status: early development. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-> for the plan and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next:
-> an MCP server so AI assistants can run the whole site (both in Swedish).
+> for the plan and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next
+> (both in Swedish).
 
 ## What works today
 
@@ -35,8 +35,11 @@ HTML on publish).
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: an MCP server so an AI assistant can do everything the admin can
-(see [docs/ROADMAP.md](docs/ROADMAP.md)).
+- **An MCP server** so an AI assistant (Claude, or another MCP client) can do
+  what the admin can, with the role of the person whose token it uses, review
+  of changes to published pages, and a log of everything it does (see below)
+
+Coming next: see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Blocks
 
@@ -90,7 +93,7 @@ password empty and ZeeMS makes one that is shown once, to hand over.
 
 | Role | Can |
 | --- | --- |
-| Administrator | everything: users, settings, plugins, themes, the store, the statistics connection, where the site is sent |
+| Administrator | everything: users, settings, plugins, themes, the store, AI tokens and their log, the statistics connection, where the site is sent |
 | Editor | all content: write, review and publish every page, media, redirects, build and send the site |
 | Author | write their own pages and send them for review, upload images |
 | Analyst | see the overview and the statistics |
@@ -140,6 +143,28 @@ the reason, but cannot be installed.
 
 Set it up with `ZEEMS_STORE_REGISTRY` and `ZEEMS_STORE_PUBLIC_KEYS`; see
 [docs/STORE.md](docs/STORE.md).
+
+## AI assistants (MCP)
+
+ZeeMS has a built-in MCP server, at `/mcp` and as `php artisan zeems:mcp`.
+Everyone creates a personal access token under **My account**, where the
+commands to connect Claude Code, Claude Desktop and other clients are shown.
+
+- The assistant has the role of the person whose token it uses: an author's
+  can write and send pages for review, an analyst's can only read.
+- Tools for pages and blocks, media and alt texts, redirects, SEO health,
+  statistics, building and sending the static site, users, settings, plugins,
+  themes and the store; resources (the site, block types, pages, the theme's
+  templates) and prompts ("write a page about …", "improve the meta
+  descriptions", "summarize the traffic").
+- Changes to published pages are saved as proposals that someone who may
+  publish applies (on by default, under **Settings**).
+- Every call is logged with its token, under **AI assistants**.
+- Assistants can suggest plugins and themes from the store; an administrator
+  installs them.
+- Plugins can add their own tools.
+
+See [docs/MCP.md](docs/MCP.md).
 
 ## Media
 

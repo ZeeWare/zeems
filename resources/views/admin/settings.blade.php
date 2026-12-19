@@ -38,6 +38,16 @@
             </label>
         </section>
 
+        <section class="card" id="ai">
+            <h2>{{ __('admin.settings.ai_heading') }}</h2>
+            <label class="checkbox">
+                <input type="hidden" name="ai_review_published" value="0">
+                <input type="checkbox" name="ai_review_published" value="1" @checked(old('ai_review_published', $values['ai_review_published']))>
+                {{ __('admin.settings.ai_review_published') }}
+            </label>
+            <p class="hint">{{ __('admin.settings.ai_review_published_hint') }}</p>
+        </section>
+
         <section class="card" id="analytics">
             <h2>Google Analytics 4</h2>
             @include('install.partials.input', ['name' => 'ga4_measurement_id', 'label' => __('admin.settings.ga4_id'), 'value' => $values['ga4_measurement_id'], 'hint' => __('admin.settings.ga4_id_hint')])

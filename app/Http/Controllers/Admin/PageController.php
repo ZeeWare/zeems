@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Auth\Permission;
 use App\Blocks\BlockRegistry;
 use App\Blocks\BlockRenderer;
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Models\Page;
+use App\Models\PageProposal;
+use App\Pages\PageInput;
 use App\Seo\SeoMeta;
 use App\Theme\ThemeManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -26,7 +26,8 @@ class PageController extends Controller
         $pages = Page::query()
             ->with('author')
             ->when($filter === 'mine', fn ($q) => $q->where('author_id', $user->id))
-            ->when($filter === 'review', fn ($q) => $q->where('status', Page::STATUS_REVIEW))
+            ->when($filter === 'review', fn ($q) => $q->where(fn ($q) => $q->where('status', Page::STATUS_REVIEW)
+                ->orWhereIn('id', PageProposal::query()->pending()->select('page_id'))))
             ->when($filter === 'drafts', fn ($q) => $q->where('status', Page::STATUS_DRAFT))
             ->orderByDesc('is_home')
             ->orderByDesc('updated_at')
@@ -39,9 +40,11 @@ class PageController extends Controller
             'filters' => [
                 '' => null,
                 'mine' => null,
-                'review' => Page::query()->where('status', Page::STATUS_REVIEW)->count(),
+                'review' => Page::query()->where('status', Page::STATUS_REVIEW)
+                    ->orWhereIn('id', PageProposal::query()->pending()->select('page_id'))->count(),
                 'drafts' => null,
             ],
+            'proposed' => PageProposal::query()->pending()->pluck('page_id')->flip(),
         ]);
     }
 
@@ -143,64 +146,19 @@ class PageController extends Controller
             'blocks' => array_values($blocks),
             'blockTypes' => app(BlockRegistry::class)->editorSchema(),
             'libraryAlt' => $libraryAlt,
+            'proposals' => $page->exists ? PageProposal::query()->pending()->with(['user', 'page'])->where('page_id', $page->id)->latest()->get() : collect(),
         ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private function validated(Request $request, ?Page $page = null): array
     {
-        $request->merge([
-            'slug' => $request->filled('slug')
-                ? strtolower(trim((string) $request->input('slug'), '/ '))
-                : Page::uniqueSlug((string) $request->input('title'), $page?->id),
-        ]);
-
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => [
-                'required', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::notIn(Page::RESERVED_SLUGS),
-                Rule::unique('pages', 'slug')->ignore($page?->id),
-            ],
-            'blocks' => ['nullable', 'string'],
-            'status' => ['required', Rule::in($this->allowedStatuses())],
-            'published_at' => ['nullable', 'date'],
-            'is_home' => ['boolean'],
-            'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string', 'max:500'],
-            'canonical_url' => ['nullable', 'url', 'max:255'],
-            'noindex' => ['boolean'],
-            'og_image' => ['nullable', 'url', 'max:255'],
-        ]);
-
-        if (array_key_exists('blocks', $data)) {
-            $data['blocks'] = app(BlockRenderer::class)->sanitize($data['blocks']);
-        }
-
-        $data['is_home'] = $request->boolean('is_home');
-        $data['noindex'] = $request->boolean('noindex');
-
-        // Without the right to publish, what decides when and where a page
-        // goes live stays as it was: the editor sets it when publishing.
-        if ($request->user()->cannot(Permission::PAGES_PUBLISH)) {
-            $data['is_home'] = (bool) $page?->is_home;
-            $data['published_at'] = $page?->published_at;
-
-            if ($page && $page->slug !== $data['slug'] && $page->is_home) {
-                $data['slug'] = $page->slug;
-            }
-        }
-
-        return $data;
+        return PageInput::validate($request->all(), $request->user(), $page);
     }
 
     /** @return list<string> */
     private function allowedStatuses(): array
     {
-        return request()->user()->can(Permission::PAGES_PUBLISH)
-            ? [Page::STATUS_DRAFT, Page::STATUS_REVIEW, Page::STATUS_PUBLISHED]
-            : [Page::STATUS_DRAFT, Page::STATUS_REVIEW];
+        return PageInput::allowedStatuses(request()->user());
     }
 }

@@ -62,6 +62,9 @@
         @endif
         @can('users.manage')
             <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>{{ __('admin.nav.users') }}</a>
+            @if (config('zeems.mcp.enabled'))
+                <a href="{{ route('admin.ai.index') }}" @class(['active' => request()->routeIs('admin.ai.*')])>{{ __('admin.nav.ai') }}</a>
+            @endif
         @endcan
         @can('settings.manage')
             <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>{{ __('admin.nav.settings') }}</a>

@@ -33,6 +33,7 @@ class SettingsController extends Controller
                 'ga4_property_id' => Setting::get('ga4.property_id'),
                 'seo_default_og_image' => Setting::get('seo.default_og_image'),
                 'seo_discourage_indexing' => Setting::get('seo.discourage_indexing', false),
+                'ai_review_published' => Setting::get('ai.review_published', true),
             ],
             'ga4Account' => Ga4Client::fromSettings()?->account->email,
             'ga4HasKey' => is_string(Setting::get('ga4.credentials')),
@@ -78,6 +79,7 @@ class SettingsController extends Controller
             'ga4.property_id' => $data['ga4_property_id'] ?? null,
             'seo.default_og_image' => $data['seo_default_og_image'] ?? null,
             'seo.discourage_indexing' => $request->boolean('seo_discourage_indexing'),
+            'ai.review_published' => $request->has('ai_review_published') ? $request->boolean('ai_review_published') : (bool) Setting::get('ai.review_published', true),
         ]);
 
         // The key is stored encrypted with APP_KEY and never shown again.

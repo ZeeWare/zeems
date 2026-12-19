@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\StoreRequest;
 use App\Packages\PackageException;
 use App\Packages\PackageType;
 use App\Store\Registry;
@@ -46,6 +47,8 @@ class StoreController extends Controller
             'fetchedAt' => $this->registry()->fetchedAt(),
             'installer' => $this->installer(),
             'updates' => $this->updateCount($types),
+            'requests' => StoreRequest::query()->pending()->with('user')->latest()->get()
+                ->filter(fn (StoreRequest $r) => in_array($r->packageType(), $types, true)),
         ]);
     }
 
@@ -76,6 +79,33 @@ class StoreController extends Controller
 
         return redirect()->route($type === PackageType::Plugin ? 'admin.plugins.index' : 'admin.themes.index')
             ->with('status', __('admin.store.installed_'.$type->value, ['name' => $manifest->name(), 'version' => $manifest->version()]));
+    }
+
+    /** Carry out what an AI assistant suggested: install or update the package. */
+    public function approveRequest(Request $request, StoreRequest $storeRequest): RedirectResponse
+    {
+        $type = $this->type($request, $storeRequest->type);
+        abort_unless($storeRequest->status === StoreRequest::PENDING, 404);
+
+        try {
+            $message = $storeRequest->action === 'update'
+                ? __('admin.store.updated', ['name' => ($r = $this->installer()->update($type, $storeRequest->slug))['manifest']->name(), 'from' => $r['from'], 'to' => $r['manifest']->version()])
+                : __('admin.store.installed_'.$type->value, ['name' => ($m = $this->installer()->install($type, $storeRequest->slug))->name(), 'version' => $m->version()]);
+        } catch (PackageException $e) {
+            return back()->withErrors(['store' => $e->getMessage()]);
+        }
+
+        $storeRequest->decide(StoreRequest::DONE, $request->user());
+
+        return back()->with('status', $message);
+    }
+
+    public function dismissRequest(Request $request, StoreRequest $storeRequest): RedirectResponse
+    {
+        $this->type($request, $storeRequest->type);
+        $storeRequest->decide(StoreRequest::DISMISSED, $request->user());
+
+        return back()->with('status', __('admin.ai.request_dismissed'));
     }
 
     public function refresh(Request $request): RedirectResponse

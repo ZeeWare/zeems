@@ -461,3 +461,21 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .store-facts dd { margin: 0; }
 .store-change + .store-change { margin-top: 4px; }
 .admin-nav .nav-count, .nav-count { display: inline-block; margin-right: 0; padding: 0 6px; line-height: 1.5; min-width: 1.4em; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--zee-blue); color: #fff; font-size: 12px; font-weight: 500; text-align: center; }
+
+/* AI assistants (MCP) */
+.code-block { margin: 4px 0 12px; padding: 10px 12px; background: var(--zee-bg); border: 1px solid var(--zee-border); border-radius: var(--zee-radius); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+.token-new { margin: 16px 0; padding: 16px; border: 1px solid var(--zee-green); border-radius: var(--zee-radius); background: var(--zee-green-light); }
+.token-new .subhead { border-top-color: var(--zee-green); }
+.token-form { margin-top: 16px; }
+.ai-log details summary { cursor: pointer; font-size: 12px; }
+.ai-log td { vertical-align: top; }
+.proposal { border-color: var(--zee-blue); margin-bottom: 16px; }
+.proposal-diff { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 12px; margin: 12px 0; font-size: 13px; }
+.proposal-diff .from { color: var(--zee-red); text-decoration: line-through; word-break: break-word; }
+.proposal-diff .to { color: var(--zee-green); word-break: break-word; }
+.proposal-actions { display: flex; gap: 8px; }
+.store-requests { margin-bottom: 16px; }
+.store-requests li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--zee-border); }
+.store-requests li:first-child { border-top: 0; }
+.store-requests ul { list-style: none; margin: 0; padding: 0; }
+.store-requests form { margin: 0; }
