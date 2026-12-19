@@ -2,7 +2,13 @@
 
 namespace App\Analytics;
 
+use App\Models\Setting;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * A Google Cloud service account key (the JSON file from the Cloud console).
@@ -32,6 +38,57 @@ final class ServiceAccount
         }
 
         return new self($email, $key);
+    }
+
+    public const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+
+    /** The key saved in Settings (for GA4 and Search Console), if it can be read. */
+    public static function fromSettings(): ?self
+    {
+        $credentials = Setting::get('ga4.credentials');
+
+        if (! is_string($credentials)) {
+            return null;
+        }
+
+        try {
+            return self::fromJson(Crypt::decryptString($credentials));
+        } catch (Throwable) {
+            return null; // A key saved under another APP_KEY, for example.
+        }
+    }
+
+    /**
+     * An access token for a scope, reused until shortly before it expires.
+     *
+     * @throws Ga4Exception
+     */
+    public function token(string $scope): string
+    {
+        $key = 'zeems.google.token.'.sha1($this->email.' '.$scope);
+
+        if ($token = Cache::get($key)) {
+            return $token;
+        }
+
+        try {
+            $response = Http::timeout(15)->asForm()->post(self::TOKEN_URL, [
+                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                'assertion' => $this->assertion($scope, self::TOKEN_URL, time()),
+            ]);
+        } catch (ConnectionException) {
+            throw new Ga4Exception(__('admin.analytics.errors.network'));
+        }
+
+        $token = $response->json('access_token');
+
+        if (! $response->successful() || ! is_string($token)) {
+            throw new Ga4Exception(__('admin.analytics.errors.key'));
+        }
+
+        Cache::put($key, $token, max(60, (int) $response->json('expires_in', 3600) - 120));
+
+        return $token;
     }
 
     /** A signed JWT that Google exchanges for an access token. */

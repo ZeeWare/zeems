@@ -5,10 +5,7 @@ namespace App\Analytics;
 use App\Models\Setting;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
-use Throwable;
 
 /**
  * A small client for the Google Analytics Data API (v1beta), read-only.
@@ -33,17 +30,9 @@ class Ga4Client
     public static function fromSettings(): ?self
     {
         $property = (string) Setting::get('ga4.property_id', '');
-        $credentials = Setting::get('ga4.credentials');
+        $account = ServiceAccount::fromSettings();
 
-        if (! preg_match(self::PROPERTY_PATTERN, $property) || ! is_string($credentials)) {
-            return null;
-        }
-
-        try {
-            return new self(ServiceAccount::fromJson(Crypt::decryptString($credentials)), $property);
-        } catch (Throwable) {
-            return null; // A key saved under another APP_KEY, for example.
-        }
+        return preg_match(self::PROPERTY_PATTERN, $property) && $account ? new self($account, $property) : null;
     }
 
     /**
@@ -86,33 +75,9 @@ class Ga4Client
         throw new Ga4Exception($this->explain($response));
     }
 
-    /** An access token, reused until shortly before it expires. */
     private function token(): string
     {
-        $key = 'zeems.ga4.token.'.sha1($this->account->email);
-
-        if ($token = Cache::get($key)) {
-            return $token;
-        }
-
-        try {
-            $response = Http::timeout(15)->asForm()->post(self::TOKEN_URL, [
-                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-                'assertion' => $this->account->assertion(self::SCOPE, self::TOKEN_URL, time()),
-            ]);
-        } catch (ConnectionException) {
-            throw new Ga4Exception(__('admin.analytics.errors.network'));
-        }
-
-        $token = $response->json('access_token');
-
-        if (! $response->successful() || ! is_string($token)) {
-            throw new Ga4Exception(__('admin.analytics.errors.key'));
-        }
-
-        Cache::put($key, $token, max(60, (int) $response->json('expires_in', 3600) - 120));
-
-        return $token;
+        return $this->account->token(self::SCOPE);
     }
 
     private function explain(Response $response): string

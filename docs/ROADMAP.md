@@ -53,10 +53,14 @@ i den ordning det ska byggas.
 - Flerspråkiga webbplatser, fas 3: egen domän per språk (även statiskt, med
   eget deploy-mål), XLIFF för översättningsbyråer, en banderoll som föreslår
   besökarens språk och språk som skrivs från höger till vänster
+- Google Search Console i statistiken: klick, visningar, klickfrekvens och
+  position jämfört med perioden före, klick per dag, sökningar, sidor och
+  möjligheter (sökningar där en sida visas ofta men hamnar på plats 4–20),
+  per språk, ett kort per sida i redigeraren, och MCP-verktyget
+  `search_console_report` med promptmallen `improve_search_results`
 
 ## Nästa
 
-- Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)
 - Formulär som fungerar även i statiskt läge

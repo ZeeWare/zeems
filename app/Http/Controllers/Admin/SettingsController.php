@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Analytics\Ga4Client;
+use App\Analytics\SearchConsoleClient;
 use App\Analytics\ServiceAccount;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
@@ -31,6 +32,7 @@ class SettingsController extends Controller
                 'ga4_exclude_signed_in' => Setting::get('ga4.exclude_signed_in', true),
                 'ga4_consent_text' => Setting::get('ga4.consent_text'),
                 'ga4_property_id' => Setting::get('ga4.property_id'),
+                'gsc_property' => Setting::get('gsc.property'),
                 'seo_default_og_image' => Setting::get('seo.default_og_image'),
                 'seo_discourage_indexing' => Setting::get('seo.discourage_indexing', false),
                 'ai_review_published' => Setting::get('ai.review_published', true),
@@ -46,6 +48,7 @@ class SettingsController extends Controller
             'ga4_measurement_id' => strtoupper(trim((string) $request->input('ga4_measurement_id'))) ?: null,
             // "properties/123456789" and "123456789" both work.
             'ga4_property_id' => preg_replace('~^properties/~', '', trim((string) $request->input('ga4_property_id'))) ?: null,
+            'gsc_property' => SearchConsoleClient::normalizeProperty($request->input('gsc_property')),
         ]);
 
         $data = $request->validate([
@@ -56,6 +59,7 @@ class SettingsController extends Controller
             'ga4_measurement_id' => ['nullable', 'regex:'.Analytics::MEASUREMENT_ID_PATTERN],
             'ga4_consent_text' => ['nullable', 'string', 'max:500'],
             'ga4_property_id' => ['nullable', 'regex:'.Ga4Client::PROPERTY_PATTERN],
+            'gsc_property' => ['nullable', 'max:255', 'regex:'.SearchConsoleClient::PROPERTY_PATTERN],
             'ga4_credentials' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
                 try {
                     ServiceAccount::fromJson($value);
@@ -77,6 +81,7 @@ class SettingsController extends Controller
             'ga4.exclude_signed_in' => $request->boolean('ga4_exclude_signed_in'),
             'ga4.consent_text' => $data['ga4_consent_text'] ?? null,
             'ga4.property_id' => $data['ga4_property_id'] ?? null,
+            'gsc.property' => $data['gsc_property'] ?? null,
             'seo.default_og_image' => $data['seo_default_og_image'] ?? null,
             'seo.discourage_indexing' => $request->boolean('seo_discourage_indexing'),
             'ai.review_published' => $request->has('ai_review_published') ? $request->boolean('ai_review_published') : (bool) Setting::get('ai.review_published', true),

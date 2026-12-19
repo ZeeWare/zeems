@@ -10,7 +10,7 @@
     </div>
     <div class="viz-plot">
         <svg viewBox="0 0 {{ \App\Analytics\LineChart::WIDTH }} {{ \App\Analytics\LineChart::HEIGHT }}" role="img"
-             aria-label="{{ __('admin.analytics.chart_label', ['days' => count($days)]) }}" tabindex="0" data-viz-svg>
+             aria-label="{{ $chartLabel ?? __('admin.analytics.chart_label', ['days' => count($days)]) }}" tabindex="0" data-viz-svg>
             @foreach ($chart->yTicks() as $tick)
                 <line class="viz-grid" x1="{{ $chart->left() }}" x2="{{ $chart->right() }}" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}"></line>
                 <text class="viz-axis" x="{{ $chart->left() - 8 }}" y="{{ $tick['y'] + 4 }}" text-anchor="end">{{ $tick['label'] }}</text>
@@ -32,7 +32,7 @@
     <details class="viz-table">
         <summary>{{ __('admin.analytics.show_table') }}</summary>
         <table class="table">
-            <thead><tr><th>{{ __('admin.analytics.date') }}</th><th>{{ __('admin.analytics.users') }}</th><th>{{ __('admin.analytics.previous_period') }}</th></tr></thead>
+            <thead><tr><th>{{ __('admin.analytics.date') }}</th><th>{{ $metricLabel ?? __('admin.analytics.users') }}</th><th>{{ __('admin.analytics.previous_period') }}</th></tr></thead>
             <tbody>
                 @foreach ($days as $day)
                     <tr><td>{{ \Carbon\CarbonImmutable::parse($day['date'])->translatedFormat('D j M') }}</td><td>{{ \App\Analytics\Format::number($day['users']) }}</td><td>{{ \App\Analytics\Format::number($day['previous']) }}</td></tr>
@@ -49,16 +49,18 @@
         'users' => array_map(fn ($d) => \App\Analytics\Format::number($d['users']), $days),
         'previous' => array_map(fn ($d) => \App\Analytics\Format::number($d['previous']), $days),
         'width' => \App\Analytics\LineChart::WIDTH,
+        'label' => $metricLabel ?? __('admin.analytics.users'),
     ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
 </figure>
 @once
 <script>
-document.querySelectorAll('[data-viz]').forEach(function (figure) {
+// After the page has loaded: there can be more than one chart.
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-viz]').forEach(function (figure) {
     const svg = figure.querySelector('[data-viz-svg]');
     const hover = figure.querySelector('[data-viz-hover]');
     const tip = figure.querySelector('[data-viz-tooltip]');
     const d = JSON.parse(figure.querySelector('[data-viz-data]').textContent);
-    const label = @js(__('admin.analytics.users'));
+    const label = d.label;
     let index = -1;
 
     function show(i) {
@@ -106,6 +108,6 @@ document.querySelectorAll('[data-viz]').forEach(function (figure) {
         }
         if (e.key === 'Escape') hide();
     });
-});
+}));
 </script>
 @endonce

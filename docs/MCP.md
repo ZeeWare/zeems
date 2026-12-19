@@ -75,7 +75,7 @@ The log keeps 90 days (`model:prune` in the scheduler).
 | Redirects | `list_redirects`, `create_redirect`, `delete_redirect` | `redirects.manage` |
 | SEO | `seo_report` | everyone |
 | Publishing | `site_status`, `build_site`, `deploy_site` | `site.publish` |
-| Statistics | `analytics_report` (7, 28 or 90 days), `analytics_realtime` | `analytics.view` |
+| Statistics | `analytics_report` (7, 28 or 90 days), `analytics_realtime`, `search_console_report` (Google Search, also for one page) | `analytics.view` |
 | Settings | `get_settings`, `update_settings` | `settings.manage` |
 | Users | `list_users`, `create_user`, `update_user`, `delete_user` | `users.manage` |
 | Plugins and themes | `list_plugins`, `enable_plugin`, `disable_plugin`, `list_themes`, `activate_theme` | `plugins.manage`, `themes.manage` |
@@ -116,8 +116,9 @@ Resources give the assistant context before it changes anything:
 `zeems://theme/templates/{name}`, and `zeems://analytics/overview`.
 
 Prompts are ready-made tasks a client can offer: `write_page`,
-`translate_page`, `missing_translations`, `improve_meta_descriptions` and
-`summarize_traffic`.
+`translate_page`, `missing_translations`, `improve_meta_descriptions`,
+`improve_search_results` (better titles and descriptions for the pages
+Search Console shows as opportunities) and `summarize_traffic`.
 
 ## Tools from plugins
 

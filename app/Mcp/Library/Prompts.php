@@ -65,6 +65,18 @@ final class Prompts
                 'Changes to published pages may be saved as proposals for review; that is fine. At the end, list each page with its new description, and say which ones wait for review.',
             ])));
 
+        $registry->addPrompt(Prompt::make('improve_search_results')
+            ->title('Do better in Google')
+            ->description('Use Search Console to find pages that are shown in Google but seldom chosen, and improve their titles and descriptions.')
+            ->argument('limit', 'How many pages at most (default 5).')
+            ->permission(Permission::ANALYTICS_VIEW)
+            ->build(fn (array $args) => implode("\n\n", [
+                'Use search_console_report (28 days) and look at its "opportunities": searches where a page is shown often but in position 4–20. Pick at most '.((int) ($args['limit'] ?? 5) ?: 5).' pages, the most shown first.',
+                'For each, read the page with get_page (find it by its path), and search_console_report with its url to see every search it is shown for.',
+                "Write in the page's language a meta title (at most 60 characters) and a meta description (about 150 characters) that answer those searches plainly and make the page worth choosing, without promising what it does not have. Suggest a heading or a paragraph if the page lacks what the searches ask for.",
+                'Save the titles and descriptions with update_page; changes to published pages may wait for review. At the end, list each page with its searches, the old and the new title and description, and what you would add to the page.',
+            ])));
+
         $registry->addPrompt(Prompt::make('summarize_traffic')
             ->title('Summarize the traffic')
             ->description('A short summary of the site\'s visitors over the last week, with what stands out.')

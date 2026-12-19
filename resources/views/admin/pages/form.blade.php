@@ -105,6 +105,7 @@
                         <button class="btn btn-primary" type="submit">{{ __('admin.save') }}</button>
                     </div>
                 </section>
+                @include('admin.analytics.search-card', ['subject' => $page])
             </aside>
         </div>
     </form>

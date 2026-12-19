@@ -222,6 +222,31 @@ cached for 15 minutes, and errors from Google are explained in plain words
 (missing access, API not enabled, wrong property ID). The server needs to
 reach `oauth2.googleapis.com` and `analyticsdata.googleapis.com`.
 
+### Google Search Console
+
+With a Search Console property as well, the statistics show how the site
+does in Google's results: clicks, impressions, click rate and average
+position compared with the period before, clicks per day, the top searches,
+the top pages (linked to their editor), and **opportunities**: searches
+where a page is shown often but lands in position 4–20, where a better title
+and description, or more about the subject, can move it up. The editor shows
+each published page's last 28 days in Google and the searches behind them.
+With several languages, the statistics show one language at a time.
+
+It uses the same service account:
+
+1. In Google Cloud, enable the **Google Search Console API**.
+2. In Search Console, add the service account's email under **Settings →
+   Users and permissions** (Restricted is enough).
+3. In ZeeMS, enter the property under **Settings → Google Search Console**:
+   `sc-domain:example.com` or `https://example.com/`, as Search Console
+   shows it.
+
+Search Console's numbers are two to three days behind, so its periods end
+three days ago. They are cached for an hour. The server needs to reach
+`searchconsole.googleapis.com` too. Search Console alone, without GA4, is
+enough for the statistics page.
+
 ## Users and roles
 
 Administrators add people under **Users** and choose their role. Leave the

@@ -82,6 +82,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group
             Route::get('analytics', [Admin\AnalyticsController::class, 'index'])->name('analytics');
             Route::post('analytics/refresh', [Admin\AnalyticsController::class, 'refresh'])->name('analytics.refresh');
             Route::get('analytics/realtime', [Admin\AnalyticsController::class, 'realtime'])->name('analytics.realtime');
+            Route::get('analytics/search/page', [Admin\AnalyticsController::class, 'searchPage'])->name('analytics.search.page');
         });
 
         Route::middleware('can:'.Permission::SITE_PUBLISH)->group(function () {

@@ -13,7 +13,7 @@
         <div>
             <h1>{{ __('admin.analytics.heading') }}</h1>
             <div class="muted small">
-                {{ $range->start->translatedFormat('j M Y') }} – {{ $range->end->translatedFormat('j M Y') }}
+                @if ($property){{ $range->start->translatedFormat('j M Y') }} – {{ $range->end->translatedFormat('j M Y') }}@endif
                 @if ($data)· {{ __('admin.analytics.fetched', ['time' => \Carbon\Carbon::parse($data['fetched_at'])->timezone(config('app.timezone'))->format('H:i')]) }}@endif
             </div>
         </div>
@@ -193,4 +193,6 @@
         })();
         </script>
     @endif
+
+    @include('admin.analytics.search')
 @endsection

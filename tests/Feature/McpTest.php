@@ -424,10 +424,10 @@ class McpTest extends TestCase
         $this->rpc($analyst, 'resources/read', ['uri' => 'zeems://pages/'.$page->id])->assertJsonPath('error.code', -32002);
 
         $prompts = array_column($this->rpc($token, 'prompts/list')->json('result.prompts'), 'name');
-        $this->assertSame(['write_page', 'translate_page', 'missing_translations', 'improve_meta_descriptions', 'summarize_traffic'], $prompts);
+        $this->assertSame(['write_page', 'translate_page', 'missing_translations', 'improve_meta_descriptions', 'improve_search_results', 'summarize_traffic'], $prompts);
         $this->assertStringContainsString('about: Opening hours', $this->rpc($token, 'prompts/get', ['name' => 'write_page', 'arguments' => ['topic' => 'Opening hours']])->json('result.messages.0.content.text'));
         $this->rpc($token, 'prompts/get', ['name' => 'write_page'])->assertJsonPath('error.code', -32602);
-        $this->assertSame(['summarize_traffic'], array_column($this->rpc($analyst, 'prompts/list')->json('result.prompts'), 'name'));
+        $this->assertSame(['improve_search_results', 'summarize_traffic'], array_column($this->rpc($analyst, 'prompts/list')->json('result.prompts'), 'name'));
     }
 
     public function test_languages_and_translations(): void

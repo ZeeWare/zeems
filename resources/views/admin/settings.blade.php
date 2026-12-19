@@ -87,6 +87,10 @@
                     {{ __('admin.settings.ga4_remove_credentials') }}
                 </label>
             @endif
+
+            <h3 class="subhead" id="search-console">Google Search Console</h3>
+            <p class="hint">{{ __('admin.settings.gsc_hint', ['email' => \App\Analytics\ServiceAccount::fromSettings()?->email ?? __('admin.settings.gsc_the_account')]) }}</p>
+            @include('install.partials.input', ['name' => 'gsc_property', 'label' => __('admin.settings.gsc_property'), 'value' => $values['gsc_property'], 'hint' => __('admin.settings.gsc_property_hint')])
         </section>
 
         <section class="card">
