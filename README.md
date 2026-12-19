@@ -18,9 +18,39 @@ HTML on publish).
   when an address changes, a redirect manager and an SEO health panel
 - **Google Analytics 4** with Consent Mode v2 and a built-in cookie banner
 - **Themes** in `themes/`, with the `zee-starter` theme included
+- **Static mode**: the whole site rendered to plain HTML files that can be
+  hosted anywhere, rebuilt automatically when content changes
 
-Coming next: media library, a visual block editor, static site builds, GA4
-statistics in the admin, and plugins.
+Coming next: media library, a visual block editor, deploy targets (FTP, S3,
+Netlify), GA4 statistics in the admin, and plugins.
+
+## Static mode
+
+Switch the rendering mode under **Settings**. ZeeMS then renders every
+published page with the active theme, as an anonymous visitor, and writes:
+
+```
+index.html  about/index.html  404.html  sitemap.xml  robots.txt
+themes/<theme>/…  _redirects  <old-address>/index.html (forwarding page)
+```
+
+to `storage/app/static` (change it with `ZEEMS_STATIC_PATH`). The site is built
+in a temporary folder and swapped in when complete, and ZeeMS refuses to
+replace a folder it did not create.
+
+- **Automatic**: saving a page, a redirect or the settings rebuilds the site
+  after the response is sent. **Publishing** in the admin shows whether the
+  built site is up to date, and has *Build now* and *Download as zip*.
+- **Terminal**: `php artisan zeems:build` (`--url=` to build for another
+  address, `--force` in dynamic mode).
+- **Scheduled pages** go live through the Laravel scheduler, which runs
+  `zeems:build --if-needed` every minute:
+  `* * * * * php artisan schedule:run`
+- Pages that Laravel itself serves in static mode are a preview and carry
+  `X-Robots-Tag: noindex`, so search engines only index the static site.
+
+Themes should wrap anything meant for signed-in users in `@staff … @endstaff`
+rather than `@auth`, so it never ends up in the static files.
 
 ## Themes
 

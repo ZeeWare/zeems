@@ -224,3 +224,8 @@ input[type=datetime-local] { width: 100%; padding: 9px 12px; font: inherit; colo
 .pagination { display: flex; gap: 8px; list-style: none; padding: 0; margin: 16px 0; }
 .pagination a, .pagination span { padding: 6px 12px; border: 1px solid var(--zee-border); border-radius: 4px; text-decoration: none; }
 .admin-top-right form { margin: 0; }
+.steps { margin: 0; padding-left: 1.25rem; }
+.steps li { margin-bottom: .5rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--zee-bg); border: 1px solid var(--zee-border); border-radius: 4px; padding: 1px 4px; word-break: break-all; }
+.actions form { margin: 0; }
+.grid-2 > .card + .card { margin-top: 0; }

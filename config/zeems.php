@@ -41,4 +41,13 @@ return [
     */
     'modes' => ['dynamic', 'static'],
 
+    /*
+    | Static mode: the folder the built site is written to. Point a web server
+    | at it, or download it as a zip from the admin. ZeeMS replaces the folder
+    | on each build, so only ever point this at a folder ZeeMS owns.
+    */
+    'static' => [
+        'path' => env('ZEEMS_STATIC_PATH', storage_path('app/static')),
+    ],
+
 ];

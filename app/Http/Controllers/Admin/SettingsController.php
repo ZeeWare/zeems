@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Seo\Analytics;
+use App\Static\StaticSite;
 use App\Theme\ThemeManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,9 @@ class SettingsController extends Controller
                 'site_name' => Setting::get('site.name', config('app.name')),
                 'site_tagline' => Setting::get('site.tagline'),
                 'theme' => $themes->active(),
+                'site_mode' => Setting::get('site.mode', 'dynamic'),
+                'static_url' => Setting::get('static.url'),
+                'static_auto_build' => Setting::get('static.auto_build', true),
                 'ga4_measurement_id' => Setting::get('ga4.measurement_id'),
                 'ga4_consent_mode' => Setting::get('ga4.consent_mode', true),
                 'ga4_exclude_signed_in' => Setting::get('ga4.exclude_signed_in', true),
@@ -39,6 +43,8 @@ class SettingsController extends Controller
             'site_name' => ['required', 'string', 'max:120'],
             'site_tagline' => ['nullable', 'string', 'max:255'],
             'theme' => ['required', Rule::in(array_keys($themes->all()))],
+            'site_mode' => ['required', Rule::in(config('zeems.modes'))],
+            'static_url' => ['nullable', 'url', 'max:255'],
             'ga4_measurement_id' => ['nullable', 'regex:'.Analytics::MEASUREMENT_ID_PATTERN],
             'ga4_consent_text' => ['nullable', 'string', 'max:500'],
             'seo_default_og_image' => ['nullable', 'url', 'max:255'],
@@ -48,6 +54,9 @@ class SettingsController extends Controller
             'site.name' => $data['site_name'],
             'site.tagline' => $data['site_tagline'] ?? null,
             'theme.active' => $data['theme'],
+            'site.mode' => $data['site_mode'],
+            'static.url' => $data['static_url'] ?? null,
+            'static.auto_build' => $request->boolean('static_auto_build'),
             'ga4.measurement_id' => $data['ga4_measurement_id'] ?? null,
             'ga4.consent_mode' => $request->boolean('ga4_consent_mode'),
             'ga4.exclude_signed_in' => $request->boolean('ga4_exclude_signed_in'),
@@ -55,6 +64,9 @@ class SettingsController extends Controller
             'seo.default_og_image' => $data['seo_default_og_image'] ?? null,
             'seo.discourage_indexing' => $request->boolean('seo_discourage_indexing'),
         ]);
+
+        // Name, theme, analytics and SEO settings all show on every page.
+        StaticSite::contentChanged();
 
         return redirect()->route('admin.settings.edit')->with('status', __('admin.settings.saved'));
     }

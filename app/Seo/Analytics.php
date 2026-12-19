@@ -3,7 +3,7 @@
 namespace App\Seo;
 
 use App\Models\Setting;
-use Illuminate\Http\Request;
+use App\Support\Viewer;
 
 /**
  * Google Analytics 4 settings, as used by the front end.
@@ -11,8 +11,6 @@ use Illuminate\Http\Request;
 class Analytics
 {
     public const MEASUREMENT_ID_PATTERN = '/^G-[A-Z0-9]{4,20}$/';
-
-    public function __construct(private readonly Request $request) {}
 
     public function measurementId(): ?string
     {
@@ -29,7 +27,7 @@ class Analytics
         }
 
         // Staff browsing their own site would skew the numbers.
-        if (Setting::get('ga4.exclude_signed_in', true) && $this->request->user()) {
+        if (Setting::get('ga4.exclude_signed_in', true) && Viewer::isStaff()) {
             return false;
         }
 

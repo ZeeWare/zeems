@@ -47,7 +47,11 @@ class Installer
         ]);
 
         // 2. Use it for the rest of this request, so migrations run against the new database.
+        // Timestamps written below must use the site's time zone, like every later request.
+        date_default_timezone_set($site['timezone']);
+
         config([
+            'app.timezone' => $site['timezone'],
             'app.name' => $site['name'],
             'app.url' => rtrim($site['url'], '/'),
             "database.connections.{$database->driver}" => $database->connectionConfig(),

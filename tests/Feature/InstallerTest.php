@@ -105,6 +105,7 @@ class InstallerTest extends TestCase
         $this->assertTrue($user->isAdmin());
         $this->assertTrue(Hash::check('correct horse battery', $user->password));
         $this->assertSame('static', Setting::get('site.mode'));
+        $this->assertSame('Europe/Stockholm', date_default_timezone_get());
         $this->assertAuthenticatedAs($user);
 
         $this->get('/admin')->assertOk()->assertSee('Välkommen, Åsa Admin!');

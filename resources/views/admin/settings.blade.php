@@ -25,6 +25,27 @@
             </div>
         </section>
 
+        <section class="card" id="publishing">
+            <h2>{{ __('admin.settings.publishing') }}</h2>
+            <div class="field">
+                <div class="options">
+                    @foreach (['dynamic', 'static'] as $mode)
+                        <label class="option">
+                            <input type="radio" name="site_mode" value="{{ $mode }}" @checked(old('site_mode', $values['site_mode']) === $mode)>
+                            <strong>{{ __('installer.site.modes.'.$mode) }}</strong>
+                            <span class="hint">{{ __('installer.site.modes.'.$mode.'_hint') }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+            @include('install.partials.input', ['name' => 'static_url', 'type' => 'url', 'label' => __('admin.settings.static_url'), 'value' => $values['static_url'], 'hint' => __('admin.settings.static_url_hint')])
+            <label class="checkbox">
+                <input type="hidden" name="static_auto_build" value="0">
+                <input type="checkbox" name="static_auto_build" value="1" @checked(old('static_auto_build', $values['static_auto_build']))>
+                {{ __('admin.settings.static_auto_build') }}
+            </label>
+        </section>
+
         <section class="card" id="analytics">
             <h2>Google Analytics 4</h2>
             @include('install.partials.input', ['name' => 'ga4_measurement_id', 'label' => __('admin.settings.ga4_id'), 'value' => $values['ga4_measurement_id'], 'hint' => __('admin.settings.ga4_id_hint')])

@@ -1,0 +1,240 @@
+<?php
+
+namespace App\Static;
+
+use App\Http\Controllers\Front\PageController;
+use App\Http\Controllers\Front\SeoFilesController;
+use App\Models\Page;
+use App\Models\Redirect;
+use App\Models\Setting;
+use App\Theme\ThemeManager;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\URL;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+/**
+ * Renders the whole site to plain files:
+ *
+ *   index.html, about/index.html, 404.html, sitemap.xml, robots.txt,
+ *   themes/<theme>/…, _redirects, and an HTML fallback for each redirect.
+ *
+ * Pages are rendered by the same controllers and theme as dynamic mode, as an
+ * anonymous visitor. The site is built in a temporary folder and swapped in
+ * at the end, so visitors never see a half-built site.
+ */
+class StaticSiteBuilder
+{
+    /** Marks a folder as ZeeMS output, which is the only kind it replaces. */
+    public const MARKER = '.zeems-build';
+
+    private string $tmp;
+
+    private string $baseUrl;
+
+    private int $files = 0;
+
+    /** @var list<string> */
+    private array $warnings = [];
+
+    public function __construct(
+        private readonly ThemeManager $themes,
+        private readonly PageController $pages,
+        private readonly SeoFilesController $seoFiles,
+    ) {}
+
+    /**
+     * @param  (callable(string): void)|null  $progress  Called with each path as it is written.
+     */
+    public function build(?string $baseUrl = null, ?callable $progress = null): BuildResult
+    {
+        $started = microtime(true);
+        $output = StaticSite::outputPath();
+        $this->baseUrl = rtrim($baseUrl ?? StaticSite::baseUrl(), '/');
+        $this->files = 0;
+        $this->warnings = [];
+
+        if (! filter_var($this->baseUrl, FILTER_VALIDATE_URL)) {
+            throw new RuntimeException("The static site URL is not valid: {$this->baseUrl}");
+        }
+
+        $this->guardOutput($output);
+        $this->tmp = $output.'.tmp-'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($this->tmp);
+
+        $originalRequest = app('request');
+        $originalLocale = app()->getLocale();
+        app()->instance('zeems.static_build', true);
+        URL::forceRootUrl($this->baseUrl);
+        URL::forceScheme(parse_url($this->baseUrl, PHP_URL_SCHEME));
+        app()->setLocale(Setting::get('site.locale', config('app.locale')));
+
+        try {
+            $pages = $this->renderPages($progress);
+            $this->renderSpecialFiles($progress);
+            $this->copyAssets();
+            $this->writeRedirects();
+            $this->write(self::MARKER, json_encode([
+                'built_at' => now()->toIso8601String(),
+                'url' => $this->baseUrl,
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+
+            $this->swap($output);
+        } catch (Throwable $e) {
+            File::deleteDirectory($this->tmp);
+
+            throw $e;
+        } finally {
+            app()->forgetInstance('zeems.static_build');
+            URL::forceRootUrl(null);
+            URL::forceScheme(null);
+            URL::setRequest($originalRequest);
+            app()->setLocale($originalLocale);
+        }
+
+        $result = new BuildResult($output, $this->baseUrl, $pages, $this->files, microtime(true) - $started, $this->warnings);
+        StaticSite::recordBuild($result);
+
+        return $result;
+    }
+
+    private function renderPages(?callable $progress): int
+    {
+        $this->savePath('/', $this->pages->home($this->request('/')), $progress);
+        $count = 1;
+
+        $pages = Page::query()->published()->where('is_home', false)->orderBy('slug')->get();
+
+        foreach ($pages as $page) {
+            $this->savePath($page->path(), $this->pages->show($this->request($page->path()), $page->slug), $progress);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    private function renderSpecialFiles(?callable $progress): void
+    {
+        // Static hosts (Netlify, Cloudflare Pages, GitHub Pages, …) serve 404.html for missing paths.
+        $notFound = '/zeems-404-'.bin2hex(random_bytes(6));
+        $response = $this->pages->show($this->request($notFound), ltrim($notFound, '/'));
+        $this->write('404.html', $response->getContent());
+        $progress && $progress('/404.html');
+
+        foreach (['sitemap.xml' => 'sitemap', 'robots.txt' => 'robots'] as $file => $method) {
+            URL::setRequest($this->request('/'.$file));
+            $this->write($file, $this->seoFiles->{$method}()->getContent());
+            $progress && $progress('/'.$file);
+        }
+
+        $favicon = public_path('favicon.ico');
+        if (is_file($favicon)) {
+            File::copy($favicon, $this->tmp.'/favicon.ico');
+            $this->files++;
+        }
+    }
+
+    private function copyAssets(): void
+    {
+        $theme = $this->themes->active();
+        $assets = $this->themes->path($theme, 'assets');
+
+        if (is_dir($assets)) {
+            File::copyDirectory($assets, $this->tmp.'/themes/'.$theme);
+            $this->files += count(File::allFiles($assets));
+        }
+    }
+
+    /**
+     * Static hosts cannot run code, so redirects are written two ways:
+     * a _redirects file (Netlify, Cloudflare Pages) and an HTML page at the old
+     * address that forwards the visitor (everywhere else).
+     */
+    private function writeRedirects(): void
+    {
+        $lines = [];
+
+        foreach (Redirect::query()->orderBy('from_path')->get() as $redirect) {
+            $to = $redirect->to_path;
+            $lines[] = "{$redirect->from_path} {$to} {$redirect->status_code}";
+
+            $file = $this->fileFor($redirect->from_path);
+
+            if (is_file($this->tmp.'/'.$file)) {
+                $this->warnings[] = "Redirect from {$redirect->from_path} skipped: a page lives at that address.";
+
+                continue;
+            }
+
+            $target = str_starts_with($to, '/') ? $this->baseUrl.$to : $to;
+            $this->write($file, view('static.redirect', ['url' => $target])->render());
+        }
+
+        if ($lines) {
+            $this->write('_redirects', implode("\n", $lines)."\n");
+        }
+    }
+
+    private function savePath(string $path, Response $response, ?callable $progress): void
+    {
+        if ($response->getStatusCode() !== 200) {
+            throw new RuntimeException("Rendering {$path} returned HTTP {$response->getStatusCode()}.");
+        }
+
+        $this->write($this->fileFor($path), (string) $response->getContent());
+        $progress && $progress($path);
+    }
+
+    /** "/" → index.html, "/about" → about/index.html, so URLs need no ".html". */
+    private function fileFor(string $path): string
+    {
+        $path = trim($path, '/');
+
+        if ($path === '' || str_contains($path, '..')) {
+            return 'index.html';
+        }
+
+        return $path.'/index.html';
+    }
+
+    private function write(string $file, string $contents): void
+    {
+        $target = $this->tmp.'/'.$file;
+        File::ensureDirectoryExists(dirname($target));
+        File::put($target, $contents);
+        $this->files++;
+    }
+
+    private function request(string $path): Request
+    {
+        $request = Request::create($this->baseUrl.$path, 'GET');
+        URL::setRequest($request);
+
+        return $request;
+    }
+
+    /** Refuse to replace a folder ZeeMS did not create. */
+    private function guardOutput(string $output): void
+    {
+        if (is_dir($output) && ! is_file($output.'/'.self::MARKER) && count(scandir($output)) > 2) {
+            throw new RuntimeException("{$output} already exists and was not created by ZeeMS. Empty it, or set ZEEMS_STATIC_PATH to another folder.");
+        }
+    }
+
+    private function swap(string $output): void
+    {
+        $old = $output.'.old-'.bin2hex(random_bytes(4));
+
+        if (is_dir($output)) {
+            rename($output, $old);
+        }
+
+        rename($this->tmp, $output);
+
+        if (is_dir($old)) {
+            File::deleteDirectory($old);
+        }
+    }
+}

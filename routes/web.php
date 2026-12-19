@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Front;
 use App\Http\Controllers\Install\InstallController;
 use App\Http\Middleware\EnsureNotInstalled;
+use App\Http\Middleware\MarkStaticPreview;
 use App\Http\Middleware\SetInstallerLocale;
 use App\Http\Middleware\SetSiteLocale;
 use Illuminate\Support\Facades\Route;
@@ -43,11 +44,14 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::resource('redirects', Admin\RedirectController::class)->only(['index', 'store', 'destroy']);
         Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::get('publish', [Admin\PublishController::class, 'show'])->name('publish.show');
+        Route::post('publish', [Admin\PublishController::class, 'build'])->name('publish.build');
+        Route::get('publish/download', [Admin\PublishController::class, 'download'])->name('publish.download');
     });
 });
 
 // Public site. The catch-all page route must stay last.
-Route::middleware(SetSiteLocale::class)->group(function () {
+Route::middleware([SetSiteLocale::class, MarkStaticPreview::class])->group(function () {
     Route::get('sitemap.xml', [Front\SeoFilesController::class, 'sitemap'])->name('sitemap');
     Route::get('robots.txt', [Front\SeoFilesController::class, 'robots'])->name('robots');
     Route::get('themes/{theme}/{path}', Front\ThemeAssetController::class)->where('path', '.*')->name('theme.asset');

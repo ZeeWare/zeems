@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Installer\InstallState;
+use App\Static\StaticSite;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\File;
 
@@ -22,7 +23,10 @@ abstract class TestCase extends BaseTestCase
         config([
             'zeems.lock_path' => $this->tempDir.'/installed.json',
             'zeems.env_path' => $this->tempDir.'/.env',
+            'zeems.static.path' => $this->tempDir.'/static',
         ]);
+
+        StaticSite::resetQueue();
     }
 
     protected function tearDown(): void

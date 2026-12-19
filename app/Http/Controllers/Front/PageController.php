@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Seo\SeoMeta;
+use App\Support\Viewer;
 use App\Theme\ThemeManager;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -61,6 +62,6 @@ class PageController extends Controller
     /** Published pages, plus drafts for signed-in staff, who can preview them. */
     private function pages(Request $request)
     {
-        return Page::query()->when(! $request->user(), fn ($q) => $q->published());
+        return Page::query()->when(! Viewer::isStaff(), fn ($q) => $q->published());
     }
 }

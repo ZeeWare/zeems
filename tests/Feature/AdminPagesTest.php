@@ -24,7 +24,7 @@ class AdminPagesTest extends TestCase
 
     public function test_admin_pages_require_sign_in(): void
     {
-        foreach (['/admin/pages', '/admin/pages/create', '/admin/redirects', '/admin/settings'] as $url) {
+        foreach (['/admin/pages', '/admin/pages/create', '/admin/redirects', '/admin/settings', '/admin/publish'] as $url) {
             $this->get($url)->assertRedirect(route('admin.login'));
         }
     }
@@ -34,7 +34,7 @@ class AdminPagesTest extends TestCase
         $page = Page::factory()->create();
         Redirect::create(['from_path' => '/a', 'to_path' => '/b']);
 
-        foreach (['/admin', '/admin/pages', '/admin/pages/create', "/admin/pages/{$page->id}/edit", '/admin/redirects', '/admin/settings'] as $url) {
+        foreach (['/admin', '/admin/pages', '/admin/pages/create', "/admin/pages/{$page->id}/edit", '/admin/redirects', '/admin/settings', '/admin/publish'] as $url) {
             $this->actingAs($this->user)->get($url)->assertOk();
         }
     }
@@ -112,6 +112,7 @@ class AdminPagesTest extends TestCase
                 'site_name' => 'New name',
                 'site_tagline' => 'Tagline',
                 'theme' => 'zee-starter',
+                'site_mode' => 'dynamic',
                 'ga4_measurement_id' => ' g-abc123xyz ',
                 'ga4_consent_mode' => '1',
                 'ga4_exclude_signed_in' => '0',
