@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Content;
+
+use App\Models\ContentType;
+use App\Models\Page;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Checks a content type as the admin sends it: names, address, settings and
+ * the list of fields.
+ */
+final class ContentTypeInput
+{
+    public const HANDLE_PATTERN = '/^[a-z][a-z0-9_]{0,49}$/';
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{handle?: string, name: string, name_plural: string, prefix: string, fields: list<array<string, mixed>>, settings: array<string, mixed>}
+     *
+     * @throws ValidationException
+     */
+    public static function validate(array $input, ?ContentType $type = null): array
+    {
+        $input['prefix'] = strtolower(trim((string) ($input['prefix'] ?? ''), '/ '));
+        $fields = array_values(array_filter((array) ($input['fields'] ?? []), fn ($f) => is_array($f) && (filled($f['key'] ?? null) || filled($f['label'] ?? null))));
+        $input['fields'] = $fields;
+
+        $rules = [
+            'name' => ['required', 'string', 'max:100'],
+            'name_plural' => ['required', 'string', 'max:100'],
+            'prefix' => [
+                'required', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                Rule::notIn(Page::RESERVED_SLUGS),
+                Rule::unique('content_types', 'prefix')->ignore($type?->id),
+                // Not the address of a page.
+                function ($attribute, $value, $fail) {
+                    if (Page::query()->where('slug', $value)->exists()) {
+                        $fail(__('admin.content.errors.prefix_is_page'));
+                    }
+                },
+            ],
+            'fields' => ['array', 'max:50'],
+            'fields.*.key' => ['required', 'string', 'regex:'.Field::KEY_PATTERN, 'distinct'],
+            'fields.*.label' => ['required', 'string', 'max:100'],
+            'fields.*.type' => ['required', Rule::in(Field::TYPES)],
+            'fields.*.hint' => ['nullable', 'string', 'max:300'],
+            'fields.*.schema' => ['nullable', 'string', 'regex:/^[a-zA-Z]{1,50}$/'],
+            'fields.*.options' => ['nullable'],
+            'settings.per_page' => ['nullable', 'integer', 'between:1,100'],
+            'settings.sort_direction' => ['nullable', 'in:asc,desc'],
+            'settings.schema_type' => ['nullable', Rule::in(ContentType::SCHEMA_TYPES)],
+        ];
+
+        if ($type === null) {
+            $rules['handle'] = ['required', 'string', 'regex:'.self::HANDLE_PATTERN, Rule::unique('content_types', 'handle')];
+        }
+
+        $data = Validator::make($input, $rules, [], [
+            'fields.*.key' => __('admin.content.field_key'),
+            'fields.*.label' => __('admin.content.field_label'),
+        ])->validate();
+
+        $clean = [];
+        foreach ($fields as $i => $field) {
+            $options = self::options($field['options'] ?? null);
+
+            if ($field['type'] === 'select' && $options === []) {
+                throw ValidationException::withMessages(["fields.$i.options" => __('admin.content.errors.options', ['field' => $field['label']])]);
+            }
+
+            $clean[] = Field::fromArray([
+                'key' => $field['key'],
+                'type' => $field['type'],
+                'label' => trim($field['label']),
+                'required' => filter_var($field['required'] ?? false, FILTER_VALIDATE_BOOL),
+                'hint' => trim((string) ($field['hint'] ?? '')),
+                'options' => $options,
+                'schema' => filled($field['schema'] ?? null) ? $field['schema'] : null,
+            ])->toArray();
+        }
+
+        $settings = (array) ($input['settings'] ?? []);
+        $keys = array_column($clean, 'key');
+        $sortBy = (string) ($settings['sort_by'] ?? 'published_at');
+
+        $result = [
+            'name' => trim($data['name']),
+            'name_plural' => trim($data['name_plural']),
+            'prefix' => $data['prefix'],
+            'fields' => $clean,
+            'settings' => [
+                'blocks' => filter_var($settings['blocks'] ?? false, FILTER_VALIDATE_BOOL),
+                'archive' => filter_var($settings['archive'] ?? false, FILTER_VALIDATE_BOOL),
+                'per_page' => (int) ($settings['per_page'] ?? ContentType::DEFAULTS['per_page']),
+                'sort_by' => in_array($sortBy, ['published_at', 'title', ...$keys], true) ? $sortBy : 'published_at',
+                'sort_direction' => ($settings['sort_direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc',
+                'hide_past' => filter_var($settings['hide_past'] ?? false, FILTER_VALIDATE_BOOL),
+                'schema_type' => $settings['schema_type'] ?? null ?: null,
+            ],
+        ];
+
+        if ($type === null) {
+            $result['handle'] = $data['handle'];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Options for a select field: an array, or text with one per line as
+     * "value|Label" (or just "Label").
+     *
+     * @return array<string, string>
+     */
+    public static function options(mixed $value): array
+    {
+        if (is_array($value)) {
+            return array_filter(array_map(fn ($label) => trim((string) $label), $value), fn ($label) => $label !== '');
+        }
+
+        $options = [];
+        foreach (preg_split('/\R/', (string) $value) as $line) {
+            if (($line = trim($line)) === '') {
+                continue;
+            }
+
+            [$key, $label] = str_contains($line, '|') ? array_map('trim', explode('|', $line, 2)) : [Str::slug($line, '_'), $line];
+            if ($key !== '' && $label !== '') {
+                $options[$key] = $label;
+            }
+        }
+
+        return $options;
+    }
+
+    /** Options as the form shows them: "value|Label" per line. */
+    public static function optionsText(array $options): string
+    {
+        return implode("\n", array_map(fn ($key, $label) => "{$key}|{$label}", array_keys($options), $options));
+    }
+}

@@ -132,7 +132,7 @@ live på samma sätt som schemalagda sidor.
 
 ## Faser
 
-### Fas 1: grunden (påbörjas nu)
+### Fas 1: grunden (klar)
 
 1. Tabeller, modeller och fälttyperna ovan.
 2. Innehållstyper i admin, med fältbyggare och fem färdiga mallar.
@@ -144,6 +144,15 @@ live på samma sätt som schemalagda sidor.
 7. Blocket "Lista med innehåll".
 8. MCP-verktyg och resurs för typer och poster.
 9. Tester och dokumentation.
+
+Så blev det, där det skiljer sig från planen:
+
+- Fälttyperna är en klass, `App\Content\Field`, med en gren per typ. Det blev
+  enklare än en klass per typ, och plugins kan få registrera egna typer i fas 2.
+- Teman som saknar `entry` och `archive` (även de som gjordes före
+  innehållstyperna) får ZeeMS egna mallar i `resources/views/content/`.
+- Valutan för `price` tas från fältet med `priceCurrency`, annars SEK.
+- Fältvärdena är också sorterbara efter text, nummer och val, inte bara datum.
 
 ### Fas 2: koppla ihop innehåll
 

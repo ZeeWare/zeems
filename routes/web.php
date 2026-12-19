@@ -51,6 +51,15 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::middleware('can:'.Permission::PAGES_CREATE)->group(function () {
             Route::match(['post', 'put'], 'pages/preview', [Admin\PageController::class, 'preview'])->name('pages.preview');
             Route::resource('pages', Admin\PageController::class)->except('show');
+            Route::prefix('content/{contentType:handle}')->name('entries.')->scopeBindings()->group(function () {
+                Route::get('/', [Admin\EntryController::class, 'index'])->name('index');
+                Route::get('create', [Admin\EntryController::class, 'create'])->name('create');
+                Route::post('/', [Admin\EntryController::class, 'store'])->name('store');
+                Route::match(['post', 'put'], 'preview', [Admin\EntryController::class, 'preview'])->name('preview');
+                Route::get('{entry}/edit', [Admin\EntryController::class, 'edit'])->name('edit');
+                Route::put('{entry}', [Admin\EntryController::class, 'update'])->name('update');
+                Route::delete('{entry}', [Admin\EntryController::class, 'destroy'])->name('destroy');
+            });
             Route::post('proposals/{proposal}/apply', [Admin\PageProposalController::class, 'apply'])->name('proposals.apply');
             Route::post('proposals/{proposal}/discard', [Admin\PageProposalController::class, 'discard'])->name('proposals.discard');
         });
@@ -94,6 +103,9 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
             Route::put('{plugin}/settings', [Admin\PluginController::class, 'saveSettings'])->name('settings.update');
             Route::delete('{plugin}', [Admin\PluginController::class, 'destroy'])->name('destroy');
         });
+
+        Route::resource('content-types', Admin\ContentTypeController::class)->except('show')
+            ->middleware('can:'.Permission::CONTENT_TYPES_MANAGE);
 
         Route::middleware('can:'.Permission::THEMES_MANAGE)->prefix('themes')->name('themes.')->group(function () {
             Route::get('/', [Admin\ThemeController::class, 'index'])->name('index');

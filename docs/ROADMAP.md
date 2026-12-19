@@ -24,14 +24,44 @@ i den ordning det ska byggas.
   allt AI:n gör, granskning av ändringar på publicerade sidor, verktyg från
   plugins och förslag från butiken som en administratör godkänner (se
   [MCP.md](MCP.md))
+- Egna innehållstyper, fas 1: typer med egna fält skapas i admin (fem färdiga
+  mallar), poster med roller och granskning, post- och arkivsidor, schema.org
+  från fälten, sitemap, statiska byggen, blocket "Lista med innehåll" och
+  MCP-verktyg (se [INNEHALLSTYPER.md](INNEHALLSTYPER.md))
 
 ## Nästa
 
-Inget är bestämt i detalj än. Förslag:
+### 1. Uppdatera ZeeMS från admin
+
+Som i WordPress: när en ny version av ZeeMS finns visar admin det, med vad
+som är nytt, och en administratör uppdaterar med ett klick, utan FTP eller
+terminal.
+
+- **Kolla efter nya versioner** dagligen (som butiken gör för plugins och
+  teman), och visa det på översikten och i menyn. Säkerhetsuppdateringar märks
+  tydligt.
+- **Signerade releaser**: samma SHA-256 och Ed25519 som i butiken, så att bara
+  officiella releaser installeras.
+- **Säkert genomförande**: underhållsläge medan filerna byts, en kopia av
+  nuvarande version, migrationer, rensning av cachar, en kontroll att sidan
+  svarar efteråt, och automatisk återställning om något går fel.
+- **Kompatibilitet**: varna i förväg för plugins och teman som inte fungerar
+  med den nya versionen, och för PHP-versionen.
+- **Automatiska uppdateringar** som val: säkerhetsuppdateringar och
+  felrättningar (1.2.3 → 1.2.4) direkt, större versioner manuellt.
+- **Terminal**: `php artisan zeems:self-update`.
+- **Installationer med Composer** eller Git uppdateras på sitt sätt; admin
+  visar då bara att en ny version finns och hur man uppdaterar.
+
+### 2. Egna innehållstyper, fas 2
+
+Relationsfält, kategorier och taggar, filter i arkiven, förslag för
+AI-ändringar på publicerade poster, typer i teman och plugins, och RSS-flöden
+(se [INNEHALLSTYPER.md](INNEHALLSTYPER.md)).
+
+### Sedan
 
 - Flerspråkiga webbplatser
-- Egna innehållstyper och fält (t.ex. inlägg, produkter, evenemang): pågår,
-  se [INNEHALLSTYPER.md](INNEHALLSTYPER.md)
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)

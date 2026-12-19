@@ -37,7 +37,7 @@
     </div>
 
     <input type="hidden" name="blocks" data-blocks-input>
-    <button type="submit" hidden formaction="{{ route('admin.pages.preview') }}" formtarget="zeems-preview" formnovalidate data-blocks-preview-submit></button>
+    <button type="submit" hidden formaction="{{ $previewUrl ?? route('admin.pages.preview') }}" formtarget="zeems-preview" formnovalidate data-blocks-preview-submit></button>
 </section>
 
 <script>

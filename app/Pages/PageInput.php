@@ -4,6 +4,7 @@ namespace App\Pages;
 
 use App\Auth\Permission;
 use App\Blocks\BlockRenderer;
+use App\Models\ContentType;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
@@ -42,6 +43,8 @@ final class PageInput
             'slug' => [
                 'required', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 Rule::notIn(Page::RESERVED_SLUGS),
+                // The address of a content type's archive.
+                Rule::notIn(ContentType::prefixes()),
                 Rule::unique('pages', 'slug')->ignore($page?->id),
             ],
             'blocks' => ['nullable', 'string'],

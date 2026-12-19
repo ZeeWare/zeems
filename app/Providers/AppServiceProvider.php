@@ -6,6 +6,8 @@ use App\Auth\Permission;
 use App\Blocks\BlockRegistry;
 use App\Blocks\Types;
 use App\Media\MediaManager;
+use App\Models\ContentType;
+use App\Models\Entry;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Redirect;
@@ -40,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
             foreach ([
                 Types\TextBlock::class, Types\HeadingBlock::class, Types\ImageBlock::class,
                 Types\ButtonBlock::class, Types\QuoteBlock::class, Types\FaqBlock::class,
-                Types\EmbedBlock::class, Types\DividerBlock::class, Types\HtmlBlock::class,
+                Types\EmbedBlock::class, Types\DividerBlock::class, Types\HtmlBlock::class, Types\EntriesBlock::class,
             ] as $type) {
                 $registry->register(new $type);
             }
@@ -56,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Settings are memoized per request; start each application fresh.
         Setting::flush();
+        ContentType::flushCache();
 
         // The MCP server: per token (or address, before authentication).
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute((int) config('zeems.mcp.per_minute', 120))
@@ -71,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
         Blade::if('staff', fn () => Viewer::isStaff());
 
         // Static mode: rebuild when anything that appears on the site changes.
-        foreach ([Page::class, Redirect::class, Media::class] as $model) {
+        foreach ([Page::class, Redirect::class, Media::class, Entry::class, ContentType::class] as $model) {
             $model::saved(fn () => StaticSite::contentChanged());
             $model::deleted(fn () => StaticSite::contentChanged());
         }

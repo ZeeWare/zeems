@@ -4,6 +4,7 @@ namespace App\Static;
 
 use App\Http\Controllers\Front\PageController;
 use App\Http\Controllers\Front\SeoFilesController;
+use App\Models\ContentType;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\Setting;
@@ -113,6 +114,25 @@ class StaticSiteBuilder
         foreach ($pages as $page) {
             $this->savePath($page->path(), $this->pages->show($this->request($page->path()), $page->slug), $progress);
             $count++;
+        }
+
+        // Content types: every archive page and every published entry.
+        foreach (ContentType::cached() as $type) {
+            if ($type->hasArchive()) {
+                $pages = max(1, (int) ceil($type->listed()->count() / $type->perPage()));
+
+                for ($page = 1; $page <= $pages; $page++) {
+                    $path = $type->path($page);
+                    $this->savePath($path, $this->pages->show($this->request($path), ltrim($path, '/')), $progress);
+                    $count++;
+                }
+            }
+
+            foreach ($type->entries()->published()->orderBy('slug')->get() as $entry) {
+                $entry->setRelation('contentType', $type);
+                $this->savePath($entry->path(), $this->pages->show($this->request($entry->path()), ltrim($entry->path(), '/')), $progress);
+                $count++;
+            }
         }
 
         return $count;

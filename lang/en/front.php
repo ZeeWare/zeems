@@ -24,4 +24,14 @@ return [
         'notice' => 'The video loads from :provider when you press play.',
         'watch' => 'Watch the video on :provider',
     ],
+    'yes' => 'Yes',
+    'archive' => [
+        'page' => 'page :page',
+        'empty' => 'Nothing here yet.',
+        'pages' => 'Pages',
+        'newer' => 'Newer',
+        'older' => 'Older',
+        'page_of' => 'Page :page of :last',
+        'all' => 'All :name',
+    ],
 ];

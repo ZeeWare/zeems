@@ -51,6 +51,11 @@ class PageController extends Controller
             return response()->view('theme::page', ['page' => $page, 'seo' => SeoMeta::forPage($page)]);
         }
 
+        // Entries and archives of content types.
+        if ($response = app(EntryController::class)->resolve($request, $slug)) {
+            return $response;
+        }
+
         if ($redirect = Redirect::findFor($path)) {
             $redirect->recordHit();
 

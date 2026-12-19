@@ -106,6 +106,7 @@ Admin pages extend the admin layout: `@extends('admin.layout')`.
 | `admin.dashboard` | output | `[]` |
 | `front.not_found` | action | `Request` (dynamic mode only) |
 | `page.html` | filter | `string $html, Page $page` |
+| `entry.html` | filter | `string $html, Entry $entry` (entries of content types) |
 | `static.files` | filter | `array $files` (path ⇒ contents) |
 
 Laravel's own events work too, for example `Page::saved(…)`.

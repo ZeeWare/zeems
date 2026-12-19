@@ -24,4 +24,14 @@ return [
         'notice' => 'Videon laddas från :provider när du trycker på play.',
         'watch' => 'Se videon på :provider',
     ],
+    'yes' => 'Ja',
+    'archive' => [
+        'page' => 'sida :page',
+        'empty' => 'Här finns inget än.',
+        'pages' => 'Sidor',
+        'newer' => 'Nyare',
+        'older' => 'Äldre',
+        'page_of' => 'Sida :page av :last',
+        'all' => 'Alla :name',
+    ],
 ];

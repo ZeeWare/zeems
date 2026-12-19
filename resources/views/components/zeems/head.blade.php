@@ -11,6 +11,12 @@
 @if ($seo->canonical)
 <link rel="canonical" href="{{ $seo->canonical }}">
 @endif
+@if ($seo->prev)
+<link rel="prev" href="{{ $seo->prev }}">
+@endif
+@if ($seo->next)
+<link rel="next" href="{{ $seo->next }}">
+@endif
 <meta name="robots" content="{{ $seo->noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large' }}">
 <meta property="og:type" content="{{ $seo->type }}">
 <meta property="og:title" content="{{ $seo->title }}">

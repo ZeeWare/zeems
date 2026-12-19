@@ -20,6 +20,8 @@ HTML on publish).
   when an address changes, a redirect manager and an SEO health panel
 - **Google Analytics 4** with Consent Mode v2 and a built-in cookie banner,
   and **statistics in the admin** from the GA4 Data API (see below)
+- **Content types** besides pages, such as news, events, products or a team,
+  each with its own fields, address, list and search engine data (see below)
 - **Themes** in `themes/`, with the `zee-starter` theme included: installed
   from a zip, previewed on your own site and then activated (see below)
 - **A plugin and theme store** in the admin: search, install with one click,
@@ -64,6 +66,32 @@ Blocks are stored as JSON in `pages.blocks`. Each block type is a class in
 fields, and the server checks and cleans what it receives. Links must be
 paths, `https://`, `mailto:` or `tel:`.
 
+## Content types
+
+Under **Content types**, administrators create kinds of content besides pages:
+news, events, products, team members, case studies (five templates to start
+from) or anything else. Each has:
+
+- **its own fields**: text, long text, Markdown, number, date, date and time,
+  yes/no, choice, link, email and image, required or not. Values are stored as
+  JSON, so adding a type or a field needs no database change;
+- **its own address**: `/events` lists the entries, sorted and split into
+  pages (`/events/page/2`), and `/events/spring-concert` is one entry. Past
+  events can be hidden automatically;
+- **its own menu item** in the admin, with the same editor, roles, review,
+  SEO fields and Google preview as pages, and the block editor if wanted;
+- **schema.org data from its fields**: the type is an `Event`, `Product`,
+  `BlogPosting`, `Person` …, and each field can be mapped to a property such
+  as `startDate`, `location` or `price` (prices become an `Offer`);
+- a place in `sitemap.xml`, static builds, redirects when an address changes,
+  and the MCP server (`create_entry` and friends).
+
+The **List of content** block shows the latest or next entries of a type on
+any page. Themes use `entry.blade.php` and `archive.blade.php` (or
+`entry-<handle>` and `archive-<handle>` for one type), with
+`$entry->field('start')`, `$entry->display('start')` and `$entry->fieldList()`.
+See [docs/INNEHALLSTYPER.md](docs/INNEHALLSTYPER.md) for the plan (in Swedish).
+
 ## Statistics
 
 The admin shows your Google Analytics 4 numbers: users, sessions, views,
@@ -93,7 +121,7 @@ password empty and ZeeMS makes one that is shown once, to hand over.
 
 | Role | Can |
 | --- | --- |
-| Administrator | everything: users, settings, plugins, themes, the store, AI tokens and their log, the statistics connection, where the site is sent |
+| Administrator | everything: users, settings, content types, plugins, themes, the store, AI tokens and their log, the statistics connection, where the site is sent |
 | Editor | all content: write, review and publish every page, media, redirects, build and send the site |
 | Author | write their own pages and send them for review, upload images |
 | Analyst | see the overview and the statistics |

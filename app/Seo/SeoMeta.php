@@ -11,6 +11,11 @@ use App\Models\Setting;
  */
 final class SeoMeta
 {
+    /** The previous and next page of a list, for rel="prev" and rel="next". */
+    public ?string $prev = null;
+
+    public ?string $next = null;
+
     /**
      * @param  list<array<string, mixed>>  $jsonLd
      */

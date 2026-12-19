@@ -31,6 +31,11 @@
         @can('pages.create')
             <a href="{{ route('admin.pages.index') }}" @class(['active' => request()->routeIs('admin.pages.*')])>{{ __('admin.nav.pages') }}</a>
         @endcan
+        @can('pages.create')
+            @foreach (\App\Models\ContentType::cached() as $navType)
+                <a href="{{ route('admin.entries.index', $navType) }}" @class(['active' => request()->routeIs('admin.entries.*') && request()->route('contentType')?->is($navType)])>{{ $navType->name_plural }}</a>
+            @endforeach
+        @endcan
         @can('media.upload')
             <a href="{{ route('admin.media.index') }}" @class(['active' => request()->routeIs('admin.media.*')])>{{ __('admin.nav.media') }}</a>
         @endcan
@@ -50,6 +55,9 @@
         @endforeach
         @can('plugins.manage')
             <a href="{{ route('admin.plugins.index') }}" @class(['active' => request()->routeIs('admin.plugins.index', 'admin.plugins.settings')])>{{ __('admin.nav.plugins') }}</a>
+        @endcan
+        @can('content_types.manage')
+            <a href="{{ route('admin.content-types.index') }}" @class(['active' => request()->routeIs('admin.content-types.*')])>{{ __('admin.nav.content_types') }}</a>
         @endcan
         @can('themes.manage')
             <a href="{{ route('admin.themes.index') }}" @class(['active' => request()->routeIs('admin.themes.*')])>{{ __('admin.nav.themes') }}</a>

@@ -1,0 +1,47 @@
+{{--
+    One entry of a content type. A theme can have its own template per type:
+    entry-<handle>.blade.php, e.g. entry-event.blade.php.
+    $entry->field('key') is a field's value, $entry->display('key') the value
+    formatted for visitors, and $entry->fieldList() all filled-in fields.
+--}}
+@extends('theme::layout')
+
+@section('content')
+    <article class="page entry entry-{{ $type->handle }}">
+        @staff
+            <div class="staff-bar">
+                @unless ($entry->isPublished())<span>{{ __('front.draft') }}</span>@endunless
+                @can('update', $entry)
+                    <a href="{{ route('admin.entries.edit', [$type, $entry]) }}">{{ __('front.edit') }}</a>
+                @endcan
+            </div>
+        @endstaff
+
+        @if ($type->hasArchive())
+            <p class="entry-type"><a href="{{ url($type->path()) }}">{{ $type->name_plural }}</a></p>
+        @endif
+        <h1>{{ $entry->title }}</h1>
+
+        @php($fields = array_filter($entry->fieldList(), fn ($f) => ! in_array($f['field']->type, ['markdown', 'textarea', 'image'], true)))
+        @if ($image = $entry->image())
+            <figure class="entry-image">{!! app(\App\Media\ResponsiveImages::class)->enhance('<img src="'.e($image).'" alt="'.e($entry->title).'">') !!}</figure>
+        @endif
+        @if ($fields)
+            <dl class="entry-facts">
+                @foreach ($fields as $item)
+                    <dt>{{ $item['field']->label }}</dt>
+                    <dd>{{ $item['display'] }}</dd>
+                @endforeach
+            </dl>
+        @endif
+
+        <div class="prose">
+            @foreach ($entry->fieldList() as $item)
+                @if (in_array($item['field']->type, ['markdown', 'textarea'], true))
+                    <div class="entry-text entry-{{ $item['field']->key }}">{{ $item['display'] }}</div>
+                @endif
+            @endforeach
+            {!! $entry->html() !!}
+        </div>
+    </article>
+@endsection

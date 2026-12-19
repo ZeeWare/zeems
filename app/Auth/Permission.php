@@ -38,10 +38,13 @@ final class Permission
     /** Install, preview, activate and delete themes. */
     public const THEMES_MANAGE = 'themes.manage';
 
+    /** Create and change content types and their fields. */
+    public const CONTENT_TYPES_MANAGE = 'content_types.manage';
+
     public const ALL = [
         self::PAGES_CREATE, self::PAGES_EDIT_ANY, self::PAGES_PUBLISH,
         self::MEDIA_UPLOAD, self::MEDIA_MANAGE_ANY, self::REDIRECTS_MANAGE,
         self::SITE_PUBLISH, self::DEPLOY_CONFIGURE, self::ANALYTICS_VIEW,
-        self::SETTINGS_MANAGE, self::USERS_MANAGE, self::PLUGINS_MANAGE, self::THEMES_MANAGE,
+        self::SETTINGS_MANAGE, self::USERS_MANAGE, self::PLUGINS_MANAGE, self::THEMES_MANAGE, self::CONTENT_TYPES_MANAGE,
     ];
 }

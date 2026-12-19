@@ -69,6 +69,7 @@ The log keeps 90 days (`model:prune` in the scheduler).
 | Area | Tools | Permission |
 | --- | --- | --- |
 | Pages | `list_pages`, `get_page`, `create_page`, `update_page`, `delete_page`, `list_block_types` | `pages.create` (and the page policy) |
+| Content types | `list_content_types`, `list_entries`, `get_entry`, `create_entry`, `update_entry`, `delete_entry` | `pages.create` (and the entry policy) |
 | Media | `list_media`, `upload_media` (https:// URL or base64), `update_media` (alt text), `delete_media` | `media.upload` |
 | Redirects | `list_redirects`, `create_redirect`, `delete_redirect` | `redirects.manage` |
 | SEO | `seo_report` | everyone |
@@ -97,7 +98,7 @@ Some things are left to people on purpose:
 
 Resources give the assistant context before it changes anything:
 `zeems://site` (the site, and the user's role and permissions),
-`zeems://blocks` (block types), `zeems://pages/{id}`, `zeems://theme` and
+`zeems://blocks` (block types), `zeems://content-types`, `zeems://pages/{id}`, `zeems://theme` and
 `zeems://theme/templates/{name}`, and `zeems://analytics/overview`.
 
 Prompts are ready-made tasks a client can offer: `write_page`,

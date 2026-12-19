@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Content;
+
+use App\Auth\Permission;
+use App\Blocks\BlockRenderer;
+use App\Models\ContentType;
+use App\Models\Entry;
+use App\Models\User;
+use App\Pages\PageInput;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Checks an entry's fields, for the admin and for AI assistants, with the
+ * same rules and roles as pages.
+ */
+final class EntryInput
+{
+    public const FIELDS = [
+        'title', 'slug', 'status', 'published_at', 'fields', 'blocks',
+        'meta_title', 'meta_description', 'canonical_url', 'noindex', 'og_image',
+    ];
+
+    /**
+     * @param  array<string, mixed>  $input  "fields" by key; blocks as JSON text or a list.
+     * @return array<string, mixed> The entry's columns, ready to save.
+     *
+     * @throws ValidationException
+     */
+    public static function validate(array $input, User $user, ContentType $type, ?Entry $entry = null): array
+    {
+        $input['slug'] = filled($input['slug'] ?? null)
+            ? strtolower(trim((string) $input['slug'], '/ '))
+            : Entry::uniqueSlug($type, (string) ($input['title'] ?? ''), $entry?->id);
+
+        if (is_array($input['blocks'] ?? null)) {
+            $input['blocks'] = json_encode($input['blocks']);
+        }
+
+        $fields = is_array($input['fields'] ?? null) ? $input['fields'] : [];
+        $rules = [
+            'title' => ['required', 'string', 'max:255'],
+            'slug' => [
+                'required', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                Rule::notIn(Entry::RESERVED_SLUGS),
+                Rule::unique('entries', 'slug')->where('content_type_id', $type->id)->ignore($entry?->id),
+            ],
+            'status' => ['required', Rule::in(PageInput::allowedStatuses($user))],
+            'published_at' => ['nullable', 'date'],
+            'blocks' => ['nullable', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+            'canonical_url' => ['nullable', 'url', 'max:255'],
+            'noindex' => ['nullable', 'boolean'],
+            'og_image' => ['nullable', 'url', 'max:255'],
+        ];
+        $attributes = [];
+
+        foreach ($type->fieldList() as $field) {
+            $rules['fields.'.$field->key] = $field->rules();
+            $attributes['fields.'.$field->key] = $field->label;
+        }
+
+        $data = Validator::make(['fields' => $fields] + $input, $rules, [], $attributes)->validate();
+
+        // Values of fields the type no longer has are kept, so they come back if the field does.
+        $values = (array) ($entry?->fields ?? []);
+        foreach ($type->fieldList() as $field) {
+            $values[$field->key] = $field->clean($fields[$field->key] ?? null);
+        }
+        $data['fields'] = $values;
+
+        $data['blocks'] = $type->hasBlocks()
+            ? app(BlockRenderer::class)->sanitize($data['blocks'] ?? null)
+            : ($entry?->blocks ?? []);
+        $data['noindex'] = filter_var($input['noindex'] ?? false, FILTER_VALIDATE_BOOL);
+
+        if ($user->cannot(Permission::PAGES_PUBLISH)) {
+            $data['published_at'] = $entry?->published_at;
+        }
+
+        return $data;
+    }
+}

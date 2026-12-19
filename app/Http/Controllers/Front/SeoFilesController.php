@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use App\Models\ContentType;
 use App\Models\Page;
 use App\Seo\SeoMeta;
 use Illuminate\Http\Response;
@@ -29,6 +30,31 @@ class SeoFilesController extends Controller
                 .'    <loc>'.e($page->url())."</loc>\n"
                 .'    <lastmod>'.$page->updated_at->toAtomString()."</lastmod>\n"
                 ."  </url>\n";
+        }
+
+        // Content types: their archives and entries.
+        foreach (SeoMeta::indexingDiscouraged() ? [] : ContentType::cached() as $type) {
+            $entries = $type->entries()->published()->where('noindex', false)->orderBy('slug')->get();
+
+            if ($type->hasArchive()) {
+                $pages = max(1, (int) ceil($type->listed()->count() / $type->perPage()));
+                for ($page = 1; $page <= $pages; $page++) {
+                    $xml .= "  <url>\n    <loc>".e($type->url($page))."</loc>\n  </url>\n";
+                }
+            }
+
+            foreach ($entries as $entry) {
+                $entry->setRelation('contentType', $type);
+
+                if ($entry->canonical_url && $entry->canonical_url !== $entry->url()) {
+                    continue;
+                }
+
+                $xml .= "  <url>\n"
+                    .'    <loc>'.e($entry->url())."</loc>\n"
+                    .'    <lastmod>'.$entry->updated_at->toAtomString()."</lastmod>\n"
+                    ."  </url>\n";
+            }
         }
 
         $xml .= "</urlset>\n";

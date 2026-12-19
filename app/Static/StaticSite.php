@@ -4,6 +4,7 @@ namespace App\Static;
 
 use App\Installer\InstallState;
 use App\Jobs\BuildStaticSite;
+use App\Models\Entry;
 use App\Models\Page;
 use App\Models\Setting;
 use Illuminate\Support\Carbon;
@@ -67,7 +68,11 @@ class StaticSite
             return true;
         }
 
-        return Page::query()->published()->where('published_at', '>', Carbon::parse($last['finished_at']))->exists();
+        // Scheduled pages and entries that have gone live since.
+        $since = Carbon::parse($last['finished_at']);
+
+        return Page::query()->published()->where('published_at', '>', $since)->exists()
+            || Entry::query()->published()->where('published_at', '>', $since)->exists();
     }
 
     /**

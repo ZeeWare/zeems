@@ -13,6 +13,7 @@ class Registry
     /** The groups of core tools, each with a static register(Registry). */
     public const CORE = [
         Tools\PageTools::class,
+        Tools\EntryTools::class,
         Tools\MediaTools::class,
         Tools\RedirectTools::class,
         Tools\SiteTools::class,

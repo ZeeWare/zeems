@@ -9,7 +9,9 @@ use App\Mcp\Registry;
 use App\Mcp\Resource;
 use App\Mcp\ToolError;
 use App\Mcp\Tools\AnalyticsTools;
+use App\Mcp\Tools\EntryTools;
 use App\Mcp\Tools\PageTools;
+use App\Models\ContentType;
 use App\Models\Page;
 use App\Models\Setting;
 use App\Theme\ThemeManager;
@@ -46,6 +48,12 @@ final class Resources
             ->description('The kinds of blocks pages are made of, with their fields.')
             ->permission(Permission::PAGES_CREATE)
             ->read(fn () => PageTools::blockTypes()));
+
+        $registry->addResource(Resource::make('zeems://content-types', 'content-types')
+            ->title('Content types')
+            ->description('The kinds of content besides pages, with their fields.')
+            ->permission(Permission::PAGES_CREATE)
+            ->read(fn () => ['content_types' => array_map(fn ($t) => EntryTools::describe($t), array_values(ContentType::cached()))]));
 
         $registry->addResource(Resource::template('zeems://pages/{id}', 'page')
             ->title('Page')

@@ -3,6 +3,7 @@
 namespace App\Theme;
 
 use App\Auth\Permission;
+use App\Models\ContentType;
 use App\Models\Page;
 use App\Models\Setting;
 use App\Packages\PackageException;
@@ -198,6 +199,8 @@ class ThemeManager
                 'navigation' => Page::query()->published()
                     ->orderByDesc('is_home')->orderBy('title')
                     ->limit(8)->get(['id', 'title', 'slug', 'is_home']),
+                // Content types with an archive page, for the menu.
+                'contentTypes' => array_values(array_filter(ContentType::cached(), fn (ContentType $t) => $t->hasArchive())),
             ]);
         });
     }
