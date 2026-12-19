@@ -37,6 +37,10 @@ HTML on publish).
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
+- **Updates of ZeeMS itself** from the admin with one click: signed
+  releases, maintenance mode, migrations, a check that the site answers and
+  automatic rollback, and optional automatic bug fix releases (see
+  [docs/UPDATES.md](docs/UPDATES.md))
 - **An MCP server** so an AI assistant (Claude, or another MCP client) can do
   what the admin can, with the role of the person whose token it uses, review
   of changes to published pages, and a log of everything it does (see below)

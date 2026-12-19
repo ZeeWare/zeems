@@ -17,6 +17,9 @@ use App\Static\StaticSite;
 use App\Store\Registry;
 use App\Support\Viewer;
 use App\Theme\ThemeManager;
+use App\Updates\ProcessUpdateSteps;
+use App\Updates\ReleaseFeed;
+use App\Updates\UpdateSteps;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
@@ -33,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ThemeManager::class, fn () => new ThemeManager((string) config('zeems.themes.path')));
         $this->app->singleton(Registry::class, fn () => Registry::fromConfig());
+        $this->app->singleton(ReleaseFeed::class, fn () => ReleaseFeed::fromConfig());
+        $this->app->bind(UpdateSteps::class, ProcessUpdateSteps::class);
         $this->app->singleton(\App\Mcp\Registry::class);
         $this->app->bind(MediaManager::class, fn () => MediaManager::fromConfig());
 

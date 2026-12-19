@@ -122,6 +122,13 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
             Route::delete('{theme}', [Admin\ThemeController::class, 'destroy'])->name('destroy');
         });
 
+        Route::middleware('can:'.Permission::ZEEMS_UPDATE)->prefix('updates')->name('updates.')->controller(Admin\UpdateController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'install')->name('install');
+            Route::post('refresh', 'refresh')->name('refresh');
+            Route::put('settings', 'settings')->name('settings');
+        });
+
         // The store checks plugins.manage or themes.manage for each type.
         Route::prefix('store')->name('store.')->controller(Admin\StoreController::class)->group(function () {
             Route::get('/', 'index')->name('index');

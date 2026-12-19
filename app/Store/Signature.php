@@ -18,6 +18,15 @@ final class Signature
         return implode("\n", ['zeems-package-v1', $type->value, $slug, $version, strtolower($sha256)]);
     }
 
+    /**
+     * What is signed for a release of ZeeMS itself. Its own first line, so a
+     * signature for a plugin or theme can never pass as one for ZeeMS.
+     */
+    public static function coreMessage(string $version, string $sha256): string
+    {
+        return implode("\n", ['zeems-core-v1', $version, strtolower($sha256)]);
+    }
+
     /** @param  list<string>  $publicKeys */
     public static function verify(string $message, string $signature, array $publicKeys): bool
     {

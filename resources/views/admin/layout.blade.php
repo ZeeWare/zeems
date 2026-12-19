@@ -74,6 +74,12 @@
                 <a href="{{ route('admin.ai.index') }}" @class(['active' => request()->routeIs('admin.ai.*')])>{{ __('admin.nav.ai') }}</a>
             @endif
         @endcan
+        @can('zeems.update')
+            @php($zeemsUpdate = app(\App\Updates\CoreUpdates::class)->cached())
+            <a href="{{ route('admin.updates.index') }}" @class(['active' => request()->routeIs('admin.updates.*')])>
+                {{ __('admin.nav.updates') }}@if ($zeemsUpdate) <span @class(['nav-count', 'nav-count-alert' => $zeemsUpdate['security']]) title="{{ __($zeemsUpdate['security'] ? 'admin.updates.security_available' : 'admin.updates.available', ['version' => $zeemsUpdate['release']->version]) }}">1</span>@endif
+            </a>
+        @endcan
         @can('settings.manage')
             <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>{{ __('admin.nav.settings') }}</a>
         @endcan
