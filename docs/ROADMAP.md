@@ -40,10 +40,17 @@ i den ordning det ska byggas.
   automatiska uppdateringar av felrättningar som val, `zeems:self-update`,
   `zeems:release` för att bygga releaser, och instruktioner för Git- och
   Composer-installationer (se [UPDATES.md](UPDATES.md))
+- Flerspråkiga webbplatser, fas 1: språk i admin med huvudspråk utan
+  prefix, översättning av sidor och poster med ett klick, adresser och
+  namn per språk för innehållstyper, `hreflang`, sitemap med alla språk,
+  språkväljare i temat, statiska byggen per språk, admins språk per
+  användare och MCP-verktyg för översättning (se [FLERSPRAK.md](FLERSPRAK.md))
 
 ## Nästa
 
-- Flerspråkiga webbplatser
+- Flerspråkiga webbplatser, fas 2 och 3: inaktuella översättningar, fält som
+  är samma på alla språk, egen domän per språk med mera, se
+  [FLERSPRAK.md](FLERSPRAK.md)
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mcp\Registry;
 use App\Models\AccessToken;
 use App\Models\AiActivity;
+use App\Models\ContentType;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Proposal;
@@ -423,10 +424,54 @@ class McpTest extends TestCase
         $this->rpc($analyst, 'resources/read', ['uri' => 'zeems://pages/'.$page->id])->assertJsonPath('error.code', -32002);
 
         $prompts = array_column($this->rpc($token, 'prompts/list')->json('result.prompts'), 'name');
-        $this->assertSame(['write_page', 'improve_meta_descriptions', 'summarize_traffic'], $prompts);
+        $this->assertSame(['write_page', 'translate_page', 'missing_translations', 'improve_meta_descriptions', 'summarize_traffic'], $prompts);
         $this->assertStringContainsString('about: Opening hours', $this->rpc($token, 'prompts/get', ['name' => 'write_page', 'arguments' => ['topic' => 'Opening hours']])->json('result.messages.0.content.text'));
         $this->rpc($token, 'prompts/get', ['name' => 'write_page'])->assertJsonPath('error.code', -32602);
         $this->assertSame(['summarize_traffic'], array_column($this->rpc($analyst, 'prompts/list')->json('result.prompts'), 'name'));
+    }
+
+    public function test_languages_and_translations(): void
+    {
+        Setting::put(['site.languages' => [
+            ['code' => 'en', 'name' => 'English', 'region' => 'en-GB', 'prefix' => 'en', 'published' => true],
+            ['code' => 'sv', 'name' => 'Svenska', 'region' => 'sv-SE', 'prefix' => 'sv', 'published' => true],
+        ]]);
+        $token = $this->token(User::factory()->editor()->create());
+        $page = Page::factory()->create(['title' => 'About', 'slug' => 'about', 'status' => Page::STATUS_PUBLISHED]);
+
+        $languages = $this->ok($token, 'list_languages');
+        $this->assertSame('en', $languages['main']);
+        $this->assertSame(['en', 'sv'], array_column($languages['languages'], 'code'));
+        $this->assertContains('translate_page', array_column($this->rpc($token, 'prompts/list')->json('result.prompts'), 'name'));
+
+        $this->fails($token, 'create_translation', ['page_id' => $page->id, 'locale' => 'de', 'title' => 'Über']);
+        $this->fails($token, 'create_translation', ['page_id' => $page->id, 'locale' => 'en', 'title' => 'About']);
+
+        $result = $this->ok($token, 'create_translation', [
+            'page_id' => $page->id, 'locale' => 'sv', 'title' => 'Om oss', 'markdown' => 'Vi är ZeeMS.', 'meta_description' => 'Om oss på svenska.', 'status' => 'published',
+        ]);
+        $this->assertSame('sv', $result['page']['locale']);
+        $this->assertSame('/sv/om-oss', $result['page']['path']);
+        $this->assertSame('review', $result['page']['status'], 'Publishing waits for review when AI changes need it.');
+        $this->assertSame($page->id, $result['page']['translated_from_id']);
+        $this->assertSame('/about', $result['page']['translations']['en']['path']);
+
+        $translation = Page::query()->where('locale', 'sv')->firstOrFail();
+        $this->assertSame($page->translation_group, $translation->translation_group);
+
+        $this->fails($token, 'create_translation', ['page_id' => $page->id, 'locale' => 'sv', 'title' => 'Igen']);
+        $this->assertSame('Om oss', $this->ok($token, 'get_page', ['path' => '/sv/om-oss'])['title']);
+        $this->assertSame(['Om oss'], array_column($this->ok($token, 'list_pages', ['locale' => 'sv'])['pages'], 'title'));
+
+        // Entries keep the fields that need no translating.
+        $type = ContentType::create(['handle' => 'event', 'name' => 'Event', 'name_plural' => 'Events', 'prefix' => 'events',
+            'fields' => [['key' => 'start', 'type' => 'date', 'label' => 'Start'], ['key' => 'summary', 'type' => 'text', 'label' => 'Summary']]]);
+        $entry = $type->entries()->create(['title' => 'Concert', 'slug' => 'concert', 'status' => Page::STATUS_PUBLISHED, 'fields' => ['start' => '2027-03-01', 'summary' => 'Music']]);
+
+        $result = $this->ok($token, 'create_translation', ['entry_id' => $entry->id, 'locale' => 'sv', 'title' => 'Konsert', 'fields' => ['summary' => 'Musik']]);
+        $this->assertSame(['start' => '2027-03-01', 'summary' => 'Musik'], $result['entry']['fields']);
+        $this->assertSame('/sv/events/konsert', $result['entry']['path']);
+        $this->assertSame('draft', $result['entry']['status']);
     }
 
     public function test_plugins_add_tools(): void

@@ -1,6 +1,6 @@
 <header class="site-header">
     <div class="container header-inner">
-        <a class="brand" href="{{ url('/') }}">{{ $site['name'] }}</a>
+        <a class="brand" href="{{ $site['home'] ?? url('/') }}">{{ $site['name'] }}</a>
         @if ($navigation->count() > 1 || ($contentTypes ?? []) !== [])
             <nav aria-label="Main">
                 <ul>
@@ -17,5 +17,5 @@
                 </ul>
             </nav>
         @endif
-    </div>
+    @include('theme::partials.language-switcher')</div>
 </header>

@@ -2,6 +2,7 @@
 
 namespace App\Content;
 
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Page;
 use Illuminate\Support\Facades\Validator;
@@ -34,12 +35,13 @@ final class ContentTypeInput
             'name_plural' => ['required', 'string', 'max:100'],
             'prefix' => [
                 'required', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::notIn(Page::RESERVED_SLUGS),
-                Rule::unique('content_types', 'prefix')->ignore($type?->id),
-                // Not the address of a page.
-                function ($attribute, $value, $fail) {
-                    if (Page::query()->where('slug', $value)->exists()) {
+                Rule::notIn([...Page::RESERVED_SLUGS, ...Languages::prefixes()]),
+                // Not the address of a page or another type in the main language.
+                function ($attribute, $value, $fail) use ($type) {
+                    if (Page::query()->where('locale', Languages::defaultCode())->where('slug', $value)->exists()) {
                         $fail(__('admin.content.errors.prefix_is_page'));
+                    } elseif (self::prefixTaken($value, Languages::defaultCode(), $type)) {
+                        $fail(__('validation.unique', ['attribute' => __('admin.pages.address')]));
                     }
                 },
             ],
@@ -123,7 +125,67 @@ final class ContentTypeInput
             $result['handle'] = $data['handle'];
         }
 
+        if (array_key_exists('languages', $input)) {
+            $result['languages'] = self::languages((array) $input['languages'], $data['prefix'], $type);
+        }
+
         return $result;
+    }
+
+    /**
+     * The type's address and names in the other languages. Empty values
+     * mean the main language's.
+     *
+     * @return array<string, array{prefix?: string, name?: string, name_plural?: string}>
+     */
+    public static function languages(array $input, string $mainPrefix, ?ContentType $type = null): array
+    {
+        $languages = (array) ($type?->languages ?? []);
+
+        foreach (Languages::all() as $code => $language) {
+            if ($language->isDefault || ! is_array($input[$code] ?? null)) {
+                continue;
+            }
+
+            $row = $input[$code];
+            $prefix = strtolower(trim((string) ($row['prefix'] ?? ''), '/ '));
+            $field = "languages.$code.prefix";
+
+            if ($prefix !== '') {
+                if (! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $prefix) || strlen($prefix) > 100 || in_array($prefix, Page::RESERVED_SLUGS, true)) {
+                    throw ValidationException::withMessages([$field => __('validation.regex', ['attribute' => __('admin.pages.address').' ('.$language->name.')'])]);
+                }
+                if (self::prefixTaken($prefix, $code, $type) || Page::query()->where('locale', $code)->where('slug', $prefix)->exists()) {
+                    throw ValidationException::withMessages([$field => __('validation.unique', ['attribute' => __('admin.pages.address').' ('.$language->name.')'])]);
+                }
+            }
+
+            $clean = array_filter([
+                'prefix' => $prefix !== $mainPrefix ? $prefix : '',
+                'name' => mb_substr(trim((string) ($row['name'] ?? '')), 0, 100),
+                'name_plural' => mb_substr(trim((string) ($row['name_plural'] ?? '')), 0, 100),
+            ], fn ($value) => $value !== '');
+
+            if ($clean === []) {
+                unset($languages[$code]);
+            } else {
+                $languages[$code] = $clean;
+            }
+        }
+
+        return $languages;
+    }
+
+    /** Another type has this address in the language. */
+    private static function prefixTaken(string $prefix, string $code, ?ContentType $type): bool
+    {
+        foreach (ContentType::query()->when($type, fn ($q) => $q->whereKeyNot($type->id))->get() as $other) {
+            if ($other->prefixFor($code) === $prefix) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

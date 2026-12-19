@@ -109,8 +109,20 @@ Admin pages extend the admin layout: `@extends('admin.layout')`.
 | `page.html` | filter | `string $html, Page $page` |
 | `entry.html` | filter | `string $html, Entry $entry` (entries of content types) |
 | `static.files` | filter | `array $files` (path ⇒ contents) |
+| `translation.created` | action | `Page\|Entry $translation, Page\|Entry $source` (a new translation, before anyone has translated it) |
 
 Laravel's own events work too, for example `Page::saved(…)`.
+
+## Languages
+
+On a multilingual site (see [FLERSPRAK.md](FLERSPRAK.md)),
+`App\Languages\Languages::current()` is the language of the page being
+shown, and `Languages::all()` every language, the main one first. Each is an
+`App\Languages\Language` with `code`, `name`, `hreflang()` and
+`path('/about')` (`/en/about` in English). In a block, `$context->locale()`
+gives the language. A plugin's texts in `lang/<code>/` follow it. Pages and
+entries have a `locale`, and `translation('en')` gives one in another
+language.
 
 ## Tools for AI assistants
 

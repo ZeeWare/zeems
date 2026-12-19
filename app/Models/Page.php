@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Blocks\BlockRenderer;
+use App\Languages\Languages;
+use App\Languages\Translatable;
 use App\Plugins\Hooks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +15,7 @@ use Illuminate\Support\Str;
 class Page extends Model
 {
     use HasFactory;
+    use Translatable;
 
     public const STATUS_DRAFT = 'draft';
 
@@ -29,6 +32,7 @@ class Page extends Model
     protected $fillable = [
         'title', 'slug', 'blocks', 'status', 'is_home', 'published_at',
         'meta_title', 'meta_description', 'canonical_url', 'noindex', 'og_image', 'author_id',
+        'locale', 'translation_group', 'translated_from_id', 'source_updated_at',
     ];
 
     protected function casts(): array
@@ -38,6 +42,7 @@ class Page extends Model
             'is_home' => 'boolean',
             'noindex' => 'boolean',
             'published_at' => 'datetime',
+            'source_updated_at' => 'datetime',
         ];
     }
 
@@ -49,17 +54,18 @@ class Page extends Model
             }
         });
 
-        // Only one home page.
+        // Only one home page per language.
         static::saved(function (Page $page) {
             if ($page->is_home) {
-                static::query()->whereKeyNot($page->getKey())->where('is_home', true)->update(['is_home' => false]);
+                static::query()->whereKeyNot($page->getKey())->where('locale', $page->locale)
+                    ->where('is_home', true)->update(['is_home' => false]);
             }
         });
 
         // Keep old links working: changing a slug adds a 301 from the old path.
         static::updated(function (Page $page) {
             if ($page->wasChanged('slug') && $page->getOriginal('slug')) {
-                Redirect::remember('/'.$page->getOriginal('slug'), '/'.$page->slug);
+                Redirect::remember($page->language()->path('/'.$page->getOriginal('slug')), $page->language()->path('/'.$page->slug));
             }
         });
     }
@@ -93,10 +99,24 @@ class Page extends Model
         return $this->status === self::STATUS_PUBLISHED && (! $this->published_at || $this->published_at->isPast());
     }
 
-    /** The page's path on the site: "/" for the home page. */
+    /** The page's path on the site: "/" for the home page, "/en/about" in another language. */
     public function path(): string
     {
-        return $this->is_home ? '/' : '/'.$this->slug;
+        return $this->language()->path($this->is_home ? '/' : '/'.$this->slug);
+    }
+
+    /** A draft of this page in another language, to translate. Not saved. */
+    public function newTranslation(string $code): self
+    {
+        $copy = $this->replicate(['is_home', 'published_at', 'translated_from_id', 'source_updated_at']);
+        $copy->fill($this->translationAttributes($code) + [
+            'status' => self::STATUS_DRAFT,
+            'slug' => self::uniqueSlug($this->slug, null, $code),
+            // Its own home page, if the language has none yet.
+            'is_home' => $this->is_home && ! static::query()->where('locale', $code)->where('is_home', true)->exists(),
+        ]);
+
+        return $copy;
     }
 
     public function url(): string
@@ -141,14 +161,29 @@ class Page extends Model
         return parent::getJsonCastFlags($key) | ($key === 'blocks' ? JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE : 0);
     }
 
-    public static function uniqueSlug(string $title, ?int $ignoreId = null): string
+    /**
+     * Addresses a page in a language may not have: ZeeMS's own, the other
+     * languages' prefixes and the content types' archives.
+     *
+     * @return list<string>
+     */
+    public static function reservedSlugs(?string $code = null): array
     {
+        $code = Languages::codeOrDefault($code);
+
+        return array_values(array_unique([...self::RESERVED_SLUGS, ...Languages::prefixes(), ...ContentType::prefixes($code)]));
+    }
+
+    public static function uniqueSlug(string $title, ?int $ignoreId = null, ?string $code = null): string
+    {
+        $code = Languages::codeOrDefault($code);
         $base = Str::slug($title) ?: 'page';
         $slug = $base;
         $i = 2;
+        $reserved = self::reservedSlugs($code);
 
-        while (in_array($slug, self::RESERVED_SLUGS, true)
-            || static::query()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
+        while (in_array($slug, $reserved, true)
+            || static::query()->where('locale', $code)->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
             $slug = $base.'-'.$i++;
         }
 

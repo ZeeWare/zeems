@@ -3,6 +3,7 @@
 namespace App\Content;
 
 use App\Blocks\Types\TextBlock;
+use App\Languages\Languages;
 use App\Media\ResponsiveImages;
 use App\Models\ContentType;
 use App\Models\Entry;
@@ -335,6 +336,16 @@ final class Field
         }
 
         $found = Entry::query()->with('contentType')->published()->whereIn('id', $ids)->get()->keyBy('id');
+        $code = Languages::currentCode();
+
+        // The linked entries in the language being shown: a translation keeps
+        // its source's links, and shows the translations of what they point to.
+        if ($found->contains(fn (Entry $e) => $e->locale !== $code)) {
+            $translated = Entry::query()->with('contentType')->published()->where('locale', $code)
+                ->whereIn('translation_group', $found->pluck('translation_group')->filter()->all())
+                ->get()->keyBy('translation_group');
+            $found = $found->map(fn (Entry $e) => $e->locale === $code ? $e : ($translated[$e->translation_group] ?? null));
+        }
 
         return collect($ids)->map(fn ($id) => $found[$id] ?? null)->filter()->values();
     }

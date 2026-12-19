@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Blocks\BlockRegistry;
 use App\Blocks\BlockRenderer;
 use App\Http\Controllers\Controller;
+use App\Languages\Languages;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Proposal;
 use App\Pages\PageInput;
+use App\Plugins\Hooks;
 use App\Seo\SeoMeta;
 use App\Theme\ThemeManager;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +24,12 @@ class PageController extends Controller
     {
         $filter = in_array($request->query('filter'), ['mine', 'review', 'drafts'], true) ? $request->query('filter') : '';
         $user = $request->user();
+        // With several languages, the list shows one at a time, with a column for each of the others.
+        $locale = Languages::isMultilingual() ? Languages::codeOrDefault($request->query('locale')) : null;
 
         $pages = Page::query()
             ->with('author')
+            ->when($locale, fn ($q) => $q->where('locale', $locale))
             ->when($filter === 'mine', fn ($q) => $q->where('author_id', $user->id))
             ->when($filter === 'review', fn ($q) => $q->where(fn ($q) => $q->where('status', Page::STATUS_REVIEW)
                 ->orWhereIn('id', Proposal::query()->pending()->whereNotNull('page_id')->select('page_id'))))
@@ -37,6 +42,9 @@ class PageController extends Controller
         return view('admin.pages.index', [
             'pages' => $pages,
             'filter' => $filter,
+            'locale' => $locale,
+            'languages' => $locale ? Languages::all() : [],
+            'translations' => $locale ? Page::translationMap($pages->items()) : [],
             'filters' => [
                 '' => null,
                 'mine' => null,
@@ -48,9 +56,10 @@ class PageController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         return $this->form(new Page([
+            'locale' => Languages::codeOrDefault($request->query('locale')),
             'status' => Page::STATUS_DRAFT,
             'blocks' => [['id' => 'first', 'type' => 'text', 'data' => ['markdown' => '']]],
         ]));
@@ -90,6 +99,29 @@ class PageController extends Controller
             : redirect()->route('admin.pages.index')->with('status', $message);
     }
 
+    /** Start a translation: a draft copy of the page in another language, to translate. */
+    public function translate(Request $request, Page $page): RedirectResponse
+    {
+        $language = Languages::find((string) $request->input('locale'));
+
+        if ($language === null || $language->code === $page->locale) {
+            return back()->withErrors(['locale' => __('admin.languages.errors.unknown')]);
+        }
+
+        if ($existing = $page->translation($language->code)) {
+            return redirect()->route('admin.pages.edit', $existing)->with('status', __('admin.languages.already_translated', ['name' => $language->name]));
+        }
+
+        $translation = $page->newTranslation($language->code);
+        $translation->author_id = $request->user()->id;
+        $translation->save();
+        app(Hooks::class)->fire('translation.created', $translation, $page);
+
+        return redirect()->route('admin.pages.edit', $translation)->with('status', __('admin.languages.translated', [
+            'name' => $language->name, 'source' => $page->language()->name,
+        ]));
+    }
+
     public function destroy(Page $page): RedirectResponse
     {
         $this->authorize('delete', $page);
@@ -106,6 +138,7 @@ class PageController extends Controller
     public function preview(Request $request, ThemeManager $themes, BlockRenderer $blocks): Response
     {
         $page = new Page([
+            'locale' => Languages::codeOrDefault($request->input('locale')),
             'title' => (string) $request->input('title', ''),
             'slug' => (string) $request->input('slug', ''),
             'blocks' => $blocks->sanitize($request->input('blocks'), lenient: true),
@@ -116,6 +149,7 @@ class PageController extends Controller
         ]);
 
         $themes->activate();
+        Languages::use($page->locale);
 
         return response()
             ->view($page->is_home ? 'theme::home' : 'theme::page', [
@@ -146,6 +180,9 @@ class PageController extends Controller
             'blocks' => array_values($blocks),
             'blockTypes' => app(BlockRegistry::class)->editorSchema(),
             'libraryAlt' => $libraryAlt,
+            'translations' => $page->adminTranslations(fn (Page $p) => route('admin.pages.edit', $p)),
+            'translateUrl' => $page->exists ? route('admin.pages.translate', $page) : null,
+            'source' => $page->exists ? $page->source() : null,
             'proposals' => $page->exists ? Proposal::query()->pending()->with(['user', 'page'])->where('page_id', $page->id)->latest()->get() : collect(),
         ]);
     }

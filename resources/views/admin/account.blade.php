@@ -19,6 +19,17 @@
             </div>
             <p class="hint">{{ $user->roleEnum()->description() }}</p>
 
+            <div class="field">
+                <label for="locale">{{ __('admin.account.locale') }}</label>
+                <select id="locale" name="locale">
+                    <option value="">{{ __('admin.account.locale_site', ['name' => \App\Languages\Languages::default()->name]) }}</option>
+                    @foreach (config('zeems.locales') as $code => $name)
+                        <option value="{{ $code }}" @selected(old('locale', $user->locale) === $code)>{{ $name }}</option>
+                    @endforeach
+                </select>
+                <div class="hint">{{ __('admin.account.locale_hint') }}</div>
+            </div>
+
             <h3 class="subhead">{{ __('admin.account.password_heading') }}</h3>
             <p class="hint">{{ __('admin.account.password_hint') }}</p>
             @include('install.partials.input', ['name' => 'current_password', 'type' => 'password', 'label' => __('admin.account.current_password'), 'autocomplete' => 'current-password'])

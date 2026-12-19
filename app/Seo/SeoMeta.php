@@ -2,6 +2,8 @@
 
 namespace App\Seo;
 
+use App\Languages\Alternates;
+use App\Languages\Languages;
 use App\Models\Page;
 use App\Models\Setting;
 
@@ -18,6 +20,9 @@ final class SeoMeta
 
     /** @var list<array{title: string, url: string}> RSS feeds, for <link rel="alternate">. */
     public array $feeds = [];
+
+    /** @var array<string, string> The page in every language, by code, for hreflang and the language switcher. */
+    public array $alternates = [];
 
     /**
      * @param  list<array<string, mixed>>  $jsonLd
@@ -47,7 +52,7 @@ final class SeoMeta
         if ($page->meta_title) {
             $title = $page->meta_title;
         } elseif ($page->is_home) {
-            $tagline = Setting::get('site.tagline');
+            $tagline = self::tagline();
             $title = $tagline ? "$site – $tagline" : $site;
         } else {
             $title = "{$page->title} – $site";
@@ -67,13 +72,13 @@ final class SeoMeta
                 'inLanguage' => app()->getLocale(),
                 'datePublished' => $page->published_at?->toIso8601String(),
                 'dateModified' => $page->updated_at?->toIso8601String(),
-                'isPartOf' => ['@type' => 'WebSite', 'name' => $site, 'url' => url('/')],
+                'isPartOf' => ['@type' => 'WebSite', 'name' => $site, 'url' => self::home()],
             ]);
             $jsonLd[] = [
                 '@context' => 'https://schema.org',
                 '@type' => 'BreadcrumbList',
                 'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => $site, 'item' => url('/')],
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => $site, 'item' => self::home()],
                     ['@type' => 'ListItem', 'position' => 2, 'name' => $page->title, 'item' => $url],
                 ],
             ];
@@ -81,7 +86,7 @@ final class SeoMeta
 
         array_push($jsonLd, ...$page->blocksJsonLd());
 
-        return new self(
+        return (new self(
             title: $title,
             description: $description ?: null,
             canonical: $page->canonical_url ?: $url,
@@ -89,21 +94,21 @@ final class SeoMeta
             type: $page->is_home ? 'website' : 'article',
             image: $page->og_image ?: null,
             jsonLd: $jsonLd,
-        );
+        ))->withAlternates($page->is_home ? Alternates::forHome() : Alternates::forContent($page));
     }
 
     /** For a home page that has no page behind it yet. */
     public static function forHome(): self
     {
         $site = self::siteName();
-        $tagline = Setting::get('site.tagline');
+        $tagline = self::tagline();
 
-        return new self(
+        return (new self(
             title: $tagline ? "$site – $tagline" : $site,
             description: $tagline ?: null,
-            canonical: url('/'),
+            canonical: self::home(),
             jsonLd: [self::website()],
-        );
+        ))->withAlternates(Alternates::forHome());
     }
 
     public static function notFound(): self
@@ -111,9 +116,65 @@ final class SeoMeta
         return new self(title: __('front.not_found.title').' – '.self::siteName(), noindex: true);
     }
 
+    /** The site's name, in the language being shown. */
     public static function siteName(): string
     {
-        return (string) Setting::get('site.name', config('app.name'));
+        return (string) Languages::setting('site.name', config('app.name'));
+    }
+
+    /** The site's tagline, in the language being shown. */
+    public static function tagline(): ?string
+    {
+        return Languages::setting('site.tagline') ?: null;
+    }
+
+    /** The home page of the language being shown: "/" or "/en". */
+    public static function home(): string
+    {
+        return Languages::current()->url('/');
+    }
+
+    /** @param  array<string, string>  $alternates */
+    public function withAlternates(array $alternates): self
+    {
+        // A page only in one language has nothing to point to.
+        $this->alternates = count($alternates) > 1 ? $alternates : [];
+
+        return $this;
+    }
+
+    /**
+     * hreflang links: every language of the page, and x-default for the main
+     * language's.
+     *
+     * @return list<array{hreflang: string, url: string}>
+     */
+    public function hreflangs(): array
+    {
+        $links = [];
+
+        foreach ($this->alternates as $code => $url) {
+            if ($language = Languages::find($code)) {
+                $links[] = ['hreflang' => $language->hreflang(), 'url' => $url];
+            }
+        }
+
+        if (isset($this->alternates[Languages::defaultCode()])) {
+            $links[] = ['hreflang' => 'x-default', 'url' => $this->alternates[Languages::defaultCode()]];
+        }
+
+        return $links;
+    }
+
+    /** og:locale:alternate: the other languages the page is in. @return list<string> */
+    public function ogLocaleAlternates(): array
+    {
+        $current = Languages::currentCode();
+
+        return array_values(array_filter(array_map(
+            fn ($code) => $code === $current ? null : Languages::find($code)?->ogLocale(),
+            array_keys($this->alternates),
+        )));
     }
 
     public static function indexingDiscouraged(): bool
@@ -124,11 +185,7 @@ final class SeoMeta
     /** og:locale wants "sv_SE", not "sv". */
     public function ogLocale(): string
     {
-        return match (app()->getLocale()) {
-            'sv' => 'sv_SE',
-            'en' => 'en_US',
-            default => app()->getLocale(),
-        };
+        return Languages::current()->ogLocale();
     }
 
     /**
@@ -145,8 +202,8 @@ final class SeoMeta
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
             'name' => self::siteName(),
-            'description' => Setting::get('site.tagline') ?: null,
-            'url' => url('/'),
+            'description' => self::tagline() ?: null,
+            'url' => self::home(),
             'inLanguage' => app()->getLocale(),
         ]);
     }

@@ -81,6 +81,7 @@
             </a>
         @endcan
         @can('settings.manage')
+            <a href="{{ route('admin.languages.index') }}" @class(['active' => request()->routeIs('admin.languages.*')])>{{ __('admin.nav.languages') }}</a>
             <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>{{ __('admin.nav.settings') }}</a>
         @endcan
     </nav>

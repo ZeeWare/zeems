@@ -11,6 +11,9 @@
 @if ($seo->canonical)
 <link rel="canonical" href="{{ $seo->canonical }}">
 @endif
+@foreach ($seo->hreflangs() as $alternate)
+<link rel="alternate" hreflang="{{ $alternate['hreflang'] }}" href="{{ $alternate['url'] }}">
+@endforeach
 @foreach ($seo->feeds as $feed)
 <link rel="alternate" type="application/rss+xml" title="{{ $feed['title'] }}" href="{{ $feed['url'] }}">
 @endforeach
@@ -31,6 +34,9 @@
 @endif
 <meta property="og:site_name" content="{{ \App\Seo\SeoMeta::siteName() }}">
 <meta property="og:locale" content="{{ $seo->ogLocale() }}">
+@foreach ($seo->ogLocaleAlternates() as $ogLocale)
+<meta property="og:locale:alternate" content="{{ $ogLocale }}">
+@endforeach
 @if ($seo->image)
 <meta property="og:image" content="{{ $seo->image }}">
 <meta name="twitter:card" content="summary_large_image">

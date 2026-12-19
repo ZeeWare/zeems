@@ -7,6 +7,7 @@ use App\Http\Controllers\Install\InstallController;
 use App\Http\Controllers\McpController;
 use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\MarkStaticPreview;
+use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetInstallerLocale;
 use App\Http\Middleware\SetSiteLocale;
 use App\Http\Middleware\ThemePreviewBar;
@@ -33,7 +34,7 @@ Route::prefix('install')
     });
 
 // Admin.
-Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('login', [Admin\AuthController::class, 'create'])->name('login');
         Route::post('login', [Admin\AuthController::class, 'store'])->middleware('throttle:10,1');
@@ -51,6 +52,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::middleware('can:'.Permission::PAGES_CREATE)->group(function () {
             Route::match(['post', 'put'], 'pages/preview', [Admin\PageController::class, 'preview'])->name('pages.preview');
             Route::resource('pages', Admin\PageController::class)->except('show');
+            Route::post('pages/{page}/translate', [Admin\PageController::class, 'translate'])->name('pages.translate');
             Route::prefix('content/{contentType:handle}')->name('entries.')->scopeBindings()->group(function () {
                 Route::get('/', [Admin\EntryController::class, 'index'])->name('index');
                 Route::get('create', [Admin\EntryController::class, 'create'])->name('create');
@@ -58,6 +60,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
                 Route::match(['post', 'put'], 'preview', [Admin\EntryController::class, 'preview'])->name('preview');
                 Route::get('{entry}/edit', [Admin\EntryController::class, 'edit'])->name('edit');
                 Route::put('{entry}', [Admin\EntryController::class, 'update'])->name('update');
+                Route::post('{entry}/translate', [Admin\EntryController::class, 'translate'])->name('translate');
                 Route::delete('{entry}', [Admin\EntryController::class, 'destroy'])->name('destroy');
             });
             Route::post('proposals/{proposal}/apply', [Admin\ProposalController::class, 'apply'])->name('proposals.apply');
@@ -89,6 +92,10 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::middleware('can:'.Permission::SETTINGS_MANAGE)->group(function () {
             Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
             Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+            Route::get('languages', [Admin\LanguageController::class, 'index'])->name('languages.index');
+            Route::post('languages', [Admin\LanguageController::class, 'store'])->name('languages.store');
+            Route::put('languages', [Admin\LanguageController::class, 'update'])->name('languages.update');
+            Route::delete('languages/{code}', [Admin\LanguageController::class, 'destroy'])->name('languages.destroy');
         });
 
         Route::resource('users', Admin\UserController::class)->except('show')

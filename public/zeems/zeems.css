@@ -75,7 +75,8 @@ p { margin: 0 0 1rem; }
 .field .error { font-size: 12px; color: var(--zee-red); margin-top: .25rem; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .row-3-1 { display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; }
-@media (max-width: 600px) { .row, .row-3-1 { grid-template-columns: 1fr; } }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+@media (max-width: 600px) { .row, .row-3-1, .row-3 { grid-template-columns: 1fr; } }
 
 input[type=text], input[type=email], input[type=password], input[type=url], input[type=number], select {
     width: 100%;
@@ -170,6 +171,7 @@ input:focus, select:focus { outline: 2px solid var(--zee-blue); outline-offset: 
 @media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
 .chart-placeholder { height: 220px; display: grid; place-items: center; text-align: center; color: var(--zee-muted); border: 1px dashed var(--zee-border); border-radius: var(--zee-radius); padding: 16px; }
 .pill { display: inline-block; padding: 2px 10px; border-radius: 12px; background: var(--zee-blue-light); color: var(--zee-blue); font-size: 12px; font-weight: 500; }
+.pill-muted { background: var(--zee-border); color: var(--zee-muted); }
 
 /* Login */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
@@ -179,6 +181,9 @@ input:focus, select:focus { outline: 2px solid var(--zee-blue); outline-offset: 
 /* Admin content pages */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 16px; }
 .page-head h1 { margin: 0; }
+.language-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -4px 0 16px; }
+.language-bar form.inline { display: inline; margin: 0; }
+.lang-cell { white-space: nowrap; }
 .card + .card { margin-top: 16px; }
 .card-flush { padding: 0; overflow-x: auto; }
 .empty { padding: 24px; margin: 0; color: var(--zee-muted); }
@@ -209,6 +214,8 @@ input[type=datetime-local] { width: 100%; padding: 9px 12px; font: inherit; colo
 .btn-danger { background: transparent; color: var(--zee-red); border-color: var(--zee-border); }
 .btn-danger:hover { background: var(--zee-red-light); }
 .link-danger { background: none; border: 0; color: var(--zee-red); cursor: pointer; font: inherit; }
+.link-button { background: none; border: 0; color: var(--zee-blue); cursor: pointer; font: inherit; padding: 0; }
+.lang-cell form.inline { display: inline; margin: 0; }
 .danger-zone { margin-top: 24px; }
 .inline-form { display: grid; grid-template-columns: 1fr 1fr 180px auto; gap: 1rem; align-items: start; }
 .inline-form .field { margin-bottom: 0; }

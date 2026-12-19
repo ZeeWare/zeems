@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Languages;
+
+use App\Models\ContentType;
+use App\Models\Entry;
+use App\Models\Page;
+use App\Models\Redirect;
+use App\Models\Setting;
+use App\Static\StaticSite;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Changes to the site's languages, from the admin: adding, changing and
+ * removing languages and choosing the main one. Addresses that change
+ * (a new prefix, a new main language) get 301 redirects.
+ */
+final class LanguageSettings
+{
+    /** Per-language site settings: "site.name.en" and so on. */
+    public const TRANSLATED_SETTINGS = ['site.name', 'site.tagline'];
+
+    /**
+     * Save the list of languages and the main language.
+     *
+     * @param  list<array{code: string, name: string, region: ?string, prefix: string, published: bool}>  $languages
+     */
+    public static function save(array $languages, string $main): void
+    {
+        DB::transaction(function () use ($languages, $main) {
+            $before = self::paths();
+            $oldMain = Languages::defaultCode();
+
+            if ($main !== $oldMain) {
+                self::switchMain($oldMain, $main);
+            }
+
+            Setting::put(['site.languages' => array_values($languages), 'site.locale' => $main]);
+            ContentType::flushCache();
+
+            self::redirect($before, self::paths());
+        });
+
+        StaticSite::contentChanged();
+    }
+
+    /** Remove a language that has no pages or entries left. */
+    public static function remove(string $code): void
+    {
+        $languages = array_values(array_filter(
+            array_map(fn (Language $l) => self::item($l), Languages::all()),
+            fn (array $item) => $item['code'] !== $code,
+        ));
+
+        $values = ['site.languages' => $languages];
+        foreach (self::TRANSLATED_SETTINGS as $key) {
+            $values[$key.'.'.$code] = null;
+        }
+
+        Setting::put($values);
+        StaticSite::contentChanged();
+    }
+
+    /** Whether anything is written in a language. */
+    public static function hasContent(string $code): bool
+    {
+        return Page::query()->where('locale', $code)->exists() || Entry::query()->where('locale', $code)->exists();
+    }
+
+    /** @return array{code: string, name: string, region: ?string, prefix: string, published: bool} */
+    public static function item(Language $language): array
+    {
+        return [
+            'code' => $language->code,
+            'name' => $language->name,
+            'region' => $language->region,
+            'prefix' => $language->prefix,
+            'published' => $language->published,
+        ];
+    }
+
+    /**
+     * The address of everything on the site, by a key that stays the same
+     * when the address changes.
+     *
+     * @return array<string, string>
+     */
+    public static function paths(): array
+    {
+        ContentType::flushCache();
+        $paths = [];
+
+        foreach (Page::query()->get(['id', 'locale', 'slug', 'is_home']) as $page) {
+            $paths['page:'.$page->id] = $page->path();
+        }
+
+        foreach (ContentType::query()->get() as $type) {
+            foreach (Languages::all() as $code => $language) {
+                $paths['type:'.$type->id.':'.$code] = $type->path(1, $code);
+            }
+
+            foreach ($type->entries()->get(['id', 'content_type_id', 'locale', 'slug']) as $entry) {
+                $entry->setRelation('contentType', $type);
+                $paths['entry:'.$entry->id] = $entry->path();
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * 301 redirects from the addresses that changed. Never from "/": that
+     * is always some language's home page.
+     *
+     * @param  array<string, string>  $before
+     * @param  array<string, string>  $after
+     */
+    public static function redirect(array $before, array $after): int
+    {
+        $count = 0;
+
+        foreach ($before as $key => $old) {
+            if (isset($after[$key]) && $after[$key] !== $old && $old !== '/') {
+                Redirect::remember($old, $after[$key]);
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * A new main language: what was stored for it (its site name, the
+     * content types' prefixes and names) becomes the main values, and the
+     * old main values move to the old main language.
+     */
+    private static function switchMain(string $old, string $new): void
+    {
+        $values = [];
+
+        foreach (self::TRANSLATED_SETTINGS as $key) {
+            $values[$key.'.'.$old] = Setting::get($key);
+            $values[$key] = filled(Setting::get($key.'.'.$new)) ? Setting::get($key.'.'.$new) : Setting::get($key);
+            $values[$key.'.'.$new] = null;
+        }
+
+        Setting::put($values);
+
+        foreach (ContentType::query()->get() as $type) {
+            $languages = (array) ($type->languages ?? []);
+            $theirs = (array) ($languages[$new] ?? []);
+            $languages[$old] = [
+                'prefix' => $type->getRawOriginal('prefix'),
+                'name' => $type->getRawOriginal('name'),
+                'name_plural' => $type->getRawOriginal('name_plural'),
+            ];
+            unset($languages[$new]);
+
+            $type->forceFill([
+                'prefix' => ($theirs['prefix'] ?? '') ?: $type->getRawOriginal('prefix'),
+                'name' => ($theirs['name'] ?? '') ?: $type->getRawOriginal('name'),
+                'name_plural' => ($theirs['name_plural'] ?? '') ?: $type->getRawOriginal('name_plural'),
+                'languages' => $languages,
+            ])->saveQuietly();
+        }
+    }
+}

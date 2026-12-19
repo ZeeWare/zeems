@@ -3,16 +3,16 @@
 namespace App\Mcp\Library;
 
 use App\Auth\Permission;
+use App\Languages\Languages;
 use App\Mcp\Prompt;
 use App\Mcp\Registry;
-use App\Models\Setting;
 
 /** Ready-made tasks an AI client can offer. */
 final class Prompts
 {
     public static function register(Registry $registry): void
     {
-        $language = fn () => config('zeems.locales')[Setting::get('site.locale', 'en')] ?? 'English';
+        $language = fn () => Languages::default()->name;
 
         $registry->addPrompt(Prompt::make('write_page')
             ->title('Write a page')
@@ -29,6 +29,29 @@ final class Prompts
                 "Write in {$language()}. Use H2 and H3 heading blocks (the title is the H1), short paragraphs in text blocks, and a FAQ block if questions fit. Give it a meta description of about 150 characters.",
                 'Create it with create_page as a draft, then tell me its title, address and a short summary, and ask whether to publish it.',
             ]))));
+
+        $registry->addPrompt(Prompt::make('translate_page')
+            ->title('Translate a page')
+            ->description('Translate a page or entry into another of the site\'s languages, with its own address and SEO fields.')
+            ->argument('page', 'The page to translate: its id or path ("/about"). For an entry, write "entry 12".', true)
+            ->argument('language', 'The language to translate into: its code or name (see zeems://languages).', true)
+            ->permission(Permission::PAGES_CREATE)
+            ->build(fn (array $args) => implode("\n\n", [
+                "Translate {$args['page']} into {$args['language']}.",
+                'First read zeems://languages to find the language\'s code, then read the source with get_page (by id or path) or get_entry. If it already has a translation into that language (see "translations"), stop and tell me.',
+                'Translate the title and every block, keeping the blocks\' structure: the same types in the same order, with the same images and links. Write naturally for readers of that language, not word for word. Give it an address (slug) in that language.',
+                'Write a new meta title and meta description for searchers in that language, about 150 characters, with the keywords they would use. For entries, translate the text fields and leave dates, numbers and links as they are.',
+                'Create it with create_translation as a draft. Then tell me its title and address, and ask whether to publish it.',
+            ])));
+
+        $registry->addPrompt(Prompt::make('missing_translations')
+            ->title('What needs translating?')
+            ->description('List the pages and entries that are missing in one of the site\'s languages.')
+            ->permission(Permission::PAGES_CREATE)
+            ->build(fn () => implode("\n\n", [
+                'Read zeems://languages. For each language other than the main one, compare list_pages (and list_entries for each content type in zeems://content-types) with locale set to that language against the main language: a page whose "translations" lacks the language is missing there.',
+                'List what is missing per language, the most visited or most important pages first (use analytics_report if you may), and ask which ones I want you to translate with create_translation.',
+            ])));
 
         $registry->addPrompt(Prompt::make('improve_meta_descriptions')
             ->title('Improve meta descriptions')

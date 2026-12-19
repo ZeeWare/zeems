@@ -2,9 +2,11 @@
 
 namespace App\Content;
 
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -100,6 +102,10 @@ final class Importer
             'settings' => (array) ($type['settings'] ?? []),
         ];
 
+        if (is_array($type['languages'] ?? null)) {
+            $input['languages'] = $type['languages'];
+        }
+
         $valid = ContentTypeInput::validate($input, $existing);
 
         if ($existing) {
@@ -127,7 +133,16 @@ final class Importer
                 continue;
             }
 
-            $existing = isset($item['slug']) ? $type->entries()->where('slug', $item['slug'])->first() : null;
+            // In the main language when the file does not say; skipped when the site lacks the language.
+            $locale = is_string($item['locale'] ?? null) ? $item['locale'] : Languages::defaultCode();
+            if (Languages::find($locale) === null) {
+                $this->report['errors'][] = __('admin.content.import.no_language', ['entry' => $label, 'language' => $locale]);
+
+                continue;
+            }
+            $item['locale'] = $locale;
+
+            $existing = isset($item['slug']) ? $type->entries()->where('locale', $locale)->where('slug', $item['slug'])->first() : null;
 
             if ($existing && ! $this->updateEntries) {
                 $this->report['entries_skipped']++;
@@ -139,7 +154,7 @@ final class Importer
             $fields = (array) ($item['fields'] ?? []);
             foreach ($type->fieldList() as $field) {
                 if ($field->type === 'entry' && array_key_exists($field->key, $fields)) {
-                    $links[] = ['type' => $type, 'slug' => null, 'field' => $field, 'refs' => $fields[$field->key], 'label' => $label];
+                    $links[] = ['type' => $type, 'slug' => null, 'locale' => $locale, 'field' => $field, 'refs' => $fields[$field->key], 'label' => $label];
                     unset($fields[$field->key]);
                 }
             }
@@ -149,7 +164,7 @@ final class Importer
                 $author = User::query()->where('email', $item['author'] ?? '')->value('id') ?? $this->user->id;
                 $entry = $existing
                     ? tap($existing)->update($data)
-                    : $type->entries()->create($data + ['author_id' => $author]);
+                    : $type->entries()->create($data + ['author_id' => $author] + self::group($item, $type));
                 $this->report[$existing ? 'entries_updated' : 'entries_created']++;
 
                 foreach ($links as &$link) {
@@ -178,8 +193,9 @@ final class Importer
 
             foreach ((array) $link['refs'] as $ref) {
                 [$handle, $slug] = array_pad(explode(':', (string) $ref, 2), 2, '');
+                [$slug, $locale] = array_pad(explode('@', $slug, 2), 2, Languages::defaultCode());
                 $target = $types[$handle] ?? null;
-                $id = $target && $handle === $link['field']->target ? $target->entries()->where('slug', $slug)->value('id') : null;
+                $id = $target && $handle === $link['field']->target ? $target->entries()->where('locale', $locale)->where('slug', $slug)->value('id') : null;
 
                 if ($id === null) {
                     $this->report['errors'][] = __('admin.content.import.link_missing', ['entry' => $link['label'], 'field' => $link['field']->label, 'ref' => $ref]);
@@ -190,13 +206,26 @@ final class Importer
                 $ids[] = $id;
             }
 
-            $entry = $link['type']->entries()->where('slug', $link['slug'])->first();
+            $entry = $link['type']->entries()->where('locale', $link['locale'])->where('slug', $link['slug'])->first();
             if ($entry) {
                 $fields = (array) $entry->fields;
                 $fields[$link['field']->key] = $link['field']->multiple ? $ids : ($ids[0] ?? null);
                 $entry->update(['fields' => $fields]);
             }
         }
+    }
+
+    /** The translation group from the file, unless another type already uses it. @return array<string, string> */
+    private static function group(array $item, ContentType $type): array
+    {
+        $group = $item['translation_group'] ?? null;
+
+        if (! is_string($group) || ! Str::isUuid($group)
+            || Entry::query()->where('translation_group', $group)->where(fn ($q) => $q->where('content_type_id', '!=', $type->id)->orWhere('locale', $item['locale']))->exists()) {
+            return [];
+        }
+
+        return ['translation_group' => $group];
     }
 
     private static function messages(ValidationException $e): string

@@ -4,6 +4,7 @@ namespace App\Content;
 
 use App\Auth\Permission;
 use App\Blocks\BlockRenderer;
+use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\User;
@@ -31,9 +32,12 @@ final class EntryInput
      */
     public static function validate(array $input, User $user, ContentType $type, ?Entry $entry = null): array
     {
+        // An entry keeps its language; a new one gets the one asked for, or the main language.
+        $locale = $entry?->locale ?? Languages::codeOrDefault(is_string($input['locale'] ?? null) ? $input['locale'] : null);
+
         $input['slug'] = filled($input['slug'] ?? null)
             ? strtolower(trim((string) $input['slug'], '/ '))
-            : Entry::uniqueSlug($type, (string) ($input['title'] ?? ''), $entry?->id);
+            : Entry::uniqueSlug($type, (string) ($input['title'] ?? ''), $entry?->id, $locale);
 
         if (is_array($input['blocks'] ?? null)) {
             $input['blocks'] = json_encode($input['blocks']);
@@ -45,7 +49,7 @@ final class EntryInput
             'slug' => [
                 'required', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 Rule::notIn(Entry::RESERVED_SLUGS),
-                Rule::unique('entries', 'slug')->where('content_type_id', $type->id)->ignore($entry?->id),
+                Rule::unique('entries', 'slug')->where('content_type_id', $type->id)->where('locale', $locale)->ignore($entry?->id),
             ],
             'status' => ['required', Rule::in(PageInput::allowedStatuses($user))],
             'published_at' => ['nullable', 'date'],
@@ -90,6 +94,10 @@ final class EntryInput
             ? app(BlockRenderer::class)->sanitize($data['blocks'] ?? null)
             : ($entry?->blocks ?? []);
         $data['noindex'] = filter_var($input['noindex'] ?? false, FILTER_VALIDATE_BOOL);
+
+        if ($entry === null) {
+            $data['locale'] = $locale;
+        }
 
         if ($user->cannot(Permission::PAGES_PUBLISH)) {
             $data['published_at'] = $entry?->published_at;

@@ -2,6 +2,7 @@
 
 namespace App\Blocks;
 
+use App\Languages\Languages;
 use Illuminate\Support\Str;
 
 /** State shared by the blocks of one page while it renders. */
@@ -27,6 +28,12 @@ class RenderContext
         $this->anchors[$anchor] = true;
 
         return $anchor;
+    }
+
+    /** The language the page is shown in, such as "sv": for blocks with texts or dates of their own. */
+    public function locale(): string
+    {
+        return Languages::currentCode();
     }
 
     /** Remembers that something happened, such as a block needing a script. */

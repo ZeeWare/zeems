@@ -4,6 +4,7 @@ namespace App\Plugins;
 
 use App\Blocks\Block;
 use App\Blocks\BlockRegistry;
+use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetSiteLocale;
 use App\Mcp\Registry as McpRegistry;
 use App\Mcp\Tool;
@@ -71,7 +72,7 @@ final class PluginApi
      */
     public function adminRoutes(Closure $routes, string $permission = 'plugins.manage'): self
     {
-        Route::middleware(['web', SetSiteLocale::class, 'auth', 'auth.session', 'can:'.$permission])
+        Route::middleware(['web', SetAdminLocale::class, 'auth', 'auth.session', 'can:'.$permission])
             ->prefix('admin/plugin/'.$this->plugin->slug())
             ->name('admin.plugin.'.$this->plugin->slug().'.')
             ->group($routes);
