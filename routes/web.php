@@ -46,6 +46,9 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::resource('redirects', Admin\RedirectController::class)->only(['index', 'store', 'destroy']);
         Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::get('analytics', [Admin\AnalyticsController::class, 'index'])->name('analytics');
+        Route::post('analytics/refresh', [Admin\AnalyticsController::class, 'refresh'])->name('analytics.refresh');
+        Route::get('analytics/realtime', [Admin\AnalyticsController::class, 'realtime'])->name('analytics.realtime');
         Route::get('publish', [Admin\PublishController::class, 'show'])->name('publish.show');
         Route::post('publish', [Admin\PublishController::class, 'build'])->name('publish.build');
         Route::get('publish/download', [Admin\PublishController::class, 'download'])->name('publish.download');

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Analytics\Ga4Client;
+use App\Analytics\ServiceAccount;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Seo\Analytics;
@@ -9,8 +11,10 @@ use App\Static\StaticSite;
 use App\Theme\ThemeManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class SettingsController extends Controller
 {
@@ -28,16 +32,23 @@ class SettingsController extends Controller
                 'ga4_consent_mode' => Setting::get('ga4.consent_mode', true),
                 'ga4_exclude_signed_in' => Setting::get('ga4.exclude_signed_in', true),
                 'ga4_consent_text' => Setting::get('ga4.consent_text'),
+                'ga4_property_id' => Setting::get('ga4.property_id'),
                 'seo_default_og_image' => Setting::get('seo.default_og_image'),
                 'seo_discourage_indexing' => Setting::get('seo.discourage_indexing', false),
             ],
             'themes' => $themes->all(),
+            'ga4Account' => Ga4Client::fromSettings()?->account->email,
+            'ga4HasKey' => is_string(Setting::get('ga4.credentials')),
         ]);
     }
 
     public function update(Request $request, ThemeManager $themes): RedirectResponse
     {
-        $request->merge(['ga4_measurement_id' => strtoupper(trim((string) $request->input('ga4_measurement_id'))) ?: null]);
+        $request->merge([
+            'ga4_measurement_id' => strtoupper(trim((string) $request->input('ga4_measurement_id'))) ?: null,
+            // "properties/123456789" and "123456789" both work.
+            'ga4_property_id' => preg_replace('~^properties/~', '', trim((string) $request->input('ga4_property_id'))) ?: null,
+        ]);
 
         $data = $request->validate([
             'site_name' => ['required', 'string', 'max:120'],
@@ -47,6 +58,14 @@ class SettingsController extends Controller
             'static_url' => ['nullable', 'url', 'max:255'],
             'ga4_measurement_id' => ['nullable', 'regex:'.Analytics::MEASUREMENT_ID_PATTERN],
             'ga4_consent_text' => ['nullable', 'string', 'max:500'],
+            'ga4_property_id' => ['nullable', 'regex:'.Ga4Client::PROPERTY_PATTERN],
+            'ga4_credentials' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
+                try {
+                    ServiceAccount::fromJson($value);
+                } catch (InvalidArgumentException $e) {
+                    $fail($e->getMessage());
+                }
+            }],
             'seo_default_og_image' => ['nullable', 'url', 'max:255'],
         ]);
 
@@ -61,9 +80,17 @@ class SettingsController extends Controller
             'ga4.consent_mode' => $request->boolean('ga4_consent_mode'),
             'ga4.exclude_signed_in' => $request->boolean('ga4_exclude_signed_in'),
             'ga4.consent_text' => $data['ga4_consent_text'] ?? null,
+            'ga4.property_id' => $data['ga4_property_id'] ?? null,
             'seo.default_og_image' => $data['seo_default_og_image'] ?? null,
             'seo.discourage_indexing' => $request->boolean('seo_discourage_indexing'),
         ]);
+
+        // The key is stored encrypted with APP_KEY and never shown again.
+        if (! empty($data['ga4_credentials'])) {
+            Setting::put(['ga4.credentials' => Crypt::encryptString(trim($data['ga4_credentials']))]);
+        } elseif ($request->boolean('ga4_remove_credentials')) {
+            Setting::put(['ga4.credentials' => null]);
+        }
 
         // Name, theme, analytics and SEO settings all show on every page.
         StaticSite::contentChanged();

@@ -9,24 +9,45 @@
     </div>
 
     <section class="kpis" aria-label="Google Analytics 4">
-        @foreach (['users', 'sessions', 'engagement', 'conversions'] as $kpi)
+        @foreach (['activeUsers' => 'users', 'sessions' => 'sessions', 'engagementRate' => 'engagement', 'keyEvents' => 'conversions'] as $metric => $kpi)
             <div class="kpi">
                 <div class="label">{{ __('admin.dashboard.'.$kpi) }}</div>
-                <div class="value">–</div>
+                @if ($stats)
+                    @php($total = $stats['totals'][$metric])
+                    <div class="value value-live">{{ \App\Analytics\Format::metric($metric, $total['value']) }}</div>
+                    @if ($total['change'] !== null)
+                        <div @class(['delta', 'delta-up' => $total['change'] > 0.05, 'delta-down' => $total['change'] < -0.05])>
+                            <span aria-hidden="true">{{ $total['change'] > 0.05 ? '▲' : ($total['change'] < -0.05 ? '▼' : '■') }}</span>
+                            {{ \App\Analytics\Format::change($total['change']) }}
+                            <span class="visually-hidden">{{ __('admin.analytics.vs_previous') }}</span>
+                        </div>
+                    @endif
+                @else
+                    <div class="value">–</div>
+                @endif
             </div>
         @endforeach
     </section>
 
     <div class="grid-2">
         <section class="card">
-            <h2>{{ __('admin.nav.analytics') }}</h2>
-            <div class="chart-placeholder">
-                @if ($ga4)
-                    {{ __('admin.dashboard.ga_tracking', ['id' => $ga4]) }}
-                @else
-                    <span>{{ __('admin.dashboard.ga_hint') }}<br><a href="{{ route('admin.settings.edit') }}#analytics">{{ __('admin.dashboard.ga_setup') }}</a></span>
-                @endif
+            <div class="card-head">
+                <h2>{{ __('admin.analytics.users_per_day') }}</h2>
+                @if ($reporting)<a href="{{ route('admin.analytics') }}">{{ __('admin.dashboard.all_stats') }}</a>@endif
             </div>
+            @if ($chart)
+                @include('admin.analytics.chart', ['chart' => $chart])
+            @else
+                <div class="chart-placeholder">
+                    @if ($statsError)
+                        <span>{{ $statsError }}<br><a href="{{ route('admin.analytics') }}">{{ __('admin.nav.analytics') }}</a></span>
+                    @elseif ($ga4)
+                        <span>{{ __('admin.dashboard.ga_tracking', ['id' => $ga4]) }}<br><a href="{{ route('admin.analytics') }}">{{ __('admin.dashboard.ga_connect') }}</a></span>
+                    @else
+                        <span>{{ __('admin.dashboard.ga_hint') }}<br><a href="{{ route('admin.settings.edit') }}#analytics">{{ __('admin.dashboard.ga_setup') }}</a></span>
+                    @endif
+                </div>
+            @endif
         </section>
         <section class="card">
             <h2>{{ __('admin.dashboard.seo_health') }}</h2>

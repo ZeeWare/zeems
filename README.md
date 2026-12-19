@@ -17,15 +17,15 @@ HTML on publish).
   Twitter cards, JSON-LD (WebSite, WebPage, BreadcrumbList), `sitemap.xml`,
   `robots.txt`, a Google result preview in the editor, automatic 301 redirects
   when an address changes, a redirect manager and an SEO health panel
-- **Google Analytics 4** with Consent Mode v2 and a built-in cookie banner
+- **Google Analytics 4** with Consent Mode v2 and a built-in cookie banner,
+  and **statistics in the admin** from the GA4 Data API (see below)
 - **Themes** in `themes/`, with the `zee-starter` theme included
 - **Static mode**: the whole site rendered to plain HTML files that can be
   hosted anywhere, rebuilt automatically when content changes
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: deploy targets (FTP, S3, Netlify), GA4 statistics in the admin,
-and plugins.
+Coming next: deploy targets (FTP, S3, Netlify) and plugins.
 
 ## Blocks
 
@@ -49,6 +49,28 @@ Blocks are stored as JSON in `pages.blocks`. Each block type is a class in
 `app/Blocks/Types` that lists its fields; the editor is built from those
 fields, and the server checks and cleans what it receives. Links must be
 paths, `https://`, `mailto:` or `tel:`.
+
+## Statistics
+
+The admin shows your Google Analytics 4 numbers: users, sessions, views,
+engagement and key events compared with the period before, users per day,
+top pages (linked to their editor), traffic channels, devices, countries,
+button clicks, events, and visitors right now.
+
+ZeeMS reads them with the GA4 Data API and a service account that can only
+read, so no Google SDK or OAuth app is needed:
+
+1. In the Google Cloud console, enable the **Google Analytics Data API** and
+   create a service account with a JSON key.
+2. In Google Analytics, add the service account's email under
+   **Admin → Property access management** with the **Viewer** role.
+3. In ZeeMS, paste the property ID and the JSON key under
+   **Settings → Statistics in the admin**.
+
+The key is stored encrypted with `APP_KEY` and never shown again. Reports are
+cached for 15 minutes, and errors from Google are explained in plain words
+(missing access, API not enabled, wrong property ID). The server needs to
+reach `oauth2.googleapis.com` and `analyticsdata.googleapis.com`.
 
 ## Media
 

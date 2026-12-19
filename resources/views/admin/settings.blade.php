@@ -64,6 +64,27 @@
                 <input type="checkbox" name="ga4_exclude_signed_in" value="1" @checked(old('ga4_exclude_signed_in', $values['ga4_exclude_signed_in']))>
                 {{ __('admin.settings.ga4_exclude') }}
             </label>
+
+            <h3 class="subhead" id="statistics">{{ __('admin.settings.ga4_reporting') }}</h3>
+            <p class="hint">{{ __('admin.settings.ga4_reporting_hint') }} <a href="{{ route('admin.analytics') }}">{{ __('admin.settings.ga4_reporting_guide') }}</a></p>
+            @include('install.partials.input', ['name' => 'ga4_property_id', 'label' => __('admin.settings.ga4_property'), 'value' => $values['ga4_property_id'], 'hint' => __('admin.settings.ga4_property_hint')])
+            <div class="field">
+                <label for="ga4_credentials">{{ __('admin.settings.ga4_credentials') }}</label>
+                @if ($ga4Account)
+                    <p class="connected">{{ __('admin.settings.ga4_connected', ['email' => $ga4Account]) }}</p>
+                @elseif ($ga4HasKey)
+                    <p class="alert alert-warning">{{ __('admin.settings.ga4_key_unreadable') }}</p>
+                @endif
+                <textarea id="ga4_credentials" name="ga4_credentials" rows="4" class="mono" spellcheck="false" autocomplete="off"
+                    placeholder="{{ $ga4HasKey ? __('admin.settings.ga4_credentials_replace') : '{ &quot;type&quot;: &quot;service_account&quot;, … }' }}" @error('ga4_credentials') aria-invalid="true" @enderror></textarea>
+                @error('ga4_credentials')<div class="error">{{ $message }}</div>@else<div class="hint">{{ __('admin.settings.ga4_credentials_hint') }}</div>@enderror
+            </div>
+            @if ($ga4HasKey)
+                <label class="checkbox">
+                    <input type="checkbox" name="ga4_remove_credentials" value="1">
+                    {{ __('admin.settings.ga4_remove_credentials') }}
+                </label>
+            @endif
         </section>
 
         <section class="card">

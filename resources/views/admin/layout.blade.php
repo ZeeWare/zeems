@@ -30,9 +30,8 @@
         <a href="{{ route('admin.media.index') }}" @class(['active' => request()->routeIs('admin.media.*')])>{{ __('admin.nav.media') }}</a>
         <a href="{{ route('admin.publish.show') }}" @class(['active' => request()->routeIs('admin.publish.*')])>{{ __('admin.nav.publish') }}</a>
         <a href="{{ route('admin.redirects.index') }}" @class(['active' => request()->routeIs('admin.redirects.*')])>{{ __('admin.nav.redirects') }}</a>
-        @foreach (['analytics', 'plugins'] as $item)
-            <span>{{ __('admin.nav.'.$item) }} <small>{{ __('admin.nav.soon') }}</small></span>
-        @endforeach
+        <a href="{{ route('admin.analytics') }}" @class(['active' => request()->routeIs('admin.analytics*')])>{{ __('admin.nav.analytics') }}</a>
+        <span>{{ __('admin.nav.plugins') }} <small>{{ __('admin.nav.soon') }}</small></span>
         <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>{{ __('admin.nav.settings') }}</a>
     </nav>
 
