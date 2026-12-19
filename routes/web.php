@@ -52,6 +52,9 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::get('publish', [Admin\PublishController::class, 'show'])->name('publish.show');
         Route::post('publish', [Admin\PublishController::class, 'build'])->name('publish.build');
         Route::get('publish/download', [Admin\PublishController::class, 'download'])->name('publish.download');
+        Route::put('publish/target', [Admin\PublishController::class, 'target'])->name('publish.target');
+        Route::post('publish/check', [Admin\PublishController::class, 'check'])->name('publish.check');
+        Route::post('publish/deploy', [Admin\PublishController::class, 'deploy'])->name('publish.deploy');
     });
 });
 

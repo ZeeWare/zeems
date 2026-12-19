@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Static\Deploy\Deployer;
 use App\Static\StaticSite;
 use App\Static\StaticSiteBuilder;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,7 +17,7 @@ class BuildStaticSite implements ShouldQueue
 {
     use Queueable;
 
-    public function handle(StaticSiteBuilder $builder): void
+    public function handle(StaticSiteBuilder $builder, Deployer $deployer): void
     {
         if (! StaticSite::enabled()) {
             return;
@@ -27,6 +28,10 @@ class BuildStaticSite implements ShouldQueue
         } catch (Throwable $e) {
             // The previous build stays online; the admin shows the site as out of date.
             Log::error('Static build failed: '.$e->getMessage(), ['exception' => $e]);
+
+            return;
         }
+
+        $deployer->deployIfAutomatic();
     }
 }

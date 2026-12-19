@@ -16,7 +16,7 @@ class Requirements
     ];
 
     /** PHP extensions that upcoming features (media, plugins, updates) use. */
-    private const RECOMMENDED_EXTENSIONS = ['intl', 'zip', 'opcache' => 'Zend OPcache'];
+    private const RECOMMENDED_EXTENSIONS = ['intl', 'zip', 'ftp', 'opcache' => 'Zend OPcache'];
 
     public function __construct(private readonly string $envPath) {}
 

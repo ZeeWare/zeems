@@ -398,3 +398,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .steps li { margin-bottom: .4rem; }
 .setup { max-width: 760px; }
 .footnote { margin-top: 16px; }
+
+/* Sending the static site */
+.deploy-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.deploy-fields[hidden], .deploy [hidden] { display: none; }
+.field-narrow input { max-width: 8rem; }
+.deploy .checkbox.forget { margin: .35rem 0 0; font-size: 12px; color: var(--zee-muted); }
+.deploy-status .actions { margin-top: 1rem; }
+.error-text { color: var(--zee-red); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.deploy-hint { margin: -.25rem 0 .75rem 1.6rem; }

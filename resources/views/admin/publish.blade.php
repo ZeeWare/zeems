@@ -65,5 +65,7 @@
                 </ul>
             </section>
         </div>
+
+        @include('admin.publish.deploy')
     @endunless
 @endsection

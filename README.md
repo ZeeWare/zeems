@@ -21,11 +21,12 @@ HTML on publish).
   and **statistics in the admin** from the GA4 Data API (see below)
 - **Themes** in `themes/`, with the `zee-starter` theme included
 - **Static mode**: the whole site rendered to plain HTML files that can be
-  hosted anywhere, rebuilt automatically when content changes
+  hosted anywhere, rebuilt automatically when content changes and **sent to
+  FTP/FTPS, SFTP, Amazon S3 (or R2, B2, Spaces, MinIO) or Netlify**
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: deploy targets (FTP, S3, Netlify) and plugins.
+Coming next: plugins, and roles that limit what each user can do.
 
 ## Blocks
 
@@ -117,6 +118,34 @@ replace a folder it did not create.
 Themes should wrap anything meant for signed-in users in `@staff … @endstaff`
 rather than `@auth`, so it never ends up in the static files.
 
+### Sending the site
+
+Under **Publishing → Send the site**, choose where the built site goes:
+
+| Target | What you enter | How changes are found |
+| --- | --- | --- |
+| FTP / FTPS | server, username, password, folder | a manifest on the server |
+| SFTP | server, password or private key, folder | a manifest on the server |
+| S3 and S3-compatible | bucket, region, endpoint (R2, B2, Spaces, MinIO), keys | a manifest in the bucket |
+| Netlify | site ID, personal access token | Netlify's file digests |
+
+- Only files that changed are sent. Assets go first and HTML last, with
+  `index.html` at the very end, so visitors never get a page whose images
+  are not there yet.
+- ZeeMS only deletes files it put there itself (listed in
+  `.zeems-manifest.json`); anything else in the folder is left alone.
+- S3 objects get a `Content-Type` and `Cache-Control` (a year for media,
+  a day for theme files, revalidate for pages). Requests are signed with AWS
+  Signature Version 4, so no AWS SDK is needed.
+- SFTP pins the server's host key on the first connection
+  (`SHA256:…`, as `ssh-keygen -lf` shows it); later connections must match.
+- Passwords, keys and tokens are stored encrypted with `APP_KEY` and are
+  never shown again.
+- With *Send automatically after every build* on, every build (automatic,
+  *Build now* or `zeems:build`) is followed by a send.
+- **Terminal**: `php artisan zeems:deploy` (`--all` to send every file,
+  `--check` to test the connection), or `zeems:build --deploy`.
+
 ## Themes
 
 A theme is a folder in `themes/` with a `theme.json`, Blade templates in
@@ -132,7 +161,7 @@ replaces the default in `resources/views/blocks/`.
 
 - PHP 8.3+ with `ctype`, `curl`, `dom`, `fileinfo`, `mbstring`, `openssl`, `pdo`, `tokenizer`, `xml`
 - MariaDB 10.6+, MySQL 8+ or SQLite 3
-- Recommended: `gd` or `imagick`, `intl`, `zip`, OPcache
+- Recommended: `gd` or `imagick`, `intl`, `zip`, `ftp` (for FTP deploys), OPcache
 
 ## Installation
 
