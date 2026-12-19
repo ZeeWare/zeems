@@ -176,6 +176,24 @@ Working with translations:
   to their language by their browser's setting, or in static mode lets them
   choose.
 
+For larger sites:
+
+- **a language can have its own domain** (`https://example.de`): it lives
+  there without a prefix, links between the domains are full addresses, and
+  each domain has its own sitemap. In static mode it gets a site of its own,
+  built next to the main one and sent to its own folder, bucket or Netlify
+  site with the main target's sign-in;
+- **XLIFF for translation agencies**: under Pages → Translation agency, the
+  main language's texts (all, or what is missing or out of date) download as
+  XLIFF 1.2, with existing translations as suggestions. The translated file
+  is read back in: missing translations become drafts, and translations
+  whose source has not changed since are marked up to date;
+- **a banner suggests the visitor's language**, from the browser's settings,
+  without redirecting: `<x-zeems.language-suggestion :languages="$languages" />`
+  in themes (`zee-starter` has it). It can be turned off;
+- **right-to-left languages** (Arabic, Hebrew, Persian …) get `dir="rtl"`,
+  and `zee-starter` uses logical CSS, so it mirrors.
+
 The admin's own language is chosen per user under **My account**. AI
 assistants can list the languages, translate with `create_translation`, see
 what changed in a translation's source and mark it as up to date (see

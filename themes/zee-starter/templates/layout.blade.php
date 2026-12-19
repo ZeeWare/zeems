@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ $site['locale'] }}">
+<html lang="{{ $site['locale'] }}"{!! ($site['dir'] ?? 'ltr') === 'rtl' ? ' dir="rtl"' : '' !!}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,8 @@
     <link rel="stylesheet" href="{{ $theme->asset('theme.css') }}">
 </head>
 <body>
-    <a class="skip" href="#main">{{ __('front.skip') }}</a>
+    <a class="skip" href="#main">{{ __('front.skip') }}</a><x-zeems.language-suggestion :languages="$languages ?? []" />
+
 
     @include('theme::partials.header')
 

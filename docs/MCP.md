@@ -96,7 +96,8 @@ gives the translated title, blocks and SEO fields, and the rest is copied.
 Translations follow the same review rules as everything else. A
 translation whose source has changed since is `outdated`, and `get_page` and
 `get_entry` show its `source_changes`; after translating them,
-`mark_translation_up_to_date` clears the mark. `update_media` takes a
+`mark_translation_up_to_date` clears the mark. `list_languages` gives each
+language's domain, if it has one of its own, and its writing direction. `update_media` takes a
 `locale` for alt text in another language.
 
 Some things are left to people on purpose:

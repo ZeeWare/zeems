@@ -31,7 +31,8 @@ class Redirect extends Model
     public static function remember(string $from, string $to): void
     {
         $from = self::normalize($from);
-        $to = self::normalize($to);
+        // A full address (another language's own domain) is kept as it is.
+        $to = preg_match('~^https?://~i', $to) ? $to : self::normalize($to);
 
         if ($from === $to) {
             return;

@@ -17,6 +17,12 @@ return [
     'edit' => 'Edit page',
     'powered_by' => 'Powered by ZeeMS',
     'skip' => 'Skip to content',
+    'language_suggestion' => [
+        'translated' => 'This page is available in :language.',
+        'home' => 'This site is available in :language.',
+        'go' => 'Read in :language',
+        'close' => 'Close',
+    ],
     'languages' => 'Languages',
     'empty' => 'There is no content yet. Sign in to the admin and create the first page.',
     'embed' => [

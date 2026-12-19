@@ -342,12 +342,52 @@ Så blev det, där det skiljer sig från planen:
   annat språks. Tabellen "Sidvisningar per språk" räknas ihop från
   sidornas sökvägar.
 
-### Fas 3: större webbplatser
+### Fas 3: större webbplatser (klar)
 
 - Egen domän per språk (`example.de`), också för statiska deploy-mål.
 - Export och import av översättningar som XLIFF, för översättningsbyråer.
 - Banderoll som föreslår besökarens språk, utan omdirigering.
 - Språk som skrivs från höger till vänster (`dir="rtl"`) i `zee-starter`.
+
+Så blev det:
+
+- **Egen domän** anges per språk under Språk (inte för huvudspråket, som har
+  webbplatsens adress). Språket har då inget prefix, och sidan avgör språket
+  från domänen: `https://example.de/about` är tyska. Länkar mellan domänerna
+  (språkväljaren, hreflang, canonical) är hela adresser, med huvudsidans
+  adress från `site.url`. Varje domän har sin egen sitemap. Får ett språk en
+  domän läggs omdirigeringar från de gamla adresserna (`/de/…`) till den nya
+  domänen. Omdirigeringar som läggs till efter det gäller sökvägen på alla
+  domäner, eftersom tabellen inte vet om domäner.
+- **Statiskt läge**: varje domän får en egen webbplats, byggd i en mapp
+  bredvid huvudsidans (`static-example.de`), med egna tillgångar, egen
+  sitemap och egen 404-sida. Den skickas till samma sorts mål som
+  huvudsidan, med samma inloggning, men en egen mapp (FTP och SFTP), egen
+  bucket (S3) eller egen Netlify-sajt. Ett språk med domän men utan eget mål
+  hoppas över, med ett tydligt besked. Nedladdningen som zip gäller bara
+  huvudsidan.
+- **XLIFF** är version 1.2, som de flesta översättningsverktyg läser. En
+  `<file>` per sida eller post (`original="page:12"`), och ett
+  `<trans-unit>` per text: rubrik, SEO-titel, metabeskrivning, textfält
+  (också i fältgrupper) och texterna i blocken (`block.<id>.markdown`, och
+  `block.<id>.items.0.answer` i FAQ-block). Bilder, länkar, val och fält som
+  är samma på alla språk följer inte med. Vid import följer översättningens
+  block och fält källans struktur; nya översättningar blir utkast med en
+  adress från den översatta rubriken. Filen läses utan entiteter och utan
+  nätverk. Användare som bara får skriva på vissa språk kan bara exportera
+  och importera till dem.
+- **Banderollen** är komponenten `<x-zeems.language-suggestion>`. Den
+  jämför webbläsarens språk med sidans och visar, på besökarens språk, att
+  sidan (eller webbplatsen, om sidan inte är översatt) finns där. Den syns
+  inte för inloggade, och stängd förblir den stängd. Den kan stängas av
+  under Språk. Texterna finns på svenska och engelska; andra språk får den
+  engelska texten med språkets namn.
+- **Höger till vänster**: arabiska, hebreiska, persiska, urdu med flera får
+  `dir="rtl"` på `<html>` i `zee-starter`, vars CSS nu använder logiska
+  egenskaper (`padding-inline-start` och så vidare). I admin skrivs texterna
+  på sådana språk från höger till vänster i redigeraren. En webbplats med
+  ett språk ger fortfarande samma HTML som före språken, frånsett temats
+  versionsnummer (0.4.0).
 
 ## Att bestämma innan fas 1
 

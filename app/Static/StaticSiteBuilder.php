@@ -50,13 +50,47 @@ class StaticSiteBuilder
     ) {}
 
     /**
+     * The main site, and a site of its own for each language with its own
+     * domain.
+     *
      * @param  (callable(string): void)|null  $progress  Called with each path as it is written.
      */
     public function build(?string $baseUrl = null, ?callable $progress = null): BuildResult
     {
         $started = microtime(true);
-        $output = StaticSite::outputPath();
-        $this->baseUrl = rtrim($baseUrl ?? StaticSite::baseUrl(), '/');
+        $mainUrl = rtrim($baseUrl ?? StaticSite::baseUrl(), '/');
+        $published = Languages::published();
+
+        $main = $this->buildSite(StaticSite::outputPath(), $mainUrl, $mainUrl,
+            array_filter($published, fn (Language $l) => $l->domain === null), $progress);
+        $pages = $main['pages'];
+        $files = $main['files'];
+        $warnings = $main['warnings'];
+        $sites = [];
+
+        foreach (array_filter($published, fn (Language $l) => $l->domain !== null) as $language) {
+            $site = $this->buildSite(StaticSite::outputPath($language->host()), $language->domain, $mainUrl, [$language->code => $language], $progress);
+            $pages += $site['pages'];
+            $files += $site['files'];
+            array_push($warnings, ...$site['warnings']);
+            $sites[$language->host()] = StaticSite::outputPath($language->host());
+        }
+
+        $result = new BuildResult(StaticSite::outputPath(), $mainUrl, $pages, $files, microtime(true) - $started, $warnings, $sites);
+        StaticSite::recordBuild($result);
+
+        return $result;
+    }
+
+    /**
+     * One site: its languages' pages, special files, assets and redirects.
+     *
+     * @param  array<string, Language>  $languages
+     * @return array{pages: int, files: int, warnings: list<string>}
+     */
+    private function buildSite(string $output, string $baseUrl, string $mainUrl, array $languages, ?callable $progress): array
+    {
+        $this->baseUrl = $baseUrl;
         $this->files = 0;
         $this->warnings = [];
 
@@ -71,12 +105,14 @@ class StaticSiteBuilder
         $originalRequest = app('request');
         $originalLocale = app()->getLocale();
         app()->instance('zeems.static_build', true);
+        // Links to the main site's languages from a language's own domain.
+        app()->instance('zeems.static_main_url', $mainUrl);
         URL::forceRootUrl($this->baseUrl);
         URL::forceScheme(parse_url($this->baseUrl, PHP_URL_SCHEME));
-        Languages::use(Languages::default());
+        Languages::use(reset($languages) ?: Languages::default());
 
         try {
-            $pages = $this->renderPages($progress);
+            $pages = $this->renderPages($languages, $progress);
             $this->renderSpecialFiles($progress);
             $this->copyAssets();
             $this->writeRedirects();
@@ -93,25 +129,29 @@ class StaticSiteBuilder
             throw $e;
         } finally {
             app()->forgetInstance('zeems.static_build');
+            app()->forgetInstance('zeems.static_main_url');
             URL::forceRootUrl(null);
             URL::forceScheme(null);
+            app()->instance('request', $originalRequest);
             URL::setRequest($originalRequest);
             app()->setLocale($originalLocale);
             app()->forgetInstance('zeems.language');
         }
 
-        $result = new BuildResult($output, $this->baseUrl, $pages, $this->files, microtime(true) - $started, $this->warnings);
-        StaticSite::recordBuild($result);
-
-        return $result;
+        return ['pages' => $pages, 'files' => $this->files, 'warnings' => $this->warnings];
     }
 
-    /** Every published language: the main one at the root, the others under their prefix. */
-    private function renderPages(?callable $progress): int
+    /**
+     * The site's languages: on the main site the main one at the root and
+     * the others under their prefix; on a language's own domain, that one.
+     *
+     * @param  array<string, Language>  $languages
+     */
+    private function renderPages(array $languages, ?callable $progress): int
     {
         $count = 0;
 
-        foreach (Languages::published() as $language) {
+        foreach ($languages as $language) {
             $count += Languages::in($language, fn () => $this->renderLanguage($language, $progress));
         }
 
@@ -308,6 +348,8 @@ class StaticSiteBuilder
     private function request(string $path): Request
     {
         $request = Request::create($this->baseUrl.$path, 'GET');
+        // The sitemap and the like look at the request's host: a language's own domain or the main site.
+        app()->instance('request', $request);
         URL::setRequest($request);
 
         return $request;

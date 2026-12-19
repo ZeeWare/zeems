@@ -50,12 +50,12 @@ i den ordning det ska byggas.
   fältnamn, val och adresser för kategori- och taggsidor, alt-text per språk,
   användare som bara får arbeta med vissa språk, statistik per språk, ordning
   på språken och prefix även för huvudspråket
+- Flerspråkiga webbplatser, fas 3: egen domän per språk (även statiskt, med
+  eget deploy-mål), XLIFF för översättningsbyråer, en banderoll som föreslår
+  besökarens språk och språk som skrivs från höger till vänster
 
 ## Nästa
 
-- Flerspråkiga webbplatser, fas 3: egen domän per språk, XLIFF för
-  översättningsbyråer, banderoll med besökarens språk och språk som skrivs
-  från höger till vänster, se [FLERSPRAK.md](FLERSPRAK.md)
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)

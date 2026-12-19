@@ -44,6 +44,8 @@ final class Languages
         'lt' => ['Lietuvių', 'lt-LT'],
         'uk' => ['Українська', 'uk-UA'],
         'ar' => ['العربية', null],
+        'he' => ['עברית', 'he-IL'],
+        'fa' => ['فارسی', 'fa-IR'],
         'zh' => ['中文', 'zh-CN'],
         'ja' => ['日本語', 'ja-JP'],
     ];
@@ -235,6 +237,8 @@ final class Languages
     {
         $code = (string) $item['code'];
         $prefix = (string) ($item['prefix'] ?? '');
+        // Only the other languages can have a domain of their own; the main language is the site's.
+        $domain = ! $isDefault ? self::normalizeDomain($item['domain'] ?? null) : null;
 
         return new Language(
             code: $code,
@@ -243,8 +247,70 @@ final class Languages
             prefix: preg_match(self::PREFIX_PATTERN, $prefix) ? $prefix : $code,
             published: $isDefault || (bool) ($item['published'] ?? false),
             isDefault: $isDefault,
-            hasPrefix: ! $isDefault || (bool) Setting::get('site.prefix_main', false) && count((array) Setting::get('site.languages', [])) > 1,
+            hasPrefix: ! $isDefault && ! $domain || $isDefault && (bool) Setting::get('site.prefix_main', false) && count((array) Setting::get('site.languages', [])) > 1,
+            domain: $domain,
+            deployTarget: ! $isDefault && filled($item['deploy_target'] ?? null) ? (string) $item['deploy_target'] : null,
         );
+    }
+
+    /** "https://example.de", from "example.de" or "https://Example.de/": the scheme and host only. */
+    public static function normalizeDomain(mixed $domain): ?string
+    {
+        if (! is_string($domain) || trim($domain) === '') {
+            return null;
+        }
+
+        $domain = trim($domain);
+        if (! str_contains($domain, '://')) {
+            $domain = 'https://'.$domain;
+        }
+
+        $parts = parse_url($domain);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if (! in_array($parts['scheme'] ?? '', ['http', 'https'], true) || ! preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$|^localhost$/', $host)) {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '');
+    }
+
+    /** Some language has a domain of its own. */
+    public static function hasDomains(): bool
+    {
+        return array_filter(self::all(), fn (Language $l) => $l->domain !== null) !== [];
+    }
+
+    /** The language whose own domain a host is, if it is shown to this viewer. */
+    public static function forHost(?string $host): ?Language
+    {
+        $host = strtolower((string) $host);
+
+        foreach (self::all() as $language) {
+            if ($language->domain && $language->host() === $host && $language->isVisible()) {
+                return $language;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The main site's address, when languages have domains of their own:
+     * links from them to the other languages must name it. Null when not
+     * needed (no domains), so links stay relative to the request.
+     */
+    public static function mainUrl(): ?string
+    {
+        if (! self::hasDomains()) {
+            return null;
+        }
+
+        if (app()->bound('zeems.static_main_url')) {
+            return app('zeems.static_main_url');
+        }
+
+        return rtrim((string) (Setting::get('site.url') ?: config('app.url')), '/');
     }
 
     /** The main language before any languages were set up: og:locale stays as it was. */

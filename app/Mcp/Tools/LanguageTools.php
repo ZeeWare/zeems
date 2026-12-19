@@ -97,6 +97,8 @@ final class LanguageTools
                 'main' => $l->isDefault,
                 'published' => $l->published,
                 'home' => $l->url('/'),
+                'domain' => $l->domain,
+                'direction' => $l->direction(),
                 'pages' => Page::query()->where('locale', $l->code)->count(),
                 'entries' => Entry::query()->where('locale', $l->code)->count(),
             ], Languages::all())),

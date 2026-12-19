@@ -10,6 +10,7 @@ use App\Models\ContentType;
 use App\Models\Entry;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Static\Deploy\Deployer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,6 +50,8 @@ class LanguageController extends Controller
             'settings' => $settings,
             'catalog' => array_diff_key(Languages::CATALOG, Languages::all()),
             'prefixMain' => (bool) Setting::get('site.prefix_main', false),
+            'suggestion' => (bool) Setting::get('site.language_suggestion', true),
+            'deployType' => app(Deployer::class)->type(),
         ]);
     }
 
@@ -93,6 +96,7 @@ class LanguageController extends Controller
         $input = (array) $request->input('languages', []);
         $languages = [];
         $prefixes = [];
+        $hosts = [strtolower((string) parse_url((string) (Setting::get('site.url') ?: config('app.url')), PHP_URL_HOST))];
 
         foreach ($all as $code => $language) {
             $row = (array) ($input[$code] ?? []);
@@ -118,12 +122,28 @@ class LanguageController extends Controller
             }
             $prefixes[] = $prefix;
 
+            // Its own domain: only for the other languages, each its own, not the main site's.
+            $domain = null;
+            if ($code !== $main && filled($row['domain'] ?? null)) {
+                $domain = Languages::normalizeDomain($row['domain']);
+                $host = $domain ? (string) parse_url($domain, PHP_URL_HOST) : null;
+
+                if ($domain === null || in_array($host, $hosts, true)) {
+                    throw ValidationException::withMessages(["$field.domain" => __('admin.languages.errors.domain', ['domain' => $row['domain']])]);
+                }
+                $hosts[] = $host;
+            }
+
+            $target = mb_substr(trim((string) ($row['deploy_target'] ?? '')), 0, 255);
+
             $languages[] = [
                 'code' => $code,
                 'name' => $name,
                 'region' => $region,
                 'prefix' => $prefix,
                 'published' => $code === $main || filter_var($row['published'] ?? false, FILTER_VALIDATE_BOOL),
+                'domain' => $domain,
+                'deploy_target' => $domain !== null && $target !== '' ? $target : null,
             ];
         }
 
@@ -145,6 +165,9 @@ class LanguageController extends Controller
                     $values[$key.'.'.$code] = $value ?: null;
                 }
             }
+        }
+        if ($request->has('language_suggestion')) {
+            $values['site.language_suggestion'] = $request->boolean('language_suggestion');
         }
         Setting::put($values);
 

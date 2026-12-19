@@ -35,11 +35,11 @@ h1, h2, h3 { line-height: 1.2; letter-spacing: -.01em; }
 h1 { font-size: clamp(2rem, 4vw + 1rem, 3rem); margin: 0 0 1.5rem; }
 .prose h2 { font-size: 1.6rem; margin: 2.5rem 0 1rem; }
 .prose h3 { font-size: 1.25rem; margin: 2rem 0 .75rem; }
-.prose blockquote { margin: 1.5rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+.prose blockquote { margin: 1.5rem 0; padding-inline-start: 1rem; border-inline-start: 3px solid var(--border); color: var(--muted); }
 .prose pre { background: var(--surface); padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 15px; }
 .prose code { font-size: .9em; }
 .prose table { border-collapse: collapse; width: 100%; }
-.prose th, .prose td { border-bottom: 1px solid var(--border); padding: .5rem; text-align: left; }
+.prose th, .prose td { border-bottom: 1px solid var(--border); padding: .5rem; text-align: start; }
 
 .hero { text-align: center; padding-block: 4rem; max-width: 720px; margin-inline: auto; }
 .eyebrow { color: var(--accent); font-weight: 600; margin: 0; }
@@ -62,19 +62,20 @@ h1 { font-size: clamp(2rem, 4vw + 1rem, 3rem); margin: 0 0 1.5rem; }
 .prose figure picture, .prose figure img { margin: 0; }
 .prose figcaption { font-size: 15px; color: var(--muted); margin-top: .5rem; text-align: center; }
 .prose .zeems-wide { width: min(100vw - 2rem, 1000px); margin-left: 50%; transform: translateX(-50%); }
+[dir=rtl] .prose .zeems-wide { margin-left: 0; margin-right: 50%; transform: translateX(50%); }
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: 3rem 0; }
-.zeems-quote blockquote { margin: 0; padding-left: 1.25rem; border-left: 3px solid var(--accent); font-size: 1.25rem; font-style: italic; }
+.zeems-quote blockquote { margin: 0; padding-inline-start: 1.25rem; border-inline-start: 3px solid var(--accent); font-size: 1.25rem; font-style: italic; }
 .zeems-quote blockquote p { margin: 0 0 .75rem; }
-.prose .zeems-quote figcaption { text-align: left; padding-left: 1.25rem; }
+.prose .zeems-quote figcaption { text-align: start; padding-inline-start: 1.25rem; }
 .prose .zeems-quote figcaption::before { content: "— "; }
 .zeems-button-row { margin: 2rem 0; }
 .button:hover { filter: brightness(1.1); }
 .button-secondary { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .zeems-faq { margin: 2rem 0; border-top: 1px solid var(--border); }
 .zeems-faq details { border-bottom: 1px solid var(--border); }
-.zeems-faq summary { cursor: pointer; padding: 1rem 2rem 1rem 0; font-weight: 600; list-style: none; position: relative; }
+.zeems-faq summary { cursor: pointer; padding-block: 1rem; padding-inline: 0 2rem; font-weight: 600; list-style: none; position: relative; }
 .zeems-faq summary::-webkit-details-marker { display: none; }
-.zeems-faq summary::after { content: "+"; position: absolute; right: .25rem; top: .85rem; font-size: 1.4rem; font-weight: 400; color: var(--muted); }
+.zeems-faq summary::after { content: "+"; position: absolute; inset-inline-end: .25rem; top: .85rem; font-size: 1.4rem; font-weight: 400; color: var(--muted); }
 .zeems-faq details[open] summary::after { content: "−"; }
 .zeems-faq-answer { padding-bottom: 1rem; }
 .zeems-faq-answer > :first-child { margin-top: 0; }
@@ -112,5 +113,5 @@ h1 { font-size: clamp(2rem, 4vw + 1rem, 3rem); margin: 0 0 1.5rem; }
 .archive-filter a { padding: .15rem .7rem; border-radius: 999px; background: var(--surface); color: var(--text); text-decoration: none; }
 .archive-filter a[aria-current="page"] { background: var(--accent); color: var(--bg); }
 .entry-group { width: 100%; border-collapse: collapse; margin: 1rem 0 2rem; }
-.entry-group th, .entry-group td { text-align: left; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.entry-group th, .entry-group td { text-align: start; padding-block: .5rem; padding-inline: 0 .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
 .entry-group th { color: var(--muted); font-weight: 500; font-size: 14px; }

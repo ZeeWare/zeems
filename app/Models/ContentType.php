@@ -273,7 +273,9 @@ class ContentType extends Model
 
     public function url(int $page = 1, ?string $code = null): string
     {
-        return url($this->path($page, $code));
+        $language = Languages::find($code) ?? Languages::current();
+
+        return $language->url('/'.$this->prefixFor($language->code).($page > 1 ? '/page/'.$page : ''));
     }
 
     /**

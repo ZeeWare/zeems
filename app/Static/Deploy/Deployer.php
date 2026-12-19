@@ -2,6 +2,7 @@
 
 namespace App\Static\Deploy;
 
+use App\Languages\Languages;
 use App\Models\Setting;
 use App\Static\StaticSite;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -180,10 +181,17 @@ class Deployer
         };
     }
 
-    public function make(?string $type = null): Target
+    /**
+     * The setting a language's own site changes in the target, by type:
+     * another folder on the same server, another bucket, another Netlify site.
+     */
+    public const DOMAIN_SETTING = ['ftp' => 'root', 'sftp' => 'root', 's3' => 'bucket', 'netlify' => 'site_id'];
+
+    /** @param  array<string, mixed>  $override  Settings that differ from the stored ones, for a language's own site. */
+    public function make(?string $type = null, array $override = []): Target
     {
         $type ??= $this->type() ?? throw new DeployException(__('admin.deploy.errors.no_target'));
-        $c = $this->config($type);
+        $c = $override + $this->config($type);
 
         foreach (self::fields($type) as $name => $field) {
             if (($field['required'] ?? false) && blank($c[$name])) {
@@ -233,7 +241,8 @@ class Deployer
 
             $files = new LocalFiles(StaticSite::outputPath());
             $result = $this->make($type)->deploy($files, $everything, $progress)->withSeconds(microtime(true) - $started);
-            $this->record($type, $result);
+            $domains = $this->deployDomains($type, $everything, $progress);
+            $this->record($type, $result, null, $domains);
 
             return $result;
         } catch (Throwable $e) {
@@ -243,6 +252,47 @@ class Deployer
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * The sites of languages with their own domain, each to its own folder,
+     * bucket or Netlify site. One that fails does not stop the others.
+     *
+     * @return array<string, array{ok: bool, uploaded?: int, error?: string}>
+     */
+    private function deployDomains(string $type, bool $everything, ?callable $progress): array
+    {
+        $results = [];
+
+        foreach (Languages::published() as $language) {
+            if ($language->domain === null) {
+                continue;
+            }
+
+            $host = (string) $language->host();
+
+            if ($language->deployTarget === null) {
+                $results[$host] = ['ok' => false, 'error' => __('admin.deploy.errors.no_domain_target', ['language' => $language->name])];
+
+                continue;
+            }
+
+            if (! is_dir(StaticSite::outputPath($host))) {
+                $results[$host] = ['ok' => false, 'error' => __('admin.deploy.errors.not_built')];
+
+                continue;
+            }
+
+            try {
+                $result = $this->make($type, [self::DOMAIN_SETTING[$type] => $language->deployTarget])
+                    ->deploy(new LocalFiles(StaticSite::outputPath($host)), $everything, $progress);
+                $results[$host] = ['ok' => true, 'uploaded' => $result->uploaded];
+            } catch (Throwable $e) {
+                $results[$host] = ['ok' => false, 'error' => $e->getMessage()];
+            }
+        }
+
+        return $results;
     }
 
     /** After a build: send the site if automatic sending is on. Never throws. */
@@ -271,9 +321,10 @@ class Deployer
         return is_array($last) ? $last : null;
     }
 
-    private function record(string $type, ?DeployResult $result, ?Throwable $error = null): void
+    /** @param  array<string, array<string, mixed>>  $domains */
+    private function record(string $type, ?DeployResult $result, ?Throwable $error = null, array $domains = []): void
     {
-        Setting::put(['deploy.last' => [
+        Setting::put(['deploy.last' => ($domains !== [] ? ['domains' => $domains] : []) + [
             'finished_at' => now()->toIso8601String(),
             'target' => $this->describe($type),
             'ok' => $error === null,

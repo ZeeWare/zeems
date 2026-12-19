@@ -48,8 +48,18 @@
                     @include('install.partials.input', ['name' => "languages[$code][name]", 'id' => "lang-$code-name", 'label' => __('admin.languages.name'), 'value' => $language->name, 'required' => true])
                     @include('install.partials.input', ['name' => "languages[$code][region]", 'id' => "lang-$code-region", 'label' => __('admin.languages.region'), 'value' => $language->region, 'hint' => __('admin.languages.region_hint')])
                 </div>
-                @include('install.partials.input', ['name' => "languages[$code][prefix]", 'id' => "lang-$code-prefix", 'label' => __('admin.languages.prefix'), 'value' => $language->prefix,
-                    'hint' => $language->isDefault && ! $language->hasPrefix ? __('admin.languages.prefix_main_hint') : __('admin.languages.prefix_hint', ['prefix' => $language->prefix])])
+                <div class="row">
+                    @include('install.partials.input', ['name' => "languages[$code][prefix]", 'id' => "lang-$code-prefix", 'label' => __('admin.languages.prefix'), 'value' => $language->prefix,
+                        'hint' => $language->domain ? __('admin.languages.prefix_domain_hint') : ($language->isDefault && ! $language->hasPrefix ? __('admin.languages.prefix_main_hint') : __('admin.languages.prefix_hint', ['prefix' => $language->prefix]))])
+                    @unless ($language->isDefault)
+                        @include('install.partials.input', ['name' => "languages[$code][domain]", 'id' => "lang-$code-domain", 'label' => __('admin.languages.domain'), 'value' => $language->domain, 'hint' => __('admin.languages.domain_hint')])
+                    @endunless
+                </div>
+                @if (! $language->isDefault && $language->domain && $deployType)
+                    @include('install.partials.input', ['name' => "languages[$code][deploy_target]", 'id' => "lang-$code-deploy", 'label' => __('admin.languages.deploy_target.'.$deployType), 'value' => $language->deployTarget, 'hint' => __('admin.languages.deploy_target_hint')])
+                @elseif ($language->deployTarget)
+                    <input type="hidden" name="languages[{{ $code }}][deploy_target]" value="{{ $language->deployTarget }}">
+                @endif
 
                 <div class="row">
                     @include('install.partials.input', ['name' => "site_name[$code]", 'id' => "lang-$code-site-name", 'label' => __('admin.settings.site_name'), 'value' => $settings['site.name'][$code], 'required' => $language->isDefault, 'hint' => $language->isDefault ? null : __('admin.languages.fallback_hint')])
@@ -87,6 +97,12 @@
                     {{ __('admin.languages.prefix_main') }}
                 </label>
                 <p class="hint">{{ __('admin.languages.prefix_main_explained') }}</p>
+                <label class="checkbox">
+                    <input type="hidden" name="language_suggestion" value="0">
+                    <input type="checkbox" name="language_suggestion" value="1" @checked($suggestion)>
+                    {{ __('admin.languages.suggestion') }}
+                </label>
+                <p class="hint">{{ __('admin.languages.suggestion_hint') }}</p>
             </section>
         @endif
         <div class="actions">

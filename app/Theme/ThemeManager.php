@@ -213,6 +213,8 @@ class ThemeManager
                     'locale' => app()->getLocale(),
                     // The home page of the language being shown: "/" or "/en".
                     'home' => $language->url('/'),
+                    // "rtl" for Arabic, Hebrew, Persian …
+                    'dir' => $language->direction(),
                 ],
                 'navigation' => Page::query()->published()->inLanguage($language->code)
                     ->orderByDesc('is_home')->orderBy('title')

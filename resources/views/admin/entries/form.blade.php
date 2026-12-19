@@ -8,7 +8,7 @@
         <div class="page-head-actions">
             <a class="btn btn-secondary" href="{{ route('admin.entries.index', $contentType) }}">{{ __('admin.content.back', ['name' => $contentType->name_plural]) }}</a>
             @if ($entry->exists)
-                <a class="btn btn-secondary" href="{{ url($entry->path()) }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
+                <a class="btn btn-secondary" href="{{ $entry->url() }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
             @endif
         </div>
     </div>
@@ -23,7 +23,8 @@
         <input type="hidden" name="locale" value="{{ $entry->locale }}">
 
         <div class="editor">
-            <div class="editor-main">
+            {{-- Texts in Arabic, Hebrew … are written from right to left. --}}
+            <div class="editor-main" lang="{{ $entry->locale }}"@if ($entry->language()->direction() === 'rtl') dir="rtl"@endif>
                 <section class="card">
                     @include('install.partials.input', ['name' => 'title', 'label' => __('admin.pages.title'), 'value' => $entry->title, 'required' => true])
 

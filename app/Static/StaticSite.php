@@ -22,9 +22,13 @@ class StaticSite
         return Setting::get('site.mode', 'dynamic') === 'static';
     }
 
-    public static function outputPath(): string
+    /**
+     * The folder the static site is built in. A language with its own domain
+     * gets a site of its own, in a folder next to it: "static-example.de".
+     */
+    public static function outputPath(?string $host = null): string
     {
-        return rtrim((string) config('zeems.static.path'), '/');
+        return rtrim((string) config('zeems.static.path'), '/').($host !== null ? '-'.$host : '');
     }
 
     /** The address the static site is published at. */

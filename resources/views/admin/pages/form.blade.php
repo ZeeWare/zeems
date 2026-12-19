@@ -6,7 +6,7 @@
     <div class="page-head">
         <h1>{{ $page->exists ? $page->title : __('admin.pages.new') }}</h1>
         @if ($page->exists)
-            <a class="btn btn-secondary" href="{{ url($page->path()) }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
+            <a class="btn btn-secondary" href="{{ $page->url() }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
         @endif
     </div>
 
@@ -20,7 +20,8 @@
         <input type="hidden" name="locale" value="{{ $page->locale }}">
 
         <div class="editor">
-            <div class="editor-main">
+            {{-- Texts in Arabic, Hebrew … are written from right to left. --}}
+            <div class="editor-main" lang="{{ $page->locale }}"@if ($page->language()->direction() === 'rtl') dir="rtl"@endif>
                 <section class="card">
                     @include('install.partials.input', ['name' => 'title', 'label' => __('admin.pages.title'), 'value' => $page->title, 'required' => true])
 

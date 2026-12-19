@@ -24,6 +24,11 @@ class PageController extends Controller
 
     public function home(Request $request): Response
     {
+        // A language's own domain: its home page.
+        if ($language = Languages::forHost($request->getHost())) {
+            return $this->homeIn(Languages::use($language), $request);
+        }
+
         // Every language under its prefix: "/" sends visitors to theirs.
         if (Languages::prefixesEverywhere()) {
             return $this->chooseLanguage($request);
@@ -70,12 +75,15 @@ class PageController extends Controller
     {
         $this->themes->activate();
 
-        // "/en/about" is "about" in English; paths without a prefix are in the main language.
-        [$language, $slug] = Languages::split($path);
+        // On a language's own domain everything is in that language. Elsewhere
+        // "/en/about" is "about" in English, and paths without a prefix are in the main language.
+        [$language, $slug] = ($own = Languages::forHost($request->getHost()))
+            ? [$own, trim($path, '/')]
+            : Languages::split($path);
         Languages::use($language);
 
         // Every language has a prefix, and this path has none: not a page, but perhaps an old address.
-        $unprefixed = $language->hasPrefix && $slug === trim($path, '/');
+        $unprefixed = ! $own && $language->hasPrefix && $slug === trim($path, '/');
 
         if ($slug === '' && $language->hasPrefix) {
             // One address per home page: "/en", not "/EN" or "/en/".

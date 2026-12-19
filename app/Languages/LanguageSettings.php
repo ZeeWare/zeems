@@ -85,7 +85,7 @@ final class LanguageSettings
         return Page::query()->where('locale', $code)->exists() || Entry::query()->where('locale', $code)->exists();
     }
 
-    /** @return array{code: string, name: string, region: ?string, prefix: string, published: bool} */
+    /** @return array<string, mixed> */
     public static function item(Language $language): array
     {
         return [
@@ -94,6 +94,8 @@ final class LanguageSettings
             'region' => $language->region,
             'prefix' => $language->prefix,
             'published' => $language->published,
+            'domain' => $language->domain,
+            'deploy_target' => $language->deployTarget,
         ];
     }
 
@@ -109,17 +111,19 @@ final class LanguageSettings
         $paths = [];
 
         foreach (Page::query()->get(['id', 'locale', 'slug', 'is_home']) as $page) {
-            $paths['page:'.$page->id] = $page->path();
+            $paths['page:'.$page->id] = $page->language()->link($page->is_home ? '/' : '/'.$page->slug);
         }
 
         foreach (ContentType::query()->get() as $type) {
             foreach (Languages::all() as $code => $language) {
-                $paths['type:'.$type->id.':'.$code] = $type->path(1, $code);
+                $paths['type:'.$type->id.':'.$code] = $language->link('/'.$type->prefixFor($code));
             }
 
             foreach ($type->entries()->get(['id', 'content_type_id', 'locale', 'slug']) as $entry) {
                 $entry->setRelation('contentType', $type);
-                $paths['entry:'.$entry->id] = $entry->path();
+                $paths['entry:'.$entry->id] = $type->isTranslatable()
+                    ? $entry->language()->link('/'.$type->prefixFor($entry->locale).'/'.$entry->slug)
+                    : $entry->path();
             }
         }
 
@@ -127,8 +131,8 @@ final class LanguageSettings
     }
 
     /**
-     * 301 redirects from the addresses that changed. Never from "/": that
-     * is always some language's home page.
+     * 301 redirects from the addresses that changed, also to a language's
+     * own domain. Never from "/": that is always some language's home page.
      *
      * @param  array<string, string>  $before
      * @param  array<string, string>  $after
@@ -138,7 +142,8 @@ final class LanguageSettings
         $count = 0;
 
         foreach ($before as $key => $old) {
-            if (isset($after[$key]) && $after[$key] !== $old && $old !== '/') {
+            // Never from "/", nor from another domain's address: that host is not this site's to answer.
+            if (isset($after[$key]) && $after[$key] !== $old && $old !== '/' && str_starts_with($old, '/')) {
                 Redirect::remember($old, $after[$key]);
                 $count++;
             }

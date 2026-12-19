@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Blocks\BlockRenderer;
 use App\Content\Field;
+use App\Languages\Language;
 use App\Languages\Languages;
 use App\Languages\Translatable;
 use App\Plugins\Hooks;
@@ -109,9 +110,15 @@ class Entry extends Model
      */
     public function path(?string $code = null): string
     {
-        $language = $this->contentType->isTranslatable() ? $this->language() : (Languages::find($code) ?? Languages::current());
+        $language = $this->shownIn($code);
 
         return $language->path('/'.$this->contentType->prefixFor($language->code).'/'.$this->slug);
+    }
+
+    /** The language an address is in: the entry's own, or for types that are not translated, the one asked for or shown. */
+    private function shownIn(?string $code): Language
+    {
+        return $this->contentType->isTranslatable() ? $this->language() : (Languages::find($code) ?? Languages::current());
     }
 
     /** Keys of the fields that are the same in every language. @return list<string> */
@@ -166,7 +173,9 @@ class Entry extends Model
 
     public function url(?string $code = null): string
     {
-        return url($this->path($code));
+        $language = $this->shownIn($code);
+
+        return $language->url('/'.$this->contentType->prefixFor($language->code).'/'.$this->slug);
     }
 
     /** A field's stored value. */

@@ -65,6 +65,9 @@ Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group
                 Route::post('{entry}/up-to-date', [Admin\EntryController::class, 'upToDate'])->name('up-to-date');
                 Route::delete('{entry}', [Admin\EntryController::class, 'destroy'])->name('destroy');
             });
+            Route::get('translations', [Admin\TranslationController::class, 'index'])->name('translations.index');
+            Route::get('translations/export', [Admin\TranslationController::class, 'export'])->name('translations.export');
+            Route::post('translations/import', [Admin\TranslationController::class, 'import'])->name('translations.import');
             Route::post('proposals/{proposal}/apply', [Admin\ProposalController::class, 'apply'])->name('proposals.apply');
             Route::post('proposals/{proposal}/discard', [Admin\ProposalController::class, 'discard'])->name('proposals.discard');
         });

@@ -5,7 +5,12 @@
 @section('content')
     <div class="page-head">
         <h1>{{ __('admin.pages.heading') }}</h1>
-        <a class="btn btn-primary" href="{{ route('admin.pages.create', array_filter(['locale' => $locale])) }}">{{ __('admin.pages.new') }}</a>
+        <div class="page-head-actions">
+            @if ($locale)
+                <a class="btn btn-secondary" href="{{ route('admin.translations.index') }}">{{ __('admin.languages.xliff.heading') }}</a>
+            @endif
+            <a class="btn btn-primary" href="{{ route('admin.pages.create', array_filter(['locale' => $locale])) }}">{{ __('admin.pages.new') }}</a>
+        </div>
     </div>
 
     @include('admin.languages.tabs', ['route' => 'admin.pages.index', 'params' => array_filter(['filter' => $filter])])
@@ -44,7 +49,7 @@
                                     <a href="{{ route('admin.pages.edit', $page) }}"><strong>{{ $page->title }}</strong></a>
                                 @else
                                     <strong>{{ $page->title }}</strong>
-                                    <a class="muted small" href="{{ url($page->path()) }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
+                                    <a class="muted small" href="{{ $page->url() }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
                                 @endcan
                                 @if ($page->is_home)<span class="pill">{{ __('admin.pages.home') }}</span>@endif
                                 @if ($locale && $page->isOutdated(collect($translations[$page->translation_group] ?? [])->firstWhere('id', $page->translated_from_id)))<span class="badge badge-warn" title="{{ __('admin.languages.outdated_hint') }}">{{ __('admin.languages.outdated') }}</span>@endif

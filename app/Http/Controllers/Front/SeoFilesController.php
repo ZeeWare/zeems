@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
 use App\Languages\Alternates;
+use App\Languages\Language;
 use App\Languages\Languages;
 use App\Models\ContentType;
 use App\Models\Page;
@@ -15,12 +16,27 @@ use Illuminate\Http\Response;
  */
 class SeoFilesController extends Controller
 {
+    /**
+     * The languages this host serves: a language's own domain serves that
+     * language, the main site the others. Each has its own sitemap.
+     *
+     * @return array<string, Language>
+     */
+    private static function languagesHere(): array
+    {
+        if ($own = Languages::forHost(request()->getHost())) {
+            return [$own->code => $own];
+        }
+
+        return array_filter(Languages::published(), fn ($language) => $language->domain === null);
+    }
+
     public function sitemap(): Response
     {
         $multilingual = Languages::isMultilingual();
         $items = [];
 
-        foreach (SeoMeta::indexingDiscouraged() ? [] : Languages::published() as $language) {
+        foreach (SeoMeta::indexingDiscouraged() ? [] : self::languagesHere() as $language) {
             Languages::in($language, function () use (&$items) {
                 array_push($items, ...$this->sitemapItems());
             });

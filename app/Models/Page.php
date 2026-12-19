@@ -120,9 +120,10 @@ class Page extends Model
         return $copy;
     }
 
+    /** The full address, on the language's own domain if it has one. */
     public function url(): string
     {
-        return url($this->path());
+        return $this->language()->url($this->is_home ? '/' : '/'.$this->slug);
     }
 
     /** @return array<string, mixed> */

@@ -119,6 +119,13 @@
                                 @else
                                     <div class="error-text">{{ __('admin.deploy.last_failed', ['error' => $deploy['last']['error']]) }}</div>
                                 @endif
+                                {{-- Languages with their own domain, each sent to its own target. --}}
+                                @foreach ($deploy['last']['domains'] ?? [] as $host => $domain)
+                                    <div @class(['hint' => $domain['ok'], 'error-text' => ! $domain['ok']])>
+                                        <span class="mono">{{ $host }}</span>:
+                                        {{ $domain['ok'] ? __('admin.deploy.domain_ok', ['uploaded' => $domain['uploaded'] ?? 0]) : $domain['error'] }}
+                                    </div>
+                                @endforeach
                             @endif
                         </td>
                     </tr>
