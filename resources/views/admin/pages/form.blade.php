@@ -29,7 +29,10 @@
                     </div>
 
                     <div class="field">
-                        <label for="content">{{ __('admin.pages.content') }}</label>
+                        <div class="label-row">
+                            <label for="content">{{ __('admin.pages.content') }}</label>
+                            <button type="button" class="btn btn-secondary btn-small" data-media-pick="insert:#content">{{ __('admin.media.insert') }}</button>
+                        </div>
                         <textarea id="content" name="content" rows="20" class="mono">{{ old('content', $page->content) }}</textarea>
                         <div class="hint">{{ __('admin.pages.markdown_hint') }}</div>
                     </div>
@@ -56,7 +59,10 @@
                     </div>
                     <div class="row">
                         @include('install.partials.input', ['name' => 'canonical_url', 'type' => 'url', 'label' => __('admin.pages.canonical'), 'value' => $page->canonical_url, 'hint' => __('admin.pages.canonical_hint')])
-                        @include('install.partials.input', ['name' => 'og_image', 'type' => 'url', 'label' => __('admin.pages.og_image'), 'value' => $page->og_image, 'hint' => __('admin.pages.og_image_hint')])
+                        <div>
+                            @include('install.partials.input', ['name' => 'og_image', 'type' => 'url', 'label' => __('admin.pages.og_image'), 'value' => $page->og_image, 'hint' => __('admin.pages.og_image_hint')])
+                            <button type="button" class="btn btn-secondary btn-small" data-media-pick="url:#og_image">{{ __('admin.media.choose') }}</button>
+                        </div>
                     </div>
                     <label class="checkbox">
                         <input type="hidden" name="noindex" value="0">
@@ -103,6 +109,8 @@
             <button class="btn btn-danger" type="submit">{{ __('admin.pages.delete') }}</button>
         </form>
     @endif
+
+    @include('admin.media.picker')
 
     <script>
         (function () {

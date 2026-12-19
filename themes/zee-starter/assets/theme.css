@@ -51,3 +51,7 @@ h1 { font-size: clamp(2rem, 4vw + 1rem, 3rem); margin: 0 0 1.5rem; }
 .site-footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
 .footer-inner { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-block: 1.5rem; }
 .site-footer a { color: var(--muted); }
+
+/* Responsive images from the media library */
+.prose picture, .prose img { display: block; max-width: 100%; height: auto; border-radius: 8px; margin-block: 1.5rem; }
+.prose picture img { margin: 0; }

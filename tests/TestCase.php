@@ -24,6 +24,7 @@ abstract class TestCase extends BaseTestCase
             'zeems.lock_path' => $this->tempDir.'/installed.json',
             'zeems.env_path' => $this->tempDir.'/.env',
             'zeems.static.path' => $this->tempDir.'/static',
+            'zeems.media.path' => $this->tempDir.'/media',
         ]);
 
         StaticSite::resetQueue();

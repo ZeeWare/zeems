@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Media\MediaManager;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\Setting;
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ThemeManager::class, fn () => new ThemeManager(base_path('themes')));
+        $this->app->bind(MediaManager::class, fn () => MediaManager::fromConfig());
     }
 
     /**
@@ -34,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
         Blade::if('staff', fn () => Viewer::isStaff());
 
         // Static mode: rebuild when anything that appears on the site changes.
-        foreach ([Page::class, Redirect::class] as $model) {
+        foreach ([Page::class, Redirect::class, Media::class] as $model) {
             $model::saved(fn () => StaticSite::contentChanged());
             $model::deleted(fn () => StaticSite::contentChanged());
         }

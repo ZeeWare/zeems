@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Media\ResponsiveImages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -91,10 +92,12 @@ class Page extends Model
      */
     public function html(): string
     {
-        return Str::markdown((string) $this->content, [
+        $html = Str::markdown((string) $this->content, [
             'html_input' => 'allow',
             'allow_unsafe_links' => false,
         ]);
+
+        return app(ResponsiveImages::class)->enhance($html);
     }
 
     /** Plain-text excerpt, used when no meta description is set. */

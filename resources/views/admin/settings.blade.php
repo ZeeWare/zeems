@@ -69,6 +69,7 @@
         <section class="card">
             <h2>SEO</h2>
             @include('install.partials.input', ['name' => 'seo_default_og_image', 'type' => 'url', 'label' => __('admin.settings.og_image'), 'value' => $values['seo_default_og_image'], 'hint' => __('admin.settings.og_image_hint')])
+            <button type="button" class="btn btn-secondary btn-small" data-media-pick="url:#seo_default_og_image" style="margin-bottom:1rem">{{ __('admin.media.choose') }}</button>
             <label class="checkbox">
                 <input type="hidden" name="seo_discourage_indexing" value="0">
                 <input type="checkbox" name="seo_discourage_indexing" value="1" @checked(old('seo_discourage_indexing', $values['seo_discourage_indexing']))>
@@ -83,4 +84,6 @@
             <button class="btn btn-primary" type="submit">{{ __('admin.save') }}</button>
         </div>
     </form>
+
+    @include('admin.media.picker')
 @endsection

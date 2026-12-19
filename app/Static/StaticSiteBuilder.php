@@ -145,6 +145,13 @@ class StaticSiteBuilder
             File::copyDirectory($assets, $this->tmp.'/themes/'.$theme);
             $this->files += count(File::allFiles($assets));
         }
+
+        $media = config('zeems.media.path');
+
+        if (is_dir($media)) {
+            File::copyDirectory($media, $this->tmp.'/'.config('zeems.media.url_prefix'));
+            $this->files += count(File::allFiles($media));
+        }
     }
 
     /**

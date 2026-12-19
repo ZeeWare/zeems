@@ -20,9 +20,28 @@ HTML on publish).
 - **Themes** in `themes/`, with the `zee-starter` theme included
 - **Static mode**: the whole site rendered to plain HTML files that can be
   hosted anywhere, rebuilt automatically when content changes
+- **Media library**: drag-and-drop uploads, a picker in the page editor, alt
+  text managed in one place, and responsive images (see below)
 
-Coming next: media library, a visual block editor, deploy targets (FTP, S3,
-Netlify), GA4 statistics in the admin, and plugins.
+Coming next: a visual block editor, deploy targets (FTP, S3, Netlify), GA4
+statistics in the admin, and plugins.
+
+## Media
+
+Uploads go to `public/media/YYYY/MM/` (change it with `ZEEMS_MEDIA_PATH`), so
+the web server serves them directly and static builds copy them along.
+
+- Accepted: JPEG, PNG, GIF, WebP and PDF, checked by the file's contents, not
+  its name. SVG is not accepted, as it can carry scripts.
+- JPEG and PNG are re-encoded: EXIF data such as GPS position is removed,
+  photos are turned upright, and anything larger than 2560 px is scaled down.
+- Each image gets WebP versions at 480, 960 and 1600 px (and AVIF, when PHP's
+  GD supports it).
+- Images from the library in page content render as `<picture>` with `srcset`,
+  `width`/`height` (no layout shift) and lazy loading; the first image loads
+  with high priority instead, as it is often the largest element (LCP). Alt
+  text comes from the library unless the content sets its own.
+- Images without alt text are flagged in the library and on the dashboard.
 
 ## Static mode
 

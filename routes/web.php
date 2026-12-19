@@ -41,6 +41,7 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::post('logout', [Admin\AuthController::class, 'destroy'])->name('logout');
 
         Route::resource('pages', Admin\PageController::class)->except('show');
+        Route::resource('media', Admin\MediaController::class)->except(['create', 'show']);
         Route::resource('redirects', Admin\RedirectController::class)->only(['index', 'store', 'destroy']);
         Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');

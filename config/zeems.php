@@ -50,4 +50,19 @@ return [
         'path' => env('ZEEMS_STATIC_PATH', storage_path('app/static')),
     ],
 
+    /*
+    | Media library. Files live inside public/ so the web server serves them
+    | directly, also on hosts without symlinks, and are copied into static builds.
+    */
+    'media' => [
+        'path' => env('ZEEMS_MEDIA_PATH', public_path('media')),
+        'url_prefix' => 'media',
+        'max_kb' => (int) env('ZEEMS_MEDIA_MAX_KB', 20480),
+        // Originals larger than this (px, longest side) are scaled down on upload.
+        'max_dimension' => 2560,
+        // Responsive widths generated for each image, as WebP and (when the server supports it) AVIF.
+        'widths' => [480, 960, 1600],
+        'quality' => 82,
+    ],
+
 ];

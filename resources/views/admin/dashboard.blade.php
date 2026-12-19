@@ -38,6 +38,7 @@
                 <li><span>{{ __('admin.dashboard.seo_drafts') }}</span><strong>{{ $seo['drafts'] }}</strong></li>
                 <li @class(['warn' => $seo['missing_description'] > 0])><span>{{ __('admin.dashboard.seo_missing_description') }}</span><strong>{{ $seo['missing_description'] }}</strong></li>
                 <li><span>{{ __('admin.dashboard.seo_noindex') }}</span><strong>{{ $seo['noindex'] }}</strong></li>
+                <li @class(['warn' => $seo['missing_alt'] > 0])><span><a href="{{ route('admin.media.index', ['filter' => 'missing-alt']) }}">{{ __('admin.dashboard.seo_missing_alt') }}</a></span><strong>{{ $seo['missing_alt'] }}</strong></li>
                 <li><span>{{ __('admin.dashboard.seo_redirects') }}</span><strong>{{ $seo['redirects'] }}</strong></li>
             </ul>
         </section>
