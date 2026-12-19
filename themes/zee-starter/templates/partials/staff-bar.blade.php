@@ -5,7 +5,9 @@
         @unless ($page->isPublished())
             <span>{{ __('front.draft') }}</span>
         @endunless
-        <a href="{{ route('admin.pages.edit', $page) }}">{{ __('front.edit') }}</a>
+        @can('update', $page)
+            <a href="{{ route('admin.pages.edit', $page) }}">{{ __('front.edit') }}</a>
+        @endcan
     </div>
 @endunless
 @endstaff

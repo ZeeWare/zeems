@@ -407,3 +407,16 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .deploy-status .actions { margin-top: 1rem; }
 .error-text { color: var(--zee-red); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
 .deploy-hint { margin: -.25rem 0 .75rem 1.6rem; }
+
+/* Roles and users */
+.alert-info { background: var(--zee-blue-light); color: var(--zee-blue); }
+.alert-info a { margin-left: .5rem; font-weight: 500; }
+.badge-info { background: var(--zee-blue-light); color: var(--zee-blue); }
+.tabs .count { display: inline-block; min-width: 1.4em; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--zee-border); color: var(--zee-text, inherit); font-size: 12px; text-align: center; }
+.tabs .count-attention { background: var(--zee-blue); color: #fff; }
+.review-note { margin-top: .75rem; }
+.option:has(input:disabled) { cursor: not-allowed; opacity: .6; }
+.you { font-size: 12px; color: var(--zee-muted); margin-left: 6px; }
+.generated-password { font-size: 1.1rem; padding: 8px 12px; background: var(--zee-bg, #f8f9fa); border: 1px dashed var(--zee-border); border-radius: var(--zee-radius); user-select: all; display: inline-block; }
+.account-link { text-decoration: none; color: inherit; padding: 6px 8px; border-radius: var(--zee-radius); }
+.account-link:hover { background: var(--zee-blue-light); }

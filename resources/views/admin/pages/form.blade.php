@@ -72,21 +72,28 @@
                     <div class="field">
                         <label for="status">{{ __('admin.pages.status') }}</label>
                         <select id="status" name="status">
-                            @foreach (['draft', 'published'] as $status)
+                            @foreach ($statuses as $status)
                                 <option value="{{ $status }}" @selected(old('status', $page->status) === $status)>{{ __('admin.pages.statuses.'.$status) }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="field">
-                        <label for="published_at">{{ __('admin.pages.published_at') }}</label>
-                        <input id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $page->published_at?->format('Y-m-d\TH:i')) }}">
-                        <div class="hint">{{ __('admin.pages.published_at_hint') }}</div>
-                    </div>
-                    <label class="checkbox">
-                        <input type="hidden" name="is_home" value="0">
-                        <input type="checkbox" name="is_home" value="1" @checked(old('is_home', $page->is_home))>
-                        {{ __('admin.pages.is_home') }}
-                    </label>
+                    @can('pages.publish')
+                        <div class="field">
+                            <label for="published_at">{{ __('admin.pages.published_at') }}</label>
+                            <input id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $page->published_at?->format('Y-m-d\TH:i')) }}">
+                            <div class="hint">{{ __('admin.pages.published_at_hint') }}</div>
+                        </div>
+                        <label class="checkbox">
+                            <input type="hidden" name="is_home" value="0">
+                            <input type="checkbox" name="is_home" value="1" @checked(old('is_home', $page->is_home))>
+                            {{ __('admin.pages.is_home') }}
+                        </label>
+                        @if ($page->status === 'review')
+                            <p class="hint review-note">{{ __('admin.pages.review_note', ['name' => $page->author?->name ?? '–']) }}</p>
+                        @endif
+                    @else
+                        <p class="hint">{{ __('admin.pages.review_hint') }}</p>
+                    @endcan
                     <div class="actions">
                         <span></span>
                         <button class="btn btn-primary" type="submit">{{ __('admin.save') }}</button>
@@ -96,7 +103,7 @@
         </div>
     </form>
 
-    @if ($page->exists)
+    @if ($page->exists && auth()->user()->can('delete', $page))
         <form method="post" action="{{ route('admin.pages.destroy', $page) }}" onsubmit="return confirm(@js(__('admin.pages.confirm_delete')))" class="danger-zone">
             @csrf
             @method('delete')

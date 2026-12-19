@@ -8,6 +8,15 @@
         <span>{{ __('admin.dashboard.mode') }}: <span class="pill">{{ __('admin.modes.'.$mode) }}</span></span>
     </div>
 
+    @if ($review > 0)
+        @can('pages.publish')
+            <div class="alert alert-info">
+                {{ trans_choice('admin.dashboard.review', $review, ['count' => $review]) }}
+                <a href="{{ route('admin.pages.index', ['filter' => 'review']) }}">{{ __('admin.dashboard.review_link') }}</a>
+            </div>
+        @endcan
+    @endif
+
     <section class="kpis" aria-label="Google Analytics 4">
         @foreach (['activeUsers' => 'users', 'sessions' => 'sessions', 'engagementRate' => 'engagement', 'keyEvents' => 'conversions'] as $metric => $kpi)
             <div class="kpi">
@@ -44,7 +53,7 @@
                     @elseif ($ga4)
                         <span>{{ __('admin.dashboard.ga_tracking', ['id' => $ga4]) }}<br><a href="{{ route('admin.analytics') }}">{{ __('admin.dashboard.ga_connect') }}</a></span>
                     @else
-                        <span>{{ __('admin.dashboard.ga_hint') }}<br><a href="{{ route('admin.settings.edit') }}#analytics">{{ __('admin.dashboard.ga_setup') }}</a></span>
+                        <span>{{ __('admin.dashboard.ga_hint') }}@can('settings.manage')<br><a href="{{ route('admin.settings.edit') }}#analytics">{{ __('admin.dashboard.ga_setup') }}</a>@endcan</span>
                     @endif
                 </div>
             @endif
@@ -59,7 +68,7 @@
                 <li><span>{{ __('admin.dashboard.seo_drafts') }}</span><strong>{{ $seo['drafts'] }}</strong></li>
                 <li @class(['warn' => $seo['missing_description'] > 0])><span>{{ __('admin.dashboard.seo_missing_description') }}</span><strong>{{ $seo['missing_description'] }}</strong></li>
                 <li><span>{{ __('admin.dashboard.seo_noindex') }}</span><strong>{{ $seo['noindex'] }}</strong></li>
-                <li @class(['warn' => $seo['missing_alt'] > 0])><span><a href="{{ route('admin.media.index', ['filter' => 'missing-alt']) }}">{{ __('admin.dashboard.seo_missing_alt') }}</a></span><strong>{{ $seo['missing_alt'] }}</strong></li>
+                <li @class(['warn' => $seo['missing_alt'] > 0])><span>@can('media.upload')<a href="{{ route('admin.media.index', ['filter' => 'missing-alt']) }}">{{ __('admin.dashboard.seo_missing_alt') }}</a>@else{{ __('admin.dashboard.seo_missing_alt') }}@endcan</span><strong>{{ $seo['missing_alt'] }}</strong></li>
                 <li><span>{{ __('admin.dashboard.seo_redirects') }}</span><strong>{{ $seo['redirects'] }}</strong></li>
             </ul>
         </section>

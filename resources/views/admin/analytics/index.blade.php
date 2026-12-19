@@ -34,7 +34,7 @@
     @if ($error)
         <div class="alert alert-error" role="alert">
             <strong>{{ __('admin.analytics.error_heading') }}</strong> {{ $error }}
-            <div class="small">{{ __('admin.analytics.connected_as', ['email' => $account, 'property' => $property]) }} · <a href="{{ route('admin.settings.edit') }}#statistics">{{ __('admin.analytics.check_settings') }}</a></div>
+            <div class="small">{{ __('admin.analytics.connected_as', ['email' => $account, 'property' => $property]) }} @can('settings.manage')· <a href="{{ route('admin.settings.edit') }}#statistics">{{ __('admin.analytics.check_settings') }}</a>@endcan</div>
         </div>
     @endif
 
@@ -90,7 +90,11 @@
                                 <tr>
                                     <td class="page-cell">
                                         @if ($row['page_id'])
-                                            <a href="{{ route('admin.pages.edit', $row['page_id']) }}">{{ $row['title'] }}</a>
+                                            @can('pages.edit_any')
+                                                <a href="{{ route('admin.pages.edit', $row['page_id']) }}">{{ $row['title'] }}</a>
+                                            @else
+                                                <span>{{ $row['title'] }}</span>
+                                            @endcan
                                         @endif
                                         <span class="muted small">{{ $row['path'] }}</span>
                                     </td>

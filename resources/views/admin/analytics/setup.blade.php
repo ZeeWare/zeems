@@ -12,7 +12,7 @@
         <p>{{ __('admin.analytics.setup_intro') }}</p>
 
         @unless ($measurementId)
-            <div class="alert alert-warning">{{ __('admin.analytics.setup_no_tag') }} <a href="{{ route('admin.settings.edit') }}#analytics">{{ __('admin.dashboard.ga_setup') }}</a></div>
+            <div class="alert alert-warning">{{ __('admin.analytics.setup_no_tag') }} @can('settings.manage')<a href="{{ route('admin.settings.edit') }}#analytics">{{ __('admin.dashboard.ga_setup') }}</a>@endcan</div>
         @endunless
 
         <ol class="steps">
@@ -22,6 +22,10 @@
         </ol>
 
         <p class="muted">{{ __('admin.analytics.setup_privacy') }}</p>
-        <a class="btn btn-primary" href="{{ route('admin.settings.edit') }}#statistics">{{ __('admin.analytics.setup_button') }}</a>
+        @can('settings.manage')
+            <a class="btn btn-primary" href="{{ route('admin.settings.edit') }}#statistics">{{ __('admin.analytics.setup_button') }}</a>
+        @else
+            <p class="muted">{{ __('admin.analytics.setup_ask_admin') }}</p>
+        @endcan
     </section>
 @endsection

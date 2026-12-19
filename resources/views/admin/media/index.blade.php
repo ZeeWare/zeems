@@ -32,7 +32,7 @@
         <ul class="media-grid">
             @foreach ($items as $item)
                 <li>
-                    <a href="{{ route('admin.media.edit', $item) }}">
+                    <a @can('update', $item) href="{{ route('admin.media.edit', $item) }}" @else href="{{ $item->url() }}" target="_blank" rel="noopener" @endcan>
                         @if ($item->isImage())
                             <img src="{{ $item->thumbnailUrl() }}" alt="{{ $item->alt }}" loading="lazy">
                         @else

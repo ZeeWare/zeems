@@ -19,7 +19,9 @@
         <section class="card">
             <h2>{{ __('admin.publish.dynamic_heading') }}</h2>
             <p class="muted">{{ __('admin.publish.dynamic_text') }}</p>
-            <a class="btn btn-secondary" href="{{ route('admin.settings.edit') }}#publishing">{{ __('admin.publish.switch') }}</a>
+            @can('settings.manage')
+                <a class="btn btn-secondary" href="{{ route('admin.settings.edit') }}#publishing">{{ __('admin.publish.switch') }}</a>
+            @endcan
         </section>
     @else
         <div class="grid-2">

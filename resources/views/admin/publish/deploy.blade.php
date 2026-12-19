@@ -12,6 +12,13 @@
     @endif
 
     <div class="grid-2 grid-even">
+        @cannot('deploy.configure')
+            <div>
+                @unless ($deploy['type'])
+                    <p class="muted">{{ __('admin.deploy.admin_only') }}</p>
+                @endunless
+            </div>
+        @else
         <form method="post" action="{{ route('admin.publish.target') }}" data-deploy-form>
             @csrf
             @method('put')
@@ -88,6 +95,7 @@
                 <button class="btn btn-secondary" type="submit">{{ __('admin.deploy.save') }}</button>
             </div>
         </form>
+        @endcannot
 
         <div class="deploy-status">
             @if ($deploy['type'])
@@ -132,8 +140,8 @@
 <script>
     (() => {
         const form = document.querySelector('[data-deploy-form]');
-        const select = form.querySelector('[data-deploy-type]');
-        select.addEventListener('change', () => {
+        const select = form?.querySelector('[data-deploy-type]');
+        select?.addEventListener('change', () => {
             form.querySelectorAll('[data-deploy-fields]').forEach((set) => {
                 const on = set.dataset.deployFields === select.value;
                 set.hidden = !on;

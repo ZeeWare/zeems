@@ -23,10 +23,12 @@ HTML on publish).
 - **Static mode**: the whole site rendered to plain HTML files that can be
   hosted anywhere, rebuilt automatically when content changes and **sent to
   FTP/FTPS, SFTP, Amazon S3 (or R2, B2, Spaces, MinIO) or Netlify**
+- **Roles**: administrators, editors, authors and analysts, with a review
+  queue for pages written by authors (see below)
 - **Media library**: drag-and-drop uploads, a picker in the page editor, alt
   text managed in one place, and responsive images (see below)
 
-Coming next: plugins, and roles that limit what each user can do.
+Coming next: plugins.
 
 ## Blocks
 
@@ -72,6 +74,28 @@ The key is stored encrypted with `APP_KEY` and never shown again. Reports are
 cached for 15 minutes, and errors from Google are explained in plain words
 (missing access, API not enabled, wrong property ID). The server needs to
 reach `oauth2.googleapis.com` and `analyticsdata.googleapis.com`.
+
+## Users and roles
+
+Administrators add people under **Users** and choose their role. Leave the
+password empty and ZeeMS makes one that is shown once, to hand over.
+
+| Role | Can |
+| --- | --- |
+| Administrator | everything: users, settings, theme, the statistics connection, where the site is sent |
+| Editor | all content: write, review and publish every page, media, redirects, build and send the site |
+| Author | write their own pages and send them for review, upload images |
+| Analyst | see the overview and the statistics |
+
+- **Review**: authors choose *Waiting for review* instead of *Published*.
+  Editors see a notice on the overview and a *Waiting for review* tab under
+  Pages. Once a page is published, only editors change it, so nothing goes live
+  without review.
+- There is always at least one administrator, and no one can remove themselves.
+- Everyone changes their own name, email and password under **My account**.
+  A new password signs out every other browser.
+- Permissions are Laravel gates (`pages.publish`, `users.manage`, …), so
+  themes and plugins check `@can('pages.publish')`, never role names.
 
 ## Media
 

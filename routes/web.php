@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\Permission;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Front;
 use App\Http\Controllers\Install\InstallController;
@@ -36,25 +37,46 @@ Route::prefix('admin')->name('admin.')->middleware(SetSiteLocale::class)->group(
         Route::post('login', [Admin\AuthController::class, 'store'])->middleware('throttle:10,1');
     });
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::get('/', Admin\DashboardController::class)->name('dashboard');
         Route::post('logout', [Admin\AuthController::class, 'destroy'])->name('logout');
+        Route::get('account', [Admin\AccountController::class, 'edit'])->name('account.edit');
+        Route::put('account', [Admin\AccountController::class, 'update'])->name('account.update');
 
-        Route::match(['post', 'put'], 'pages/preview', [Admin\PageController::class, 'preview'])->name('pages.preview');
-        Route::resource('pages', Admin\PageController::class)->except('show');
-        Route::resource('media', Admin\MediaController::class)->except(['create', 'show']);
-        Route::resource('redirects', Admin\RedirectController::class)->only(['index', 'store', 'destroy']);
-        Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
-        Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
-        Route::get('analytics', [Admin\AnalyticsController::class, 'index'])->name('analytics');
-        Route::post('analytics/refresh', [Admin\AnalyticsController::class, 'refresh'])->name('analytics.refresh');
-        Route::get('analytics/realtime', [Admin\AnalyticsController::class, 'realtime'])->name('analytics.realtime');
-        Route::get('publish', [Admin\PublishController::class, 'show'])->name('publish.show');
-        Route::post('publish', [Admin\PublishController::class, 'build'])->name('publish.build');
-        Route::get('publish/download', [Admin\PublishController::class, 'download'])->name('publish.download');
-        Route::put('publish/target', [Admin\PublishController::class, 'target'])->name('publish.target');
-        Route::post('publish/check', [Admin\PublishController::class, 'check'])->name('publish.check');
-        Route::post('publish/deploy', [Admin\PublishController::class, 'deploy'])->name('publish.deploy');
+        Route::middleware('can:'.Permission::PAGES_CREATE)->group(function () {
+            Route::match(['post', 'put'], 'pages/preview', [Admin\PageController::class, 'preview'])->name('pages.preview');
+            Route::resource('pages', Admin\PageController::class)->except('show');
+        });
+
+        Route::resource('media', Admin\MediaController::class)->except(['create', 'show'])
+            ->middleware('can:'.Permission::MEDIA_UPLOAD);
+
+        Route::resource('redirects', Admin\RedirectController::class)->only(['index', 'store', 'destroy'])
+            ->middleware('can:'.Permission::REDIRECTS_MANAGE);
+
+        Route::middleware('can:'.Permission::ANALYTICS_VIEW)->group(function () {
+            Route::get('analytics', [Admin\AnalyticsController::class, 'index'])->name('analytics');
+            Route::post('analytics/refresh', [Admin\AnalyticsController::class, 'refresh'])->name('analytics.refresh');
+            Route::get('analytics/realtime', [Admin\AnalyticsController::class, 'realtime'])->name('analytics.realtime');
+        });
+
+        Route::middleware('can:'.Permission::SITE_PUBLISH)->group(function () {
+            Route::get('publish', [Admin\PublishController::class, 'show'])->name('publish.show');
+            Route::post('publish', [Admin\PublishController::class, 'build'])->name('publish.build');
+            Route::get('publish/download', [Admin\PublishController::class, 'download'])->name('publish.download');
+            Route::post('publish/check', [Admin\PublishController::class, 'check'])->name('publish.check');
+            Route::post('publish/deploy', [Admin\PublishController::class, 'deploy'])->name('publish.deploy');
+            Route::put('publish/target', [Admin\PublishController::class, 'target'])->name('publish.target')
+                ->middleware('can:'.Permission::DEPLOY_CONFIGURE);
+        });
+
+        Route::middleware('can:'.Permission::SETTINGS_MANAGE)->group(function () {
+            Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
+            Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        });
+
+        Route::resource('users', Admin\UserController::class)->except('show')
+            ->middleware('can:'.Permission::USERS_MANAGE);
     });
 });
 

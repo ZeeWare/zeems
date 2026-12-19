@@ -33,6 +33,7 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', [
             'mode' => Setting::get('site.mode', 'dynamic'),
+            'review' => Page::query()->where('status', Page::STATUS_REVIEW)->count(),
             'ga4' => $analytics->measurementId(),
             'reporting' => (bool) $client,
             'stats' => $stats,

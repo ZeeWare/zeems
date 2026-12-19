@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Auth\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Static\Deploy\Deployer;
@@ -44,7 +45,7 @@ class PublishController extends Controller
                 'auto' => (bool) Setting::get('deploy.auto', false),
                 'description' => $this->deployer->describe(),
                 'last' => $this->deployer->last(),
-                'types' => collect(Deployer::TYPES)->mapWithKeys(fn ($t) => [$t => [
+                'types' => request()->user()->cannot(Permission::DEPLOY_CONFIGURE) ? [] : collect(Deployer::TYPES)->mapWithKeys(fn ($t) => [$t => [
                     'fields' => Deployer::fields($t),
                     'values' => collect($this->deployer->config($t))
                         ->map(fn ($value, $name) => (Deployer::fields($t)[$name]['secret'] ?? false) ? '' : $value)

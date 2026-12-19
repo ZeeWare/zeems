@@ -8,6 +8,14 @@
         <a class="btn btn-primary" href="{{ route('admin.pages.create') }}">{{ __('admin.pages.new') }}</a>
     </div>
 
+    <nav class="tabs" aria-label="{{ __('admin.pages.filter') }}">
+        @foreach ($filters as $key => $count)
+            <a href="{{ route('admin.pages.index', array_filter(['filter' => $key])) }}" @class(['active' => $filter === $key])>
+                {{ __('admin.pages.filters.'.($key ?: 'all')) }}@if ($count !== null) <span @class(['count', 'count-attention' => $key === 'review' && $count > 0])>{{ $count }}</span>@endif
+            </a>
+        @endforeach
+    </nav>
+
     <div class="card card-flush">
         @if ($pages->isEmpty())
             <p class="empty">{{ __('admin.pages.empty') }}</p>
@@ -18,6 +26,7 @@
                         <th>{{ __('admin.pages.title') }}</th>
                         <th>{{ __('admin.pages.address') }}</th>
                         <th>{{ __('admin.pages.status') }}</th>
+                        <th>{{ __('admin.pages.author') }}</th>
                         <th>{{ __('admin.pages.seo') }}</th>
                         <th>{{ __('admin.pages.updated') }}</th>
                     </tr>
@@ -26,15 +35,21 @@
                     @foreach ($pages as $page)
                         <tr>
                             <td>
-                                <a href="{{ route('admin.pages.edit', $page) }}"><strong>{{ $page->title }}</strong></a>
+                                @can('update', $page)
+                                    <a href="{{ route('admin.pages.edit', $page) }}"><strong>{{ $page->title }}</strong></a>
+                                @else
+                                    <strong>{{ $page->title }}</strong>
+                                    <a class="muted small" href="{{ url($page->path()) }}" target="_blank" rel="noopener">{{ __('admin.pages.view') }}</a>
+                                @endcan
                                 @if ($page->is_home)<span class="pill">{{ __('admin.pages.home') }}</span>@endif
                             </td>
                             <td class="muted mono">{{ $page->path() }}</td>
                             <td>
-                                <span @class(['badge', 'badge-ok' => $page->isPublished(), 'badge-warn' => ! $page->isPublished()])>
-                                    {{ __('admin.pages.statuses.'.($page->isPublished() ? 'published' : ($page->status === 'published' ? 'scheduled' : 'draft'))) }}
+                                <span @class(['badge', 'badge-ok' => $page->isPublished(), 'badge-info' => $page->displayStatus() === 'review', 'badge-warn' => ! $page->isPublished() && $page->displayStatus() !== 'review'])>
+                                    {{ __('admin.pages.statuses.'.$page->displayStatus()) }}
                                 </span>
                             </td>
+                            <td class="muted">{{ $page->author?->name ?? '–' }}</td>
                             <td>
                                 @if ($page->noindex)
                                     <span class="badge badge-warn">noindex</span>

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\Permission;
 use App\Blocks\BlockRegistry;
 use App\Blocks\Types;
 use App\Media\MediaManager;
@@ -9,10 +10,12 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\Setting;
+use App\Models\User;
 use App\Static\StaticSite;
 use App\Support\Viewer;
 use App\Theme\ThemeManager;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -47,6 +50,11 @@ class AppServiceProvider extends ServiceProvider
     {
         // Settings are memoized per request; start each application fresh.
         Setting::flush();
+
+        // Every permission is a gate: @can('pages.publish'), can:pages.publish.
+        foreach (Permission::ALL as $permission) {
+            Gate::define($permission, fn (User $user) => $user->roleEnum()->allows($permission));
+        }
 
         // @staff … @endstaff: like @auth, but always false in static builds.
         // Themes should use it for anything meant for signed-in users only.

@@ -75,11 +75,14 @@ class MediaController extends Controller
 
     public function edit(Media $medium): View
     {
+        $this->authorize('update', $medium);
+
         return view('admin.media.edit', ['media' => $medium, 'usedBy' => $medium->usedBy()]);
     }
 
     public function update(Request $request, Media $medium): RedirectResponse
     {
+        $this->authorize('update', $medium);
         $medium->update($request->validate(['alt' => ['nullable', 'string', 'max:500']]));
 
         return redirect()->route('admin.media.edit', $medium)->with('status', __('admin.media.saved'));
@@ -87,6 +90,7 @@ class MediaController extends Controller
 
     public function destroy(Media $medium, MediaManager $manager): RedirectResponse
     {
+        $this->authorize('delete', $medium);
         $manager->delete($medium);
 
         return redirect()->route('admin.media.index')->with('status', __('admin.media.deleted'));
@@ -105,7 +109,7 @@ class MediaController extends Controller
             'width' => $media->width,
             'height' => $media->height,
             'markdown' => $media->markdown(),
-            'edit' => route('admin.media.edit', $media),
+            'edit' => request()->user()?->can('update', $media) ? route('admin.media.edit', $media) : null,
         ];
     }
 

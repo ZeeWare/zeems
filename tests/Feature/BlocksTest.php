@@ -250,7 +250,8 @@ class BlocksTest extends TestCase
 
     public function test_the_migration_turns_markdown_into_a_text_block_and_back(): void
     {
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        $blocksMigration = ['--path' => 'database/migrations/2026_12_19_000005_add_blocks_to_pages_table.php'];
+        Artisan::call('migrate:rollback', $blocksMigration);
         DB::table('pages')->insert(['title' => 'Old', 'slug' => 'old', 'content' => "## Old\n\nText with /media/a/b.jpg", 'status' => 'published']);
 
         Artisan::call('migrate');
@@ -259,7 +260,7 @@ class BlocksTest extends TestCase
         $this->assertSame("## Old\n\nText with /media/a/b.jpg", $page->blocks[0]['data']['markdown']);
         $this->assertStringContainsString('/media/a/b.jpg', DB::table('pages')->where('slug', 'old')->value('blocks'));
 
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        Artisan::call('migrate:rollback', $blocksMigration);
         $this->assertSame("## Old\n\nText with /media/a/b.jpg", DB::table('pages')->where('slug', 'old')->value('content'));
         Artisan::call('migrate');
     }

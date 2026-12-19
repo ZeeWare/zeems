@@ -17,6 +17,9 @@ class Page extends Model
 
     public const STATUS_PUBLISHED = 'published';
 
+    /** Written by an author and waiting for an editor to publish it. */
+    public const STATUS_REVIEW = 'review';
+
     /** Paths a page may not use, because ZeeMS routes them itself. */
     public const RESERVED_SLUGS = [
         'admin', 'install', 'up', 'sitemap.xml', 'robots.txt', 'zeems', 'themes', 'storage', 'build',
@@ -69,6 +72,19 @@ class Page extends Model
     {
         $query->where('status', self::STATUS_PUBLISHED)
             ->where(fn ($q) => $q->whereNull('published_at')->orWhere('published_at', '<=', now()));
+    }
+
+    /**
+     * What the admin shows: draft, review, scheduled or published.
+     */
+    public function displayStatus(): string
+    {
+        return match (true) {
+            $this->isPublished() => 'published',
+            $this->status === self::STATUS_PUBLISHED => 'scheduled',
+            $this->status === self::STATUS_REVIEW => 'review',
+            default => 'draft',
+        };
     }
 
     public function isPublished(): bool
