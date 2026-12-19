@@ -1,0 +1,273 @@
+# Plan: flerspråkiga webbplatser
+
+Idag har en ZeeMS-webbplats ett språk, inställningen `site.locale`. Samma
+inställning styr både webbplatsen och admin. Med flera språk kan en webbplats
+finnas på till exempel svenska, engelska och tyska. Varje sida och post får
+då en översättning per språk, med egen adress, egna SEO-fält och egen status,
+och sökmotorerna får veta vilka sidor som hör ihop.
+
+## Mål
+
+- En administratör lägger till språk i admin, utan att skriva kod, och väljer
+  vilket som är huvudspråket.
+- Redaktörer och skribenter översätter en sida eller post med ett klick, och
+  ser direkt vilka översättningar som saknas eller kan vara inaktuella.
+- Varje språk har egna adresser (`/en/about`), en egen startsida, egen meny
+  och eget namn och egen slogan för webbplatsen.
+- Sökmotorerna får `hreflang`, rätt `lang` och `og:locale`, och en sitemap
+  med alla språkversioner, så att rätt språk visas i rätt land.
+- Allt fungerar i både dynamiskt och statiskt läge.
+- En webbplats med ett språk fungerar och ser ut precis som idag. Inget
+  ändras förrän ett andra språk läggs till.
+- AI:n kan översätta via MCP, och följer samma roller och samma granskning
+  som för allt annat.
+
+## Begrepp
+
+| Begrepp | Betydelse |
+| --- | --- |
+| **Språk** | Ett språk som webbplatsen finns på. Har en kod (`sv`), ett namn ("Svenska"), en region för sökmotorer (`sv-SE`, valfri) och en adressdel (`en`). |
+| **Huvudspråk** | Språket som webbplatsen skrevs på från början. Det har inget prefix i adressen (`/om-oss`) och är det sökmotorerna får när inget annat språk passar (`x-default`). |
+| **Översättning** | En sida eller post på ett språk. Alla översättningar av samma sak bildar en **översättningsgrupp**. |
+| **Källa** | Översättningen som en annan översattes från. Används för att visa när en översättning kan vara inaktuell. |
+
+## Datamodell
+
+**En rad per översättning.** Varje översättning är en vanlig sida eller post,
+med egen rubrik, adress, status, block, SEO-fält, författare och granskning.
+Två nya kolumner kopplar ihop dem:
+
+- `locale`: språkkoden (`sv`), med index.
+- `translation_group`: en UUID som alla översättningar av samma sak delar.
+- `translated_from_id` och `source_updated_at` (valfria): vilken översättning
+  den översattes från, och när källan senast var ändrad då. Ändras källan
+  efter det visas "kan vara inaktuell".
+
+Det gäller tabellerna `pages` och `entries`. Adresser blir unika per språk
+i stället för globalt: `unique(locale, slug)` för sidor och
+`unique(content_type_id, locale, slug)` för poster. `is_home` gäller per
+språk.
+
+Alternativet, att lagra alla språk i JSON-kolumner på samma rad, förkastas.
+Då skulle varje fält, block, SEO-fält och sitemap behöva läsa "rätt språk ur
+JSON", status och granskning skulle bli gemensamma för alla språk, och en
+skribent som bara översätter skulle kunna råka skriva över huvudspråket. Med
+en rad per översättning fungerar listor, roller, förslag, schemaläggning och
+MCP i stort sett som de är.
+
+**Språken** lagras i inställningen `site.languages` (JSON): kod, namn,
+region, prefix, ordning och om språket är publicerat. `site.default_language`
+pekar ut huvudspråket. Ett språk som inte är publicerat syns bara för
+inloggade, så att en ny översättning kan byggas upp i lugn och ro.
+
+**Inställningar per språk**: webbplatsens namn och slogan lagras som
+`site.name` och `site.name.en`, och så vidare. Finns ingen översättning
+används huvudspråkets värde.
+
+**Befintligt innehåll**: migreringen ger alla sidor och poster
+`locale = site.locale` och var sin egen `translation_group`. Huvudspråket
+blir det som `site.locale` är idag.
+
+**Webbplatsens språk och admins språk skiljs åt.** Idag styr `site.locale`
+båda. Admin får i stället ett språk per användare (under Mitt konto), med
+webbplatsens huvudspråk som standard. Admin finns fortfarande bara på de språk
+ZeeMS är översatt till (`config('zeems.locales')`), medan webbplatsen kan
+ha vilka språk som helst.
+
+## Adresser
+
+- **Huvudspråket har inget prefix**: `/om-oss`, `/evenemang/varkonsert`.
+- **Övriga språk har sitt prefix**: `/en/about-us`, `/en/events/spring-concert`.
+- **Startsidan** för ett språk ligger på `/en/`.
+- **Innehållstypernas prefix översätts**: en typ har ett prefix per språk
+  (`evenemang`, `events`, `veranstaltungen`). Det gäller också segmenten för
+  kategori- och taggsidor (`kategori`, `category`) och `feed.xml`.
+- **Krockar kontrolleras per språk**, och språkens prefix räknas som
+  reserverade adresser, precis som `admin` och `mcp`. En sida på huvudspråket
+  kan alltså inte heta `en`.
+- **Omdirigeringar**: ändras en adress, ett typprefix eller ett språks prefix
+  läggs 301-omdirigeringar till automatiskt.
+- **Vald i inställningarna**: prefix även för huvudspråket (`/sv/om-oss`).
+  Då visar `/` en enkel språkväljare i statiskt läge och skickar till rätt
+  språk i dynamiskt läge, med `Accept-Language` och sedan huvudspråket.
+  Standard är utan prefix, eftersom befintliga adresser då inte ändras.
+
+Egna domäner per språk (`example.de`) kommer i fas 3.
+
+Ingen automatisk omdirigering efter webbläsarens språk på vanliga sidor.
+Det förvirrar besökare och sökmotorer, och fungerar inte statiskt. Fas 3 kan
+ge en diskret banderoll ("Den här sidan finns på svenska").
+
+## Saknade översättningar
+
+En sida som saknas på ett språk visar 404 på det språket. Den visar inte
+huvudspråkets innehåll, eftersom det ger dubblettinnehåll med fel `lang`.
+Språkväljaren länkar då till språkets startsida.
+
+Innehållstyper kan välja **"Samma på alla språk"**: posterna har då bara en
+översättning, som visas under alla språks adresser med canonical till
+huvudspråket. Det passar till exempel medarbetare där bara namn och bild
+finns. Standard är att posterna översätts.
+
+## Admin
+
+- **Språk** (under Inställningar, `settings.manage`): lägg till, ta bort,
+  ordna och publicera språk, och välj huvudspråk. En lista med vanliga språk
+  fyller i kod, namn och region. Ett språk med innehåll kan inte tas bort
+  förrän innehållet är borttaget eller flyttat, så att inget försvinner av
+  misstag. Byta huvudspråk varnar för att adresserna ändras och lägger till
+  omdirigeringar.
+- **Listorna över sidor och poster** visar en kolumn per språk med status:
+  publicerad, utkast, granskning, kan vara inaktuell eller saknas. Ett
+  språkfilter överst visar bara ett språk, och väljs ett språk där visas
+  översättningarna med rubriken på det språket.
+- **Översätt**: från en sida väljer man "Översätt till engelska". Det skapar
+  ett utkast på engelska med källans block, fält och bilder, och öppnar det i
+  redigeraren. Rubrik, adress och SEO-fält fylls i från källan och markeras som
+  oöversatta.
+- **Redigeraren** visar språket överst, länkar till de andra översättningarna
+  och, när källan har ändrats, "Källan har ändrats sedan översättningen" med
+  en jämförelse av blocken som ändrats.
+- **Menyn per språk**: dagens automatiska meny (publicerade sidor) visar bara
+  sidor på det aktuella språket. En redigerbar meny är ett eget
+  roadmap-område och ingår inte här.
+- **Behörigheter** följer dagens roller. En skribent kan översätta och skicka
+  för granskning, en redaktör publicerar. Att begränsa en användare till vissa
+  språk (t.ex. en översättare som bara ser tyska) kommer i fas 2.
+- **Fält som är "samma på alla språk"** (pris, datum, bild …) kan markeras i
+  innehållstypen. De visas låsta i översättningar och uppdateras i alla
+  översättningar när huvudspråket sparas (fas 2).
+
+## Webbplatsen och temat
+
+- **`<html lang="sv">`** följer sidans språk, och `app()->getLocale()` sätts per
+  anrop av en ny middleware som läser prefixet. `__('front.…')`, datum och
+  "Läs mer" blir därmed rätt språk.
+- **Temats texter**: ZeeMS texter för webbplatsen (`lang/*/front.php`) finns
+  på svenska och engelska. Teman och plugins kan ta med egna översättningar
+  i en `lang/`-mapp. Saknas ett språk används engelska. Fler språk för
+  `front.php` kan sedan bidras.
+- **I mallarna**:
+  - `$translations` ger sidans översättningar, med språk, namn och adress.
+  - `$languages` ger alla publicerade språk, med adressen till sidan på det
+    språket, eller till språkets startsida om sidan saknas.
+  - `@include('partials.language-switcher')` i `zee-starter` visar en enkel
+    språkväljare med riktiga länkar, och syns bara om det finns fler än ett
+    språk.
+  - `$site['name']`, `$site['tagline']` och `$navigation` är redan på rätt språk.
+- **Relationsfält och "Lista med innehåll"** visar översättningen på samma
+  språk som sidan. Saknas den visas inget, inte huvudspråkets post.
+- **Arkiv, kategori- och taggsidor och RSS** finns per språk och listar bara
+  posterna på det språket.
+- **Valfältens etiketter** kan översättas i innehållstypen, så att kategorin
+  "Pressmeddelanden" blir "Press releases" på engelska.
+- **Bilder**: alt-text per språk på mediet (fas 2). Till dess används
+  mediets alt-text, och blocken kan som idag ha egen alt-text.
+
+## SEO
+
+- **`hreflang`**: varje sida får `<link rel="alternate" hreflang="…">` för alla
+  publicerade översättningar, sig själv inräknad, plus `x-default` för
+  huvudspråket. Länkarna är alltid ömsesidiga, vilket Google kräver.
+- **`og:locale`** och `og:locale:alternate` byggs från språkens region i
+  stället för dagens fasta `sv_SE`/`en_US`.
+- **Canonical** pekar på sidan själv på sitt eget språk, aldrig på
+  huvudspråket. Undantaget är typer som är "samma på alla språk".
+- **JSON-LD** får `inLanguage`, och `WebSite` får webbplatsens namn på
+  språket. `BreadcrumbList` börjar på språkets startsida.
+- **Sitemap**: alla översättningar, med `xhtml:link`-alternativ för varje
+  adress. Stora webbplatser delas upp i en sitemap per språk under ett
+  sitemap-index.
+- **Förhandsvisningen av Googles resultat** i redigeraren visar adressen
+  med språkprefix.
+
+## Statiskt läge
+
+Bygget går igenom språk för språk och sätter språket innan varje sida
+renderas. Huvudspråket skrivs till roten och de andra till sin mapp
+(`/en/about-us/index.html`). Omdirigeringsfilerna (`_redirects`, `.htaccess`)
+får med de automatiska omdirigeringarna. Med "prefix även för huvudspråket"
+blir `/index.html` språkväljaren. Opublicerade språk tas inte med.
+
+## Statistik
+
+GA4 fungerar som idag, eftersom språket syns i sökvägen. Statistiken i admin
+får ett filter per språk och en tabell med besök per språk (fas 2).
+
+## Plugins
+
+- `Locale::current()` och `Locale::all()` ger aktuellt och alla språk, och
+  `RenderContext` får språket så att block kan rendera rätt.
+- Plugins tar med översättningar i `lang/<språk>/`, som idag.
+- Kroken `translation.created` körs när en översättning skapas, så att ett
+  plugin till exempel kan skicka den till en översättningstjänst.
+
+## MCP
+
+- `list_languages` och resursen `zeems://languages` beskriver språken.
+- `list_pages`, `get_page`, `list_entries` och `get_entry` får filtret
+  `locale`, och svaren tar med språk och översättningar.
+- `create_translation` skapar en översättning från en befintlig sida eller
+  post, med rubrik, adress, block, fält och SEO-fält på det nya språket. Den
+  skapas som utkast, eller som granskning för en skribent.
+- Ändringar i publicerade översättningar går via förslag när granskning
+  krävs, precis som idag.
+- Promptmallen **"Översätt sidan"** ber AI:n översätta en sida eller post till
+  ett språk, behålla blockens struktur och skriva egna SEO-fält för språket
+  i stället för att direktöversätta dem.
+- **"Vad behöver översättas?"** listar saknade och inaktuella översättningar.
+
+## Export och import
+
+Exporten av innehållstyper och poster får med `locale`, `translation_group`
+och typernas prefix per språk. Vid import till en webbplats som saknar ett
+språk hoppas posterna på det språket över, med ett tydligt besked.
+
+## Faser
+
+### Fas 1: grunden
+
+1. Språk i admin, `site.languages`, huvudspråk och inställningar per språk.
+   Admin får eget språk per användare.
+2. Migrering: `locale`, `translation_group` och de nya unika indexen på
+   `pages` och `entries`. Befintligt innehåll får huvudspråket.
+3. Adresser och middleware: prefix, startsida per språk, typprefix och
+   segment per språk, reserverade adresser och automatiska omdirigeringar.
+4. Admin: språkkolumner och filter i listorna, "Översätt till …",
+   länkar mellan översättningar i redigeraren.
+5. Webbplatsen: `lang`, meny, arkiv, kategorier, RSS, relationsfält och
+   "Lista med innehåll" per språk, `$translations`, `$languages` och
+   språkväljaren i `zee-starter`.
+6. SEO: `hreflang`, `x-default`, `og:locale`, `inLanguage` och sitemap med
+   alternativ.
+7. Statiska byggen med alla publicerade språk.
+8. MCP: `list_languages`, språkfilter, `create_translation` och promptmallen
+   "Översätt sidan".
+9. Tester (en webbplats med ett språk ska ge exakt samma HTML som idag) och
+   dokumentation.
+
+### Fas 2: arbeta med översättningar
+
+- "Kan vara inaktuell", med jämförelse av vad som ändrats i källan.
+- Fält som är "samma på alla språk" och typer som är "samma på alla språk".
+- Översatta etiketter för valfält.
+- Alt-text per språk i mediebiblioteket.
+- Användare som bara får arbeta med vissa språk.
+- Statistik per språk.
+- Prefix även för huvudspråket, med språkväljare på `/`.
+
+### Fas 3: större webbplatser
+
+- Egen domän per språk (`example.de`), också för statiska deploy-mål.
+- Export och import av översättningar som XLIFF, för översättningsbyråer.
+- Banderoll som föreslår besökarens språk, utan omdirigering.
+- Språk som skrivs från höger till vänster (`dir="rtl"`) i `zee-starter`.
+
+## Att bestämma innan fas 1
+
+- **Huvudspråket utan prefix** (föreslaget) eller prefix för alla språk.
+  Utan prefix ändras inga befintliga adresser.
+- **404 för saknade översättningar** (föreslaget) eller huvudspråkets innehåll
+  som reserv.
+- **Admins språk per användare** (föreslaget) eller kvar som en inställning
+  för hela webbplatsen.

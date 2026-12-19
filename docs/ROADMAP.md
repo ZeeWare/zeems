@@ -43,7 +43,7 @@ i den ordning det ska byggas.
 
 ## Nästa
 
-- Flerspråkiga webbplatser
+- Flerspråkiga webbplatser: planerat, se [FLERSPRAK.md](FLERSPRAK.md)
 - Google Search Console i statistiken
 - Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)
