@@ -42,6 +42,39 @@ class MediaManager
         return (string) (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
     }
 
+    /**
+     * The largest file that can be uploaded, in KB: the smaller of ZeeMS's own
+     * limit and PHP's upload_max_filesize and post_max_size. The admin sends
+     * files one per request, so post_max_size limits each file, not the batch.
+     */
+    public static function maxKb(): int
+    {
+        $limits = [config('zeems.media.max_kb')];
+
+        foreach (['upload_max_filesize', 'post_max_size'] as $ini) {
+            $bytes = self::iniBytes((string) ini_get($ini));
+            if ($bytes > 0) {
+                $limits[] = intdiv($bytes, 1024);
+            }
+        }
+
+        return (int) min($limits);
+    }
+
+    /** A php.ini size such as "8M" in bytes. */
+    public static function iniBytes(string $value): int
+    {
+        $value = trim($value);
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
+    }
+
     public function root(): string
     {
         return $this->root;

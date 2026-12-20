@@ -120,31 +120,8 @@ class MediaController extends Controller
         ];
     }
 
-    /** The smaller of ZeeMS's limit and PHP's upload limits, in KB. */
     private function maxKb(): int
     {
-        $limits = [config('zeems.media.max_kb')];
-
-        foreach (['upload_max_filesize', 'post_max_size'] as $ini) {
-            $bytes = $this->iniBytes((string) ini_get($ini));
-            if ($bytes > 0) {
-                $limits[] = intdiv($bytes, 1024);
-            }
-        }
-
-        return (int) min($limits);
-    }
-
-    private function iniBytes(string $value): int
-    {
-        $value = trim($value);
-        $number = (int) $value;
-
-        return match (strtolower(substr($value, -1))) {
-            'g' => $number * 1024 ** 3,
-            'm' => $number * 1024 ** 2,
-            'k' => $number * 1024,
-            default => $number,
-        };
+        return MediaManager::maxKb();
     }
 }

@@ -20,12 +20,13 @@
     <ul class="media-grid picker-grid" data-picker-grid></ul>
 </dialog>
 
+@include('admin.media.uploader')
+
 <script>
 (function () {
     const dialog = document.getElementById('media-picker');
     const grid = dialog.querySelector('[data-picker-grid]');
     const error = dialog.querySelector('[data-picker-error]');
-    const csrf = @js(csrf_token());
     const listUrl = @js(route('admin.media.index'));
     const noAlt = @js(__('admin.media.no_alt'));
     let target = null;
@@ -99,13 +100,9 @@
     });
 
     dialog.querySelector('[data-picker-upload]').addEventListener('change', async e => {
-        const data = new FormData();
-        [...e.target.files].forEach(f => data.append('files[]', f));
         error.hidden = true;
-        const res = await fetch(listUrl, { method: 'POST', body: data, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } });
-        const body = await res.json().catch(() => ({}));
-        const problems = body.errors ? (Array.isArray(body.errors) ? body.errors : Object.values(body.errors).flat()) : [];
-        if (problems.length) { error.textContent = problems.join(' '); error.hidden = false; }
+        const { errors } = await window.zeemsUploadMedia(e.target.files);
+        if (errors.length) { error.textContent = errors.join(' '); error.hidden = false; }
         e.target.value = '';
         load('');
     });
