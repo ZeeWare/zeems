@@ -10,7 +10,7 @@
 <body>
 <main class="install">
     <header class="install-header">
-        <span class="zee-logo"><span class="zee-logo-mark">Z</span> ZeeMS</span>
+        <span class="zee-logo"><span class="zee-logo-mark" aria-hidden="true">Z</span> ZeeMS</span>
         <span class="muted small">{{ __('installer.title') }}</span>
     </header>
 

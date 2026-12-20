@@ -11,7 +11,7 @@
 <div class="admin">
     <header class="admin-top">
         <div class="admin-top-left">
-            <a class="zee-logo" href="{{ route('admin.dashboard') }}"><span class="zee-logo-mark">Z</span> ZeeMS</a>
+            <a class="zee-logo" href="{{ route('admin.dashboard') }}"><span class="zee-logo-mark" aria-hidden="true">Z</span> ZeeMS</a>
             <span class="site">{{ \App\Models\Setting::get('site.name', config('app.name')) }}</span>
         </div>
         <div class="admin-top-right">
