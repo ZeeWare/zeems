@@ -7,13 +7,18 @@ use App\Mcp\Context;
 use App\Mcp\Registry;
 use App\Mcp\Tool;
 use App\Mcp\ToolError;
+use App\Models\Setting;
 use App\Packages\PackageException;
 use App\Plugins\PluginManager;
 use App\Plugins\PluginManifest;
+use App\Static\StaticSite;
+use App\Theme\Fonts;
 use App\Theme\ThemeManager;
 use App\Theme\ThemeManifest;
+use App\Theme\ThemeSettings;
+use Illuminate\Support\Facades\Validator;
 
-/** Installed plugins and themes: list, enable and disable, activate. Installing goes through the store and an administrator. */
+/** Installed plugins and themes: list, enable and disable, activate, and a theme's colors, fonts and logo. Installing goes through the store and an administrator. */
 final class ExtensionTools
 {
     public static function register(Registry $registry): void
@@ -89,5 +94,105 @@ final class ExtensionTools
 
                 return ['active' => $args['slug']];
             }));
+
+        $registry->add(Tool::make('get_theme_settings')
+            ->title('Get the theme settings')
+            ->description('The site\'s logo and icon, and the settings a theme offers (colors, fonts, sizes …) with their values, defaults and choices. Colors that are hard to read against each other are listed under contrast_problems.')
+            ->input(['theme' => ['type' => 'string', 'maxLength' => 64, 'description' => 'A theme\'s slug. Leave out for the active theme.']])
+            ->permission(Permission::THEMES_MANAGE)
+            ->readOnly()
+            ->handle(fn (array $args) => self::themeSettings(self::theme($args))));
+
+        $registry->add(Tool::make('update_theme_settings')
+            ->title('Change the theme settings')
+            ->description('Change some of a theme\'s settings (see get_theme_settings for the keys and choices); the others stay as they are. Colors are #rrggbb, fonts one of the listed font keys. logo and icon are images from the media library, as "/media/…" (null removes them). reset: true goes back to the theme\'s defaults first.')
+            ->input([
+                'theme' => ['type' => 'string', 'maxLength' => 64],
+                'values' => ['type' => 'object', 'description' => 'Setting key → new value.'],
+                'logo' => ['type' => ['string', 'null']],
+                'icon' => ['type' => ['string', 'null']],
+                'reset' => ['type' => 'boolean'],
+            ])
+            ->permission(Permission::THEMES_MANAGE)
+            ->handle(function (array $args) {
+                $theme = self::theme($args);
+                $settings = app(ThemeSettings::class);
+                $changes = (array) ($args['values'] ?? []);
+
+                if ($changes === [] && ! array_key_exists('logo', $args) && ! array_key_exists('icon', $args) && empty($args['reset'])) {
+                    throw new ToolError(__('admin.ai.errors.nothing_to_change'));
+                }
+
+                $rules = $settings->rules($theme);
+                foreach (array_keys($changes) as $key) {
+                    if (! isset($rules[$key])) {
+                        throw new ToolError(__('admin.theme_settings.errors.unknown', ['key' => $key]));
+                    }
+                }
+
+                $images = array_intersect_key($args, ['logo' => true, 'icon' => true]);
+                Validator::make($changes + $images, array_intersect_key($rules, $changes) + [
+                    'logo' => ['nullable', 'string', 'max:255', $settings->imageRule()],
+                    'icon' => ['nullable', 'string', 'max:255', $settings->imageRule()],
+                ])->validate();
+
+                foreach ($images as $name => $value) {
+                    Setting::put(['site.'.$name => filled($value) ? ThemeSettings::relative($value) : null]);
+                }
+                if ($images !== []) {
+                    StaticSite::contentChanged();
+                }
+
+                if (! empty($args['reset'])) {
+                    $settings->reset($theme);
+                }
+
+                if ($changes !== [] || ! empty($args['reset'])) {
+                    $settings->save($theme, $changes + (empty($args['reset']) ? $settings->values($theme) : []));
+                }
+
+                return self::themeSettings($theme);
+            }));
+    }
+
+    private static function theme(array $args): string
+    {
+        $themes = app(ThemeManager::class);
+        $theme = $args['theme'] ?? $themes->activeSetting();
+
+        if (! $themes->find($theme)) {
+            throw new ToolError(__('admin.themes.errors.not_found', ['slug' => $theme]));
+        }
+
+        return $theme;
+    }
+
+    private static function themeSettings(string $theme): array
+    {
+        $settings = app(ThemeSettings::class);
+        $values = $settings->values($theme);
+        $manifest = app(ThemeManager::class)->find($theme);
+
+        return [
+            'theme' => $theme,
+            'active' => $theme === app(ThemeManager::class)->activeSetting(),
+            'logo' => Setting::get('site.logo'),
+            'icon' => Setting::get('site.icon'),
+            'settings' => array_map(fn ($field) => array_filter([
+                'key' => $field['key'],
+                'type' => $field['type'],
+                'label' => $field['label'],
+                'group' => $field['group'] ?: null,
+                'value' => $values[$field['key']],
+                'default' => $field['default'],
+                'choices' => $field['type'] === 'select' ? $field['options'] : null,
+                'min' => $field['min'],
+                'max' => $field['max'],
+                'unit' => $field['unit'] ?: null,
+                'dark_mode' => $field['scheme'] === 'dark' ? true : null,
+            ], fn ($v) => $v !== null), $settings->fields($theme)),
+            'fonts' => collect(Fonts::choices($manifest))->map(fn ($font) => $font['label'])->all(),
+            'contrast_problems' => $settings->contrastProblems($theme),
+        ];
     }
 }

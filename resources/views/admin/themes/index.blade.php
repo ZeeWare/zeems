@@ -62,7 +62,11 @@
                         <p class="error-text">{{ $incompatible }}</p>
                     @endif
 
-                    @unless ($on)
+                    @if ($on)
+                        <div class="plugin-actions">
+                            <a class="btn btn-primary" href="{{ route('admin.themes.customize', $slug) }}">{{ __('admin.themes.customize') }}</a>
+                        </div>
+                    @else
                         <div class="plugin-actions">
                             <form method="post" action="{{ route('admin.themes.activate', $slug) }}">
                                 @csrf
@@ -72,6 +76,9 @@
                                 @csrf
                                 <button class="btn btn-secondary" type="submit" @disabled($incompatible)>{{ __('admin.themes.preview') }}</button>
                             </form>
+                            @unless ($incompatible)
+                                <a class="btn btn-secondary" href="{{ route('admin.themes.customize', $slug) }}">{{ __('admin.themes.customize') }}</a>
+                            @endunless
                             @if ($slug !== \App\Theme\ThemeManager::DEFAULT)
                                 <form method="post" action="{{ route('admin.themes.destroy', $slug) }}" class="push-right"
                                       onsubmit="return confirm(@js(__('admin.themes.confirm_delete', ['name' => $theme->name()])))">
@@ -81,7 +88,7 @@
                                 </form>
                             @endif
                         </div>
-                    @endunless
+                    @endif
                 @endif
             </section>
         @endforeach

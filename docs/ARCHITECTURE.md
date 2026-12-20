@@ -97,7 +97,7 @@ themes/zee-starter/
 └── screenshot.png
 ```
 
-- Inställningar ur `theme.json` visas automatiskt som formulär i admin (en "Customizer")
+- Inställningar ur `theme.json` visas automatiskt som formulär i admin (Teman → Anpassa), se [THEMES.md](THEMES.md)
 - **Child themes** som ärver och skriver över mallar
 - Ett tema måste fungera i båda lägena. Interaktiva delar görs som progressiva Vue-öar
 

@@ -59,9 +59,15 @@ i den ordning det ska byggas.
   per språk, ett kort per sida i redigeraren, och MCP-verktyget
   `search_console_report` med promptmallen `improve_search_results`
 
+- Temainställningar: logotyp och ikon (favicon) från mediebiblioteket,
+  färger, typsnitt och andra val som temat beskriver i sin `theme.json`,
+  förhandsvisning medan man väljer, kontrastvarningar enligt WCAG, egna
+  färger för mörkt läge, typsnitt utan nedladdning (eller temats egna woff2),
+  logotypen i strukturerad data och MCP-verktygen `get_theme_settings` och
+  `update_theme_settings` (se [THEMES.md](THEMES.md))
+
 ## Nästa
 
-- Temainställningar (färger, typsnitt, logotyp) i admin
 - Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)
 - Formulär som fungerar även i statiskt läge
 - Headless-API

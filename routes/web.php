@@ -133,6 +133,9 @@ Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group
             Route::post('preview/stop', [Admin\ThemeController::class, 'stopPreview'])->name('preview.stop');
             Route::post('{theme}/activate', [Admin\ThemeController::class, 'activate'])->name('activate');
             Route::post('{theme}/preview', [Admin\ThemeController::class, 'preview'])->name('preview');
+            Route::get('{theme}/customize', [Admin\ThemeSettingsController::class, 'edit'])->name('customize');
+            Route::put('{theme}/customize', [Admin\ThemeSettingsController::class, 'update'])->name('customize.update');
+            Route::delete('{theme}/customize', [Admin\ThemeSettingsController::class, 'reset'])->name('customize.reset');
             Route::delete('{theme}', [Admin\ThemeController::class, 'destroy'])->name('destroy');
         });
 

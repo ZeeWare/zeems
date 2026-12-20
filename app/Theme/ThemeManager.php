@@ -215,6 +215,8 @@ class ThemeManager
                     'home' => $language->url('/'),
                     // "rtl" for Arabic, Hebrew, Persian …
                     'dir' => $language->direction(),
+                    // The logo from Appearance: ['url', 'width', 'height'] or null.
+                    'logo' => app(ThemeSettings::class)->logo(),
                 ],
                 'navigation' => Page::query()->published()->inLanguage($language->code)
                     ->orderByDesc('is_home')->orderBy('title')
@@ -227,6 +229,15 @@ class ThemeManager
                 'translations' => array_diff_key($alternates, [$language->code => true]),
             ]);
         });
+    }
+
+    /**
+     * A value from the theme's settings (Themes → Customize), or its default
+     * from theme.json: {{ $theme->setting('show_tagline') }}.
+     */
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return app(ThemeSettings::class)->get($key) ?? $default;
     }
 
     /** URL of a file in the active theme's assets/ folder. */

@@ -4,6 +4,9 @@
 --}}
 @props(['seo'])
 @php($analytics = app(\App\Seo\Analytics::class))
+@php($themeSettings = app(\App\Theme\ThemeSettings::class))
+@php($icon = $themeSettings->icon())
+@php($themeCss = $themeSettings->css())
 <title>{{ $seo->title }}</title>
 @if ($seo->description)
 <meta name="description" content="{{ $seo->description }}">
@@ -44,6 +47,13 @@
 <meta name="twitter:card" content="summary">
 @endif
 <link rel="sitemap" type="application/xml" href="{{ url('sitemap.xml') }}">
+@if ($icon)
+<link rel="icon" href="{{ $icon['url'] }}"@if ($icon['type']) type="{{ $icon['type'] }}"@endif>
+<link rel="apple-touch-icon" href="{{ $icon['url'] }}">
+@endif
+@if ($themeCss !== '')
+<style id="zeems-theme">{!! $themeCss !!}</style>
+@endif
 @foreach ($seo->jsonLd as $data)
 <script type="application/ld+json">{!! $seo->jsonLdScript($data) !!}</script>
 @endforeach

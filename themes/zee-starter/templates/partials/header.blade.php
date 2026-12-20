@@ -1,6 +1,14 @@
 <header class="site-header">
     <div class="container header-inner">
-        <a class="brand" href="{{ $site['home'] ?? url('/') }}">{{ $site['name'] }}</a>
+        <a class="brand" href="{{ $site['home'] ?? url('/') }}">
+            @if ($logo = $site['logo'] ?? null)
+                <img src="{{ $logo['url'] }}" alt="{{ $theme->setting('show_name') ? '' : $site['name'] }}"
+                     @if ($logo['width'] && $logo['height']) width="{{ $logo['width'] }}" height="{{ $logo['height'] }}" @endif>
+                @if ($theme->setting('show_name'))<span>{{ $site['name'] }}</span>@endif
+            @else
+                {{ $site['name'] }}
+            @endif
+        </a>
         @if ($navigation->count() > 1 || ($contentTypes ?? []) !== [])
             <nav aria-label="Main">
                 <ul>

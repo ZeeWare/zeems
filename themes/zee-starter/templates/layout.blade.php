@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ $site['locale'] }}"{!! ($site['dir'] ?? 'ltr') === 'rtl' ? ' dir="rtl"' : '' !!}>
+@php($scheme = $theme->setting('color_scheme', 'auto'))
+<html lang="{{ $site['locale'] }}"{!! ($site['dir'] ?? 'ltr') === 'rtl' ? ' dir="rtl"' : '' !!}@if (in_array($scheme, ['light', 'dark'], true)) data-scheme="{{ $scheme }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

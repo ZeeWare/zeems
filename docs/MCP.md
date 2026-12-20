@@ -78,7 +78,7 @@ The log keeps 90 days (`model:prune` in the scheduler).
 | Statistics | `analytics_report` (7, 28 or 90 days), `analytics_realtime`, `search_console_report` (Google Search, also for one page) | `analytics.view` |
 | Settings | `get_settings`, `update_settings` | `settings.manage` |
 | Users | `list_users`, `create_user`, `update_user`, `delete_user` | `users.manage` |
-| Plugins and themes | `list_plugins`, `enable_plugin`, `disable_plugin`, `list_themes`, `activate_theme` | `plugins.manage`, `themes.manage` |
+| Plugins and themes | `list_plugins`, `enable_plugin`, `disable_plugin`, `list_themes`, `activate_theme`, `get_theme_settings`, `update_theme_settings` | `plugins.manage`, `themes.manage` |
 | Store | `search_store`, `list_updates`, `request_from_store` | `plugins.manage` or `themes.manage` |
 
 Pages are written with the same rules as the editor: the same validation, the

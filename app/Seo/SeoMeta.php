@@ -6,6 +6,7 @@ use App\Languages\Alternates;
 use App\Languages\Languages;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Theme\ThemeSettings;
 
 /**
  * Everything that goes into a page's <head> for search engines and social
@@ -61,7 +62,7 @@ final class SeoMeta
         $jsonLd = [];
 
         if ($page->is_home) {
-            $jsonLd[] = self::website();
+            array_push($jsonLd, ...self::homeJsonLd());
         } else {
             $jsonLd[] = array_filter([
                 '@context' => 'https://schema.org',
@@ -107,7 +108,7 @@ final class SeoMeta
             title: $tagline ? "$site – $tagline" : $site,
             description: $tagline ?: null,
             canonical: self::home(),
-            jsonLd: [self::website()],
+            jsonLd: self::homeJsonLd(),
         ))->withAlternates(Alternates::forHome(), self::homeXDefault());
     }
 
@@ -213,6 +214,23 @@ final class SeoMeta
     public function jsonLdScript(array $data): string
     {
         return json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+    }
+
+    /** The home page's structured data: the website, and the organization when the site has a logo. */
+    private static function homeJsonLd(): array
+    {
+        $logo = app(ThemeSettings::class)->logo();
+
+        return array_values(array_filter([
+            self::website(),
+            $logo ? [
+                '@context' => 'https://schema.org',
+                '@type' => 'Organization',
+                'name' => self::siteName(),
+                'url' => self::home(),
+                'logo' => $logo['url'],
+            ] : null,
+        ]));
     }
 
     private static function website(): array

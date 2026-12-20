@@ -26,7 +26,8 @@ HTML on publish).
   its own address (`/en/about-us`), `hreflang`, a sitemap with every
   language, a language switcher and translation in one click (see below)
 - **Themes** in `themes/`, with the `zee-starter` theme included: installed
-  from a zip, previewed on your own site and then activated (see below)
+  from a zip, previewed on your own site and then activated, with **colors,
+  fonts and a logo** chosen in the admin and a live preview (see below)
 - **A plugin and theme store** in the admin: search, install with one click,
   and updates with automatic rollback, from a registry of signed releases
   (see below)
@@ -418,6 +419,31 @@ replaces the default in `resources/views/blocks/`.
 and **preview** it: the public site is shown with that theme to them alone,
 with a bar to activate it or stop the preview, while visitors and static
 builds keep the active theme.
+
+### Customizing a theme
+
+**Themes → Customize** sets the site's **logo** and **icon** (favicon) from
+the media library, and whatever a theme offers in the `settings` of its
+`theme.json`: colors, fonts, sizes, choices. Colors and fonts change in a
+preview beside the form as you pick them, and colors that are hard to read
+against each other are marked with their WCAG contrast ratio.
+
+- Fonts are **font stacks of fonts already on the visitor's device** (serif,
+  humanist, rounded …), so nothing is downloaded and no visitor data goes to a
+  font service. A theme can bring its own fonts as woff2 files.
+- A setting with `"css": "--accent"` becomes a CSS custom property in every
+  page's `<head>`; settings with `"scheme": "dark"` apply in dark mode. Other
+  settings are read in templates with `$theme->setting('key')`.
+- The logo goes in the theme's header (`$site['logo']`) and in `Organization`
+  structured data on the home page.
+- Each theme keeps its own values; only what differs from the theme's default
+  is stored, so a theme update's new defaults reach sites that never changed
+  them. Static builds are rebuilt when the settings change.
+- AI assistants use `get_theme_settings` and `update_theme_settings`.
+
+Zee Starter offers colors for light and dark mode, always light or dark,
+fonts for text and headings, text size, logo height and button shape. How to
+add settings to a theme: [docs/THEMES.md](docs/THEMES.md).
 
 ## Requirements
 
