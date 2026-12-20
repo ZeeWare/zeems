@@ -1,0 +1,12 @@
+.zeems-callout { margin: 1.5rem 0; padding: 1rem 1.25rem; border-radius: 8px; border-left: 4px solid; }
+.zeems-callout > :first-child { margin-top: 0; }
+.zeems-callout > :last-child { margin-bottom: 0; }
+.zeems-callout-title { font-weight: 600; }
+.zeems-callout-info { background: #e8f0fe; border-color: #1a73e8; }
+.zeems-callout-tip { background: #e6f4ea; border-color: #188038; }
+.zeems-callout-warning { background: #fef7e0; border-color: #e37400; }
+@media (prefers-color-scheme: dark) {
+    .zeems-callout-info { background: #1c2b41; }
+    .zeems-callout-tip { background: #1b3326; }
+    .zeems-callout-warning { background: #3b2e12; }
+}

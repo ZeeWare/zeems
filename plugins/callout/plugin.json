@@ -1,0 +1,13 @@
+{
+    "name": {"en": "Callout block", "sv": "Faktaruta"},
+    "version": "1.0.0",
+    "description": {
+        "en": "A block for tips, notes and warnings that stand out from the text.",
+        "sv": "Ett block för tips, noteringar och varningar som syns i texten."
+    },
+    "author": "ZeeMS",
+    "license": "GPL-3.0-or-later",
+    "requires": {"zeems": ">=0.1"},
+    "namespace": "ZeemsPlugins\\Callout\\",
+    "class": "ZeemsPlugins\\Callout\\Plugin"
+}

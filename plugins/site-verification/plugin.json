@@ -1,0 +1,24 @@
+{
+    "name": {"en": "Site verification", "sv": "Webbplatsverifiering"},
+    "version": "1.0.0",
+    "description": {
+        "en": "Proves to Google Search Console, Bing Webmaster Tools and others that you own the site, with their verification tags.",
+        "sv": "Visar för Google Search Console, Bing Webmaster Tools med flera att du äger webbplatsen, med deras verifieringstaggar."
+    },
+    "author": "ZeeMS",
+    "license": "GPL-3.0-or-later",
+    "requires": {"zeems": ">=0.1"},
+    "namespace": "ZeemsPlugins\\SiteVerification\\",
+    "class": "ZeemsPlugins\\SiteVerification\\Plugin",
+    "settings": [
+        {"key": "google", "type": "text", "label": "Google Search Console",
+         "hint": {"en": "The content of the google-site-verification tag (only the code, not the whole tag).", "sv": "Innehållet i taggen google-site-verification (bara koden, inte hela taggen)."}},
+        {"key": "bing", "type": "text", "label": "Bing Webmaster Tools",
+         "hint": {"en": "The content of the msvalidate.01 tag.", "sv": "Innehållet i taggen msvalidate.01."}},
+        {"key": "yandex", "type": "text", "label": "Yandex Webmaster"},
+        {"key": "pinterest", "type": "text", "label": "Pinterest",
+         "hint": {"en": "The content of the p:domain_verify tag.", "sv": "Innehållet i taggen p:domain_verify."}},
+        {"key": "facebook", "type": "text", "label": {"en": "Facebook (Meta) domain verification", "sv": "Facebook (Meta) domänverifiering"},
+         "hint": {"en": "The content of the facebook-domain-verification tag.", "sv": "Innehållet i taggen facebook-domain-verification."}}
+    ]
+}

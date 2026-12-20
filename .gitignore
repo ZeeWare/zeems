@@ -1,0 +1,43 @@
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
+/public/media
+
+# Plugins installed on a site; only the bundled ones are part of ZeeMS.
+/plugins/*
+!/plugins/callout
+!/plugins/not-found-log
+!/plugins/site-verification
+
+# Themes installed on a site; only the bundled one is part of ZeeMS.
+/themes/*
+!/themes/zee-starter
+
+# Release zips and signing keys from zeems:package.
+/dist
+zeems-package.key
+/.zeems-update
