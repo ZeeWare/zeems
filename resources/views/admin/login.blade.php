@@ -10,7 +10,7 @@
 <body>
 <main class="login">
     <div class="card">
-        <span class="zee-logo"><span class="zee-logo-mark">Z</span> ZeeMS</span>
+        <span class="zee-logo"><span class="zee-logo-mark" aria-hidden="true">Z</span> ZeeMS</span>
         <h1>{{ __('admin.login.heading') }}</h1>
 
         <form method="post" action="{{ route('admin.login') }}">
