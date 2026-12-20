@@ -5,7 +5,7 @@
             @if (app(\App\Seo\Analytics::class)->enabled() && app(\App\Seo\Analytics::class)->consentRequired())
                 <a href="#" data-zeems-consent>{{ __('front.consent.settings') }}</a> ·
             @endif
-            <a href="https://github.com/znibblol/zeems">{{ __('front.powered_by') }}</a>
+            <a href="https://github.com/zeeware/zeems">{{ __('front.powered_by') }}</a>
         </span>
     </div>
 </footer>
