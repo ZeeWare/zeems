@@ -38,7 +38,8 @@
                 <table class="summary">
                     @if ($lastBuild)
                         <tr><th>{{ __('admin.publish.last_build') }}</th><td>{{ \Illuminate\Support\Carbon::parse($lastBuild['finished_at'])->diffForHumans() }}</td></tr>
-                        <tr><th>{{ __('admin.publish.pages') }}</th><td>{{ $lastBuild['pages'] }} ({{ $lastBuild['files'] }} {{ __('admin.publish.files') }}, {{ $lastBuild['seconds'] }} s)</td></tr>
+                        <tr><th>{{ __('admin.publish.kind') }}</th><td>{{ ($lastBuild['incremental'] ?? false) ? __('admin.publish.kind_changes') : __('admin.publish.kind_full') }}</td></tr>
+                        <tr><th>{{ ($lastBuild['incremental'] ?? false) ? __('admin.publish.pages_rendered') : __('admin.publish.pages') }}</th><td>{{ $lastBuild['pages'] }} ({{ $lastBuild['files'] }} {{ __('admin.publish.files') }}, {{ $lastBuild['seconds'] }} s)</td></tr>
                     @endif
                     <tr><th>{{ __('admin.publish.url') }}</th><td class="mono">{{ $baseUrl }}</td></tr>
                     <tr><th>{{ __('admin.publish.folder') }}</th><td class="mono">{{ $output }}</td></tr>
@@ -50,8 +51,11 @@
                     @else
                         <span></span>
                     @endif
-                    <form method="post" action="{{ route('admin.publish.build') }}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = @js(__('admin.publish.building'))">
+                    <form method="post" action="{{ route('admin.publish.build') }}" class="build-form" onsubmit="this.querySelectorAll('button').forEach(b => b.disabled = true); event.submitter.textContent = @js(__('admin.publish.building'))">
                         @csrf
+                        @if ($lastBuild)
+                            <button class="btn btn-secondary" type="submit" name="full" value="1" title="{{ __('admin.publish.build_all_hint') }}">{{ __('admin.publish.build_all') }}</button>
+                        @endif
                         <button class="btn btn-primary" type="submit">{{ __('admin.publish.build') }}</button>
                     </form>
                 </div>

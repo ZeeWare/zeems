@@ -38,16 +38,23 @@ class StaticSite
     }
 
     /**
-     * Content changed. Remember that the static site is out of date and, with
-     * automatic builds on, rebuild it once the current response has been sent.
+     * Content changed. Remember what, so the next build renders only that,
+     * and with automatic builds on, rebuild once the response has been sent.
+     * Without a kind, anything may have changed: the next build renders the
+     * whole site. See Changes for the kinds.
+     *
+     * @param  array<string, mixed>|null  $data
      */
-    public static function contentChanged(): void
+    public static function contentChanged(string $kind = 'full', ?array $data = null): void
     {
         if (! self::enabled() || ! InstallState::fromConfig()->isInstalled()) {
             return;
         }
 
-        if (! Setting::get('static.dirty')) {
+        // A change that cannot be stored is a reason to render everything.
+        if (! Changes::record($kind, $data) || $kind === 'full') {
+            Setting::put(['static.dirty' => true, 'static.full' => true]);
+        } elseif (! Setting::get('static.dirty')) {
             Setting::put(['static.dirty' => true]);
         }
 
@@ -68,7 +75,7 @@ class StaticSite
 
         $last = self::lastBuild();
 
-        if (! $last || Setting::get('static.dirty')) {
+        if (! $last || Setting::get('static.dirty') || Changes::exist()) {
             return true;
         }
 
@@ -80,7 +87,7 @@ class StaticSite
     }
 
     /**
-     * @return array{finished_at: string, pages: int, files: int, seconds: float, url: string}|null
+     * @return array{finished_at: string, pages: int, files: int, seconds: float, url: string, incremental?: bool}|null
      */
     public static function lastBuild(): ?array
     {
@@ -93,7 +100,9 @@ class StaticSite
     {
         Setting::put([
             'static.dirty' => false,
+            'static.full' => false,
             'static.last_build' => [
+                'incremental' => $result->incremental,
                 'finished_at' => now()->toIso8601String(),
                 'pages' => $result->pages,
                 'files' => $result->files,

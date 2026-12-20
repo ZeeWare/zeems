@@ -117,16 +117,18 @@ final class SiteTools
 
         $registry->add(Tool::make('build_site')
             ->title('Build the static site')
-            ->description('Render the whole site to HTML files now, and send it when sending is automatic. Only in static mode.')
+            ->description('Render the site to HTML files now, and send it when sending is automatic. Only in static mode. Only what changed since the last build is rendered, unless full is true or the theme, settings or plugins changed.')
+            ->input(['full' => ['type' => 'boolean', 'description' => 'Render every page, not only what changed.']])
             ->permission(Permission::SITE_PUBLISH)
-            ->handle(function () {
+            ->handle(function (array $args) {
                 if (! StaticSite::enabled()) {
                     throw new ToolError(__('admin.ai.errors.not_static'));
                 }
 
-                $result = app(StaticSiteBuilder::class)->build();
+                $result = app(StaticSiteBuilder::class)->build(full: (bool) ($args['full'] ?? false));
                 $deployer = app(Deployer::class);
-                $answer = ['pages' => $result->pages, 'files' => $result->files, 'seconds' => round($result->seconds, 2), 'url' => $result->baseUrl, 'warnings' => $result->warnings];
+                $answer = ['only_changes' => $result->incremental, 'pages' => $result->pages, 'files' => $result->files, 'removed' => $result->removed,
+                    'seconds' => round($result->seconds, 2), 'url' => $result->baseUrl, 'warnings' => $result->warnings];
 
                 if ($deployer->automatic()) {
                     try {

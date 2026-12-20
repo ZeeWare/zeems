@@ -547,3 +547,4 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .image-setting-preview:empty { display: none; }
 .image-setting-preview img { display: block; max-height: 36px; max-width: 72px; border-radius: 4px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
 @media (max-width: 1000px) { .customizer { grid-template-columns: 1fr; } .customizer-preview { position: static; } }
+.build-form { display: flex; gap: .5rem; flex-wrap: wrap; }

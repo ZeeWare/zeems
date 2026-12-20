@@ -13,7 +13,7 @@ use App\Models\Page;
 use App\Models\Redirect;
 use App\Models\Setting;
 use App\Models\User;
-use App\Static\StaticSite;
+use App\Static\Changes;
 use App\Store\Registry;
 use App\Support\Viewer;
 use App\Theme\ThemeManager;
@@ -80,8 +80,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Static mode: rebuild when anything that appears on the site changes.
         foreach ([Page::class, Redirect::class, Media::class, Entry::class, ContentType::class] as $model) {
-            $model::saved(fn () => StaticSite::contentChanged());
-            $model::deleted(fn () => StaticSite::contentChanged());
+            $model::saved(fn ($saved) => Changes::model($saved));
+            $model::deleted(fn ($deleted) => Changes::model($deleted, deleted: true));
         }
     }
 }

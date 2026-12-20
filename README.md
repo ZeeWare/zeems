@@ -32,7 +32,8 @@ HTML on publish).
   and updates with automatic rollback, from a registry of signed releases
   (see below)
 - **Static mode**: the whole site rendered to plain HTML files that can be
-  hosted anywhere, rebuilt automatically when content changes and **sent to
+  hosted anywhere, rebuilt automatically when content changes (only what
+  the change affects) and **sent to
   FTP/FTPS, SFTP, Amazon S3 (or R2, B2, Spaces, MinIO) or Netlify**
 - **Plugins**: block types, `<head>` tags, admin pages, settings forms,
   migrations and hooks; installed from a zip in the admin (see below)
@@ -364,12 +365,40 @@ replace a folder it did not create.
   after the response is sent. **Publishing** in the admin shows whether the
   built site is up to date, and has *Build now* and *Download as zip*.
 - **Terminal**: `php artisan zeems:build` (`--url=` to build for another
-  address, `--force` in dynamic mode).
+  address, `--force` in dynamic mode, `--full` to render every page).
 - **Scheduled pages** go live through the Laravel scheduler, which runs
   `zeems:build --if-needed` every minute:
   `* * * * * php artisan schedule:run`
 - Pages that Laravel itself serves in static mode are a preview and carry
   `X-Robots-Tag: noindex`, so search engines only index the static site.
+
+### Incremental builds
+
+After the first build, ZeeMS renders **only what a change affects**:
+
+- a page's text: that page
+- an entry: the entry in every language, its type's lists, category and tag
+  pages and feed, the entries that link to it or that it links to, and pages
+  with a list of entries
+- a media file: it is copied (or removed), and the pages and entries that
+  show it are rendered again, for instance for new alt text
+- redirects, `404.html`, `sitemap.xml` and `robots.txt` are written every time
+
+Old addresses are removed when an entry moves or is unpublished. Editing a
+draft does not need a build at all. On a site with 300 pages and 300 news
+items, a changed page takes 0.1 s instead of 6.5 s.
+
+Changes are logged in the `static_changes` table as they are saved. The
+**whole site** is rendered again when something shows on every page: a
+page's title or address (it is in the menu), a page that is published or
+removed, content types, the settings, the theme or its settings, plugins,
+or ZeeMS's own templates. ZeeMS notices the last four by a fingerprint of
+them, so a template edited on the server or a plugin updated by hand is
+picked up too. *Rebuild everything* under **Publishing**, `--full` and
+`build_site` with `full` render everything when asked.
+
+Pages are replaced one file at a time, so visitors get the old page or the
+new one, never half of it. Full builds still swap in a whole new folder.
 
 Themes should wrap anything meant for signed-in users in `@staff … @endstaff`
 rather than `@auth`, so it never ends up in the static files.

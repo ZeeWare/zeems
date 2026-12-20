@@ -57,12 +57,12 @@ class PublishController extends Controller
         ]);
     }
 
-    public function build(StaticSiteBuilder $builder): RedirectResponse
+    public function build(Request $request, StaticSiteBuilder $builder): RedirectResponse
     {
         abort_unless(StaticSite::enabled(), 404);
 
         try {
-            $result = $builder->build();
+            $result = $builder->build(full: $request->boolean('full'));
         } catch (Throwable $e) {
             report($e);
 
@@ -71,10 +71,16 @@ class PublishController extends Controller
         }
 
         $redirect = redirect()->route('admin.publish.show')
-            ->with('status', __('admin.publish.built', [
-                'pages' => $result->pages,
-                'seconds' => number_format($result->seconds, 1),
-            ]))
+            ->with('status', $result->incremental
+                ? __($result->removed > 0 ? 'admin.publish.built_changes_removed' : 'admin.publish.built_changes', [
+                    'pages' => $result->pages,
+                    'removed' => $result->removed,
+                    'seconds' => number_format($result->seconds, 1),
+                ])
+                : __('admin.publish.built', [
+                    'pages' => $result->pages,
+                    'seconds' => number_format($result->seconds, 1),
+                ]))
             ->with('warnings', $result->warnings);
 
         if ($this->deployer->automatic()) {

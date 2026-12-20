@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\File;
  */
 final class LocalFiles
 {
-    /** Never sent: the build marker. */
+    /** Never sent: the build marker. Files ending in .zeems-tmp are being written by a build. */
     private const SKIP = ['.zeems-build'];
 
     /** @var array<string, array{path: string, size: int, md5: string, sha1: string}> */
@@ -28,15 +28,20 @@ final class LocalFiles
         foreach (File::allFiles($root, hidden: true) as $file) {
             $relative = str_replace('\\', '/', $file->getRelativePathname());
 
-            if (in_array($relative, self::SKIP, true)) {
+            if (in_array($relative, self::SKIP, true) || str_ends_with($relative, '.zeems-tmp')) {
                 continue;
+            }
+
+            $md5 = @md5_file($file->getPathname());
+            if ($md5 === false) {
+                continue; // Removed by a build in the meantime.
             }
 
             $files[$relative] = [
                 'path' => $file->getPathname(),
-                'size' => $file->getSize(),
-                'md5' => md5_file($file->getPathname()),
-                'sha1' => sha1_file($file->getPathname()),
+                'size' => (int) @filesize($file->getPathname()),
+                'md5' => $md5,
+                'sha1' => (string) @sha1_file($file->getPathname()),
             ];
         }
 

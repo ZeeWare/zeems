@@ -66,8 +66,16 @@ i den ordning det ska byggas.
   logotypen i strukturerad data och MCP-verktygen `get_theme_settings` och
   `update_theme_settings` (se [THEMES.md](THEMES.md))
 
+- Inkrementella statiska byggen: efter första bygget renderas bara det en
+  ändring påverkar (sidan, posten med listor, kopplade poster och sidor med
+  postlistor, sidor som visar en mediefil), gamla adresser tas bort, utkast
+  behöver inget bygge, och allt byggs om av sig självt när menyer, tema,
+  inställningar, plugins eller mallar ändras (ett fingeravtryck fångar även
+  ändringar som görs direkt på servern). "Bygg om allt" i admin,
+  `zeems:build --full` och `full` i MCP-verktyget `build_site`
+
 ## Nästa
 
-- Inkrementella statiska byggen och fler deploy-mål (Cloudflare Pages, Git)
+- Fler deploy-mål (Cloudflare Pages, Git)
 - Formulär som fungerar även i statiskt läge
 - Headless-API

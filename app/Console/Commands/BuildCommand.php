@@ -14,6 +14,7 @@ class BuildCommand extends Command
     protected $signature = 'zeems:build
         {--url= : The address the static site is published at (default: from the settings)}
         {--if-needed : Only build when content changed or a scheduled page went live}
+        {--full : Render every page, not only what changed since the last build}
         {--force : Build even when the site is in dynamic mode}
         {--deploy : Send the site to the deploy target afterwards, even when automatic sending is off}
         {--no-deploy : Do not send the site, even when automatic sending is on}';
@@ -43,7 +44,7 @@ class BuildCommand extends Command
         }
 
         try {
-            $result = $builder->build($this->option('url'), fn (string $path) => $this->output->isVerbose() ? $this->line("  $path") : null);
+            $result = $builder->build($this->option('url'), fn (string $path) => $this->output->isVerbose() ? $this->line("  $path") : null, (bool) $this->option('full'));
         } catch (Throwable $e) {
             $this->components->error($e->getMessage());
 
@@ -54,10 +55,11 @@ class BuildCommand extends Command
             $this->components->warn($warning);
         }
 
-        $this->components->info(sprintf(
-            'Built %d pages (%d files) for %s in %.2fs → %s',
-            $result->pages, $result->files, $result->baseUrl, $result->seconds, $result->path,
-        ));
+        $this->components->info($result->incremental
+            ? sprintf('Rendered %d changed pages (%d files written, %d removed) for %s in %.2fs → %s',
+                $result->pages, $result->files, $result->removed, $result->baseUrl, $result->seconds, $result->path)
+            : sprintf('Built %d pages (%d files) for %s in %.2fs → %s',
+                $result->pages, $result->files, $result->baseUrl, $result->seconds, $result->path));
 
         $send = $this->option('deploy') || ($deployer->automatic() && ! $this->option('no-deploy'));
 
