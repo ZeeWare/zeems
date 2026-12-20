@@ -15,6 +15,8 @@ return [
         'pages' => 'Pages',
         'media' => 'Media',
         'publish' => 'Publishing',
+        'forms' => 'Forms',
+        'api' => 'Headless API',
         'redirects' => 'Redirects',
         'analytics' => 'Analytics',
         'plugins' => 'Plugins',
@@ -455,7 +457,7 @@ return [
     ],
     'roles' => [
         'admin' => ['name' => 'Administrator', 'description' => 'Everything: users, settings, theme, the statistics connection and where the site is sent.'],
-        'editor' => ['name' => 'Editor', 'description' => 'All content: writes, reviews and publishes every page, manages media and redirects, builds and sends the site.'],
+        'editor' => ['name' => 'Editor', 'description' => 'All content: writes, reviews and publishes every page, manages media, redirects and forms, builds and sends the site.'],
         'author' => ['name' => 'Author', 'description' => 'Writes their own pages and sends them for review. Can upload images but not publish.'],
         'analyst' => ['name' => 'Analyst', 'description' => 'Sees the overview and the statistics. Changes nothing.'],
     ],

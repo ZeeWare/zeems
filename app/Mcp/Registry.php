@@ -17,6 +17,7 @@ class Registry
         Tools\LanguageTools::class,
         Tools\MediaTools::class,
         Tools\RedirectTools::class,
+        Tools\FormTools::class,
         Tools\SiteTools::class,
         Tools\AnalyticsTools::class,
         Tools\UserTools::class,

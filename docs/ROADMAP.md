@@ -80,7 +80,18 @@ i den ordning det ska byggas.
   GitHub Pages, GitLab Pages m.fl., commit bara när något ändrats, rör inte
   README eller CNAME, token aldrig på kommandoraden)
 
+- Formulär som fungerar även i statiskt läge: formulär byggs i admin och
+  visas med ett block, vanlig HTML som postar till ZeeMS (även från statiska
+  sidor, med CORS), svar sparas och skickas med e-post och webhook, CSV,
+  gallring efter ett antal dagar, skydd mot skräp utan CAPTCHA, GA4-händelsen
+  `generate_lead`, krokar för plugins och MCP-verktyg (se [FORMULAR.md](FORMULAR.md))
+
+- Headless-API: publicerat innehåll som JSON under `/api/v1` med sidor,
+  poster, innehållstyper, meny, sök, media och formulär, SEO-data och
+  JSON-LD, en router för adresser, språk, nycklar eller öppet, förhandsvisning
+  av utkast, frontendens adress, CORS, ETag, OpenAPI-beskrivning och
+  webhooks när innehåll ändras (se [API.md](API.md))
+
 ## Nästa
 
-- Formulär som fungerar även i statiskt läge
-- Headless-API
+- Inget planerat just nu. Förslag tas emot.

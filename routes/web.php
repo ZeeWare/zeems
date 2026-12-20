@@ -2,9 +2,11 @@
 
 use App\Auth\Permission;
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\Api;
 use App\Http\Controllers\Front;
 use App\Http\Controllers\Install\InstallController;
 use App\Http\Controllers\McpController;
+use App\Http\Middleware\ApiAccess;
 use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\MarkStaticPreview;
 use App\Http\Middleware\SetAdminLocale;
@@ -105,6 +107,24 @@ Route::prefix('admin')->name('admin.')->middleware(SetAdminLocale::class)->group
             Route::delete('languages/{code}', [Admin\LanguageController::class, 'destroy'])->name('languages.destroy');
         });
 
+        Route::middleware('can:'.Permission::FORMS_MANAGE)->group(function () {
+            Route::resource('forms', Admin\FormController::class)->except('show');
+            Route::prefix('forms/{form}/submissions')->name('forms.submissions.')->scopeBindings()->controller(Admin\FormSubmissionController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('export', 'export')->name('export');
+                Route::get('{submission}', 'show')->name('show');
+                Route::delete('{submission}', 'destroy')->name('destroy');
+            });
+        });
+
+        Route::middleware('can:'.Permission::SETTINGS_MANAGE)->prefix('api')->name('api.')->controller(Admin\ApiController::class)->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::put('/', 'update')->name('update');
+            Route::post('keys', 'storeKey')->name('keys.store');
+            Route::delete('keys/{key}', 'destroyKey')->name('keys.destroy');
+            Route::post('secret', 'secret')->name('secret');
+        });
+
         Route::resource('users', Admin\UserController::class)->except('show')
             ->middleware('can:'.Permission::USERS_MANAGE);
 
@@ -165,6 +185,38 @@ Route::match(['get', 'post', 'delete'], 'mcp', McpController::class)
     ->withoutMiddleware('web')
     ->middleware('throttle:mcp')
     ->name('mcp');
+
+// Forms, from the live site, static sites and headless front ends: no session or CSRF.
+Route::match(['post', 'options'], 'zeems/forms/{handle}', Front\FormController::class)
+    ->where('handle', '[a-z0-9-]+')
+    ->withoutMiddleware('web')
+    ->middleware('throttle:forms')
+    ->name('forms.submit');
+
+// The headless API (docs/API.md): read-only JSON, with a key or public.
+Route::prefix('api/v1')->name('api.')->withoutMiddleware('web')->middleware(['throttle:api', ApiAccess::class])
+    ->controller(Api\ContentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('site', 'site')->name('site');
+        Route::get('navigation', 'navigation')->name('navigation');
+        Route::get('pages', 'pages')->name('pages');
+        Route::get('pages/{id}', 'page')->whereNumber('id')->name('page');
+        Route::get('content-types', 'contentTypes')->name('content-types');
+        Route::get('content-types/{handle}', 'contentType')->name('content-type');
+        Route::get('content/{handle}', 'entries')->name('entries');
+        Route::get('content/{handle}/{entry}', 'entry')->name('entry');
+        Route::get('route', 'route')->name('route');
+        Route::get('search', 'search')->name('search');
+        Route::get('media', 'mediaIndex')->name('media');
+        Route::get('media/{id}', 'media')->whereNumber('id')->name('media.show');
+        Route::get('forms/{handle}', 'form')->name('form');
+        Route::post('forms/{handle}', Front\FormController::class)->where('handle', '[a-z0-9-]+')->middleware('throttle:forms')->name('form.submit');
+        Route::get('openapi.json', 'openapi')->name('openapi');
+    });
+Route::prefix('api/v1')->withoutMiddleware('web')->middleware(['throttle:api', ApiAccess::class])->group(function () {
+    Route::options('{any?}', fn () => response('', 204))->where('any', '.*');
+    Route::any('{any}', fn () => response()->json(['error' => ['code' => 'not_found', 'message' => __('api.errors.not_found')]], 404))->where('any', '.*');
+});
 
 // Public site. The catch-all page route must stay last.
 Route::middleware([SetSiteLocale::class, MarkStaticPreview::class, ThemePreviewBar::class])->group(function () {

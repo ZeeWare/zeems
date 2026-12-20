@@ -73,6 +73,7 @@ The log keeps 90 days (`model:prune` in the scheduler).
 | Languages | `list_languages`, `create_translation`, `mark_translation_up_to_date` | everyone, `pages.create` |
 | Media | `list_media`, `upload_media` (https:// URL or base64), `update_media` (alt text), `delete_media` | `media.upload` |
 | Redirects | `list_redirects`, `create_redirect`, `delete_redirect` | `redirects.manage` |
+| Forms | `list_forms`, `get_form`, `save_form`, `list_form_submissions` | `forms.manage` |
 | SEO | `seo_report` | everyone |
 | Publishing | `site_status`, `build_site`, `deploy_site` | `site.publish` |
 | Statistics | `analytics_report` (7, 28 or 90 days), `analytics_realtime`, `search_console_report` (Google Search, also for one page) | `analytics.view` |

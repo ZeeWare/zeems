@@ -29,6 +29,7 @@ enum Role: string
                 Permission::PAGES_CREATE, Permission::PAGES_EDIT_ANY, Permission::PAGES_PUBLISH,
                 Permission::MEDIA_UPLOAD, Permission::MEDIA_MANAGE_ANY,
                 Permission::REDIRECTS_MANAGE, Permission::SITE_PUBLISH, Permission::ANALYTICS_VIEW,
+                Permission::FORMS_MANAGE,
             ],
             self::Author => [Permission::PAGES_CREATE, Permission::MEDIA_UPLOAD, Permission::ANALYTICS_VIEW],
             self::Analyst => [Permission::ANALYTICS_VIEW],

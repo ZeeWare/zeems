@@ -42,6 +42,12 @@
         @can('site.publish')
             <a href="{{ route('admin.publish.show') }}" @class(['active' => request()->routeIs('admin.publish.*')])>{{ __('admin.nav.publish') }}</a>
         @endcan
+        @can('forms.manage')
+            @php($unreadForms = \App\Models\FormSubmission::query()->whereNull('read_at')->count())
+            <a href="{{ route('admin.forms.index') }}" @class(['active' => request()->routeIs('admin.forms.*')])>
+                {{ __('admin.nav.forms') }}@if ($unreadForms > 0) <span class="nav-count" title="{{ trans_choice('forms.unread', $unreadForms, ['count' => $unreadForms]) }}">{{ $unreadForms }}</span>@endif
+            </a>
+        @endcan
         @can('redirects.manage')
             <a href="{{ route('admin.redirects.index') }}" @class(['active' => request()->routeIs('admin.redirects.*')])>{{ __('admin.nav.redirects') }}</a>
         @endcan
@@ -83,6 +89,7 @@
         @can('settings.manage')
             <a href="{{ route('admin.languages.index') }}" @class(['active' => request()->routeIs('admin.languages.*')])>{{ __('admin.nav.languages') }}</a>
             <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>{{ __('admin.nav.settings') }}</a>
+            <a href="{{ route('admin.api.show') }}" @class(['active' => request()->routeIs('admin.api.*')])>{{ __('admin.nav.api') }}</a>
         @endcan
     </nav>
 

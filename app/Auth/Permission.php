@@ -41,6 +41,9 @@ final class Permission
     /** Create and change content types and their fields. */
     public const CONTENT_TYPES_MANAGE = 'content_types.manage';
 
+    /** Create forms and read what visitors send. */
+    public const FORMS_MANAGE = 'forms.manage';
+
     /** Update ZeeMS itself, and choose automatic updates. */
     public const ZEEMS_UPDATE = 'zeems.update';
 
@@ -49,6 +52,6 @@ final class Permission
         self::MEDIA_UPLOAD, self::MEDIA_MANAGE_ANY, self::REDIRECTS_MANAGE,
         self::SITE_PUBLISH, self::DEPLOY_CONFIGURE, self::ANALYTICS_VIEW,
         self::SETTINGS_MANAGE, self::USERS_MANAGE, self::PLUGINS_MANAGE, self::THEMES_MANAGE, self::CONTENT_TYPES_MANAGE,
-        self::ZEEMS_UPDATE,
+        self::FORMS_MANAGE, self::ZEEMS_UPDATE,
     ];
 }

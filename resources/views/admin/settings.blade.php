@@ -36,6 +36,7 @@
                 <input type="checkbox" name="static_auto_build" value="1" @checked(old('static_auto_build', $values['static_auto_build']))>
                 {{ __('admin.settings.static_auto_build') }}
             </label>
+            @include('install.partials.input', ['name' => 'forms_endpoint', 'type' => 'url', 'label' => __('forms.endpoint'), 'value' => $values['forms_endpoint'], 'hint' => __('forms.endpoint_hint')])
         </section>
 
         <section class="card" id="ai">

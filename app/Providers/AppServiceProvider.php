@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Api\Webhooks;
 use App\Auth\Permission;
 use App\Blocks\BlockRegistry;
 use App\Blocks\Types;
@@ -47,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
             foreach ([
                 Types\TextBlock::class, Types\HeadingBlock::class, Types\ImageBlock::class,
                 Types\ButtonBlock::class, Types\QuoteBlock::class, Types\FaqBlock::class,
-                Types\EmbedBlock::class, Types\DividerBlock::class, Types\HtmlBlock::class, Types\EntriesBlock::class,
+                Types\EmbedBlock::class, Types\DividerBlock::class, Types\HtmlBlock::class, Types\EntriesBlock::class, Types\FormBlock::class,
             ] as $type) {
                 $registry->register(new $type);
             }
@@ -69,6 +70,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute((int) config('zeems.mcp.per_minute', 120))
             ->by(($token = $request->bearerToken()) ? hash('sha256', $token) : $request->ip()));
 
+        // Forms: a few per minute and visitor, so nobody floods the inbox.
+        RateLimiter::for('forms', fn (Request $request) => Limit::perMinute((int) config('zeems.forms.per_minute', 10))->by($request->ip()));
+
+        // The headless API: per key (or address, without one).
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('zeems.api.per_minute', 300))
+            ->by(($key = $request->bearerToken() ?? $request->query('key')) ? hash('sha256', (string) $key) : $request->ip()));
+
         // Every permission is a gate: @can('pages.publish'), can:pages.publish.
         foreach (Permission::ALL as $permission) {
             Gate::define($permission, fn (User $user) => $user->roleEnum()->allows($permission));
@@ -82,6 +90,10 @@ class AppServiceProvider extends ServiceProvider
         foreach ([Page::class, Redirect::class, Media::class, Entry::class, ContentType::class] as $model) {
             $model::saved(fn ($saved) => Changes::model($saved));
             $model::deleted(fn ($deleted) => Changes::model($deleted, deleted: true));
+
+            // Headless front ends: tell them too.
+            $model::saved(fn ($saved) => Webhooks::changed($saved));
+            $model::deleted(fn ($deleted) => Webhooks::changed($deleted, deleted: true));
         }
     }
 }

@@ -126,3 +126,23 @@ h1 { font-size: clamp(2rem, 4vw + 1rem, 3rem); margin: 0 0 1.5rem; }
 .entry-group { width: 100%; border-collapse: collapse; margin: 1rem 0 2rem; }
 .entry-group th, .entry-group td { text-align: start; padding-block: .5rem; padding-inline: 0 .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
 .entry-group th { color: var(--muted); font-weight: 500; font-size: 14px; }
+
+/* Forms */
+.zeems-form { margin: 2rem 0; }
+.zeems-form form { display: grid; gap: 1.1rem; }
+.zeems-field label, .zeems-field legend { display: block; font-weight: 500; margin-bottom: .3rem; }
+.zeems-field fieldset { border: 0; margin: 0; padding: 0; }
+.zeems-field input:not([type=checkbox]):not([type=radio]), .zeems-field select, .zeems-field textarea {
+    width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--text) 25%, var(--bg)); border-radius: 8px; padding: .55rem .75rem;
+}
+.zeems-field input:focus, .zeems-field select:focus, .zeems-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.zeems-field [aria-invalid=true] { border-color: #d93025; }
+.zeems-field .zeems-choice { display: flex; gap: .5rem; align-items: baseline; font-weight: 400; }
+.zeems-required { color: var(--muted); }
+.zeems-field-hint { margin: .3rem 0 0; font-size: .875em; color: var(--muted); }
+.zeems-field-error, .zeems-form-error { margin: .3rem 0 0; font-size: .875em; color: #d93025; }
+.zeems-form .zeems-button-row { margin: .5rem 0 0; }
+.zeems-form button.button { border: 0; font: inherit; font-weight: 500; cursor: pointer; }
+.zeems-form button.button:disabled { opacity: .6; cursor: wait; }
+.zeems-form-sent { padding: 1rem 1.25rem; border-radius: 8px; background: var(--surface); border-inline-start: 3px solid var(--accent); }

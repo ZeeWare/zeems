@@ -143,4 +143,23 @@ return [
         'per_minute' => (int) env('ZEEMS_MCP_PER_MINUTE', 120),
     ],
 
+    /*
+    | Forms: visitors' answers are posted to /zeems/forms/<handle>, also from
+    | static sites. Each visitor may send this many forms a minute.
+    */
+    'forms' => [
+        'per_minute' => (int) env('ZEEMS_FORMS_PER_MINUTE', 10),
+    ],
+
+    /*
+    | The headless API at /api/v1 (see docs/API.md). Turned on and off in the
+    | admin; this is a hard switch for the server. Requests per minute and
+    | key (or address, without a key).
+    */
+    'api' => [
+        'enabled' => (bool) env('ZEEMS_API', true),
+        'per_minute' => (int) env('ZEEMS_API_PER_MINUTE', 300),
+        'max_per_page' => 100,
+    ],
+
 ];

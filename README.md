@@ -47,6 +47,12 @@ HTML on publish).
   releases, maintenance mode, migrations, a check that the site answers and
   automatic rollback, and optional automatic bug fix releases (see
   [docs/UPDATES.md](docs/UPDATES.md))
+- **Forms** that work in static mode too: built in the admin, shown with a
+  block, answers kept, e-mailed and sent to a webhook, spam stopped without
+  CAPTCHAs (see below)
+- **A headless API**: the published content as JSON for a front end in
+  Nuxt, Next, Astro or an app, with SEO data, a router, an OpenAPI
+  description and webhooks when content changes (see below)
 - **An MCP server** so an AI assistant (Claude, or another MCP client) can do
   what the admin can, with the role of the person whose token it uses, review
   of changes to published pages, and a log of everything it does (see below)
@@ -259,7 +265,7 @@ password empty and ZeeMS makes one that is shown once, to hand over.
 | Role | Can |
 | --- | --- |
 | Administrator | everything: users, settings, content types, plugins, themes, the store, AI tokens and their log, the statistics connection, where the site is sent |
-| Editor | all content: write, review and publish every page, media, redirects, build and send the site |
+| Editor | all content: write, review and publish every page, media, redirects, forms and their answers, build and send the site |
 | Author | write their own pages and send them for review, upload images |
 | Analyst | see the overview and the statistics |
 
@@ -331,6 +337,71 @@ commands to connect Claude Code, Claude Desktop and other clients are shown.
 - Plugins can add their own tools.
 
 See [docs/MCP.md](docs/MCP.md).
+
+## Forms
+
+Make forms under **Forms**: contact forms, sign-ups, bookings. Each has
+fields (text, e-mail, phone, web address, number, date, longer text, a
+drop-down, radio buttons, checkboxes, a consent box), a button text, a
+thank-you message or page, and where answers go. Put one on a page with the
+**Form** block.
+
+- **Works without JavaScript, and on static sites.** The block is a plain
+  HTML form that posts to ZeeMS at `/zeems/forms/<handle>`. On a static site
+  that is ZeeMS at its own address (Settings → *Address forms are sent to*),
+  since the static host runs no code. Without JavaScript the visitor comes
+  back to the page, where `#…-sent` shows the thank-you text with CSS alone;
+  with it, a small inline script sends the form in the background and shows
+  what to fix next to each field.
+- **Answers** are kept in the admin (with a count of new ones in the menu),
+  e-mailed to the addresses you choose (replies go to the visitor) and sent
+  as JSON to a webhook (Zapier, Make, n8n, a CRM). Download them as CSV.
+  Choose how many days to keep them, for GDPR; or keep none at all.
+- **Spam**: a field people never see, a minimum time to fill in the form and
+  a limit per visitor (`ZEEMS_FORMS_PER_MINUTE`, 10). Spam gets the same
+  answer as a real visitor, so bots learn nothing. No CAPTCHA, no cookies.
+- **Other sites cannot post** to your forms: browsers must come from the
+  site's own addresses (the site, the static site, the languages' domains,
+  the headless front end).
+- **GA4**: a sent form is reported as `generate_lead`.
+- Or send a form to another service (Formspree, Netlify Forms) instead.
+- Plugins get `form.data` and `form.submitted`; AI assistants get
+  `list_forms`, `get_form`, `save_form` and `list_form_submissions`.
+
+E-mail needs `MAIL_*` in `.env`; until then notifications go to the log and
+the admin says so. More in [docs/FORMULAR.md](docs/FORMULAR.md) (Swedish).
+
+## Headless API
+
+Turn it on under **Headless API**: the site's published content as JSON at
+`/api/v1`, for a front end in Nuxt, Next, Astro, SvelteKit or an app.
+
+| | |
+| --- | --- |
+| `GET /api/v1/site` | name, tagline, languages, logo, SEO for the home page |
+| `GET /api/v1/navigation` | the menu, as the theme shows it |
+| `GET /api/v1/pages`, `/pages/{id}` | pages, with blocks, HTML, SEO and translations |
+| `GET /api/v1/content-types`, `/content/{type}`, `/content/{type}/{id or slug}` | entries, in the type's order, with `filter[field]=value` |
+| `GET /api/v1/route?path=/en/about` | what is at an address: a page, an entry, an archive or a redirect |
+| `GET /api/v1/search?q=` | pages and entries |
+| `GET /api/v1/media`, `/forms/{handle}`, `POST /forms/{handle}` | files, and forms to draw and send |
+| `GET /api/v1/openapi.json` | an OpenAPI 3.1 description, with each content type's fields |
+
+- `?lang=en` for another language; `?page=`, `?per_page=` for lists.
+- **SEO comes along**: title, description, canonical, hreflang, Open Graph
+  and the same JSON-LD the themes print, so a headless site loses nothing.
+- **Public or with a key**: published content is public anyway, so keys are
+  optional. API keys (`zapi_…`) only read published content. A personal
+  access token of an editor with `?preview=1` shows drafts, for previews.
+- **The front end's address**: links, canonical URLs and hreflang point at
+  it; images and files still point at ZeeMS.
+- **CORS** for any site or the ones you list; **ETags**, so unchanged
+  content costs a `304`.
+- **Webhooks** when content changes, for a rebuild at Netlify, Vercel or
+  Cloudflare Pages, signed with HMAC-SHA256 (`X-ZeeMS-Signature`).
+
+Read-only by design: content is changed in the admin, or by an AI assistant
+through MCP. More in [docs/API.md](docs/API.md) (Swedish).
 
 ## Media
 

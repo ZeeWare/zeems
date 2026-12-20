@@ -34,7 +34,7 @@ Allt annat delas: admin, innehållsmodell, teman, plugins, SEO och GA4. Läget b
 - **VuePress** är byggt för dokumentation, inte för ett allmänt CMS.
 - **Nuxt** är bra, men då kräver dynamiskt läge en Node-server *utöver* PHP. Två runtimes gör egen hosting mycket krångligare, och teman skulle behöva skrivas två gånger: Blade för dynamiskt läge och Vue för statiskt.
 
-Med Blade-teman renderar **samma mall** både dynamiskt och statiskt, och den färdiga HTML:en är optimal för SEO. Den som ändå vill köra Nuxt eller Astro kan använda ZeeMS **headless** via ett publikt REST/GraphQL-API (en senare fas).
+Med Blade-teman renderar **samma mall** både dynamiskt och statiskt, och den färdiga HTML:en är optimal för SEO. Den som ändå vill köra Nuxt eller Astro kan använda ZeeMS **headless** via det publika REST-API:t (se [API.md](API.md)).
 
 ## 3. Installation (likt Nextcloud / Craft)
 

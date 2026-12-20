@@ -43,6 +43,10 @@ class BlockRenderer
             $html[] = trim(View::make('blocks.embed-script')->render());
         }
 
+        if ($context->has('form')) {
+            $html[] = trim(View::make('blocks.form-script')->render());
+        }
+
         return $this->images->enhance(implode("\n", $html));
     }
 

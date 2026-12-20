@@ -17,3 +17,6 @@ Schedule::command('zeems:self-update --refresh --auto')->dailyAt('04:47')->witho
 
 // The log of what AI assistants did is kept for 90 days.
 Schedule::command('model:prune', ['--model' => [AiActivity::class]])->dailyAt('03:41');
+
+// Forms: answers older than each form keeps them are deleted once a day.
+Schedule::call(fn () => \App\Models\Form::pruneSubmissions())->name('zeems:forms-prune')->dailyAt('03:53');

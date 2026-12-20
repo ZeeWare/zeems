@@ -108,6 +108,8 @@ Admin pages extend the admin layout: `@extends('admin.layout')`.
 | `front.not_found` | action | `Request` (dynamic mode only) |
 | `page.html` | filter | `string $html, Page $page` |
 | `entry.html` | filter | `string $html, Entry $entry` (entries of content types) |
+| `form.data` | filter | `array $data, Form $form` (a visitor's checked answers, before they are kept and sent) |
+| `form.submitted` | action | `FormSubmission $submission, Form $form` (after spam checks; also when answers are not kept) |
 | `static.files` | filter | `array $files` (path ⇒ contents) |
 | `translation.created` | action | `Page\|Entry $translation, Page\|Entry $source` (a new translation, before anyone has translated it) |
 

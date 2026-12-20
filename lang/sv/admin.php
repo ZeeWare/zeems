@@ -15,6 +15,8 @@ return [
         'pages' => 'Sidor',
         'media' => 'Media',
         'publish' => 'Publicering',
+        'forms' => 'Formulär',
+        'api' => 'Headless-API',
         'redirects' => 'Omdirigeringar',
         'analytics' => 'Statistik',
         'plugins' => 'Plugins',
@@ -475,7 +477,7 @@ return [
     ],
     'roles' => [
         'admin' => ['name' => 'Administratör', 'description' => 'Allt: användare, inställningar, tema, statistikkoppling och vart webbplatsen skickas.'],
-        'editor' => ['name' => 'Redaktör', 'description' => 'Allt innehåll: skriver, granskar och publicerar alla sidor, hanterar media och omdirigeringar, bygger och skickar webbplatsen.'],
+        'editor' => ['name' => 'Redaktör', 'description' => 'Allt innehåll: skriver, granskar och publicerar alla sidor, hanterar media, omdirigeringar och formulär, bygger och skickar webbplatsen.'],
         'author' => ['name' => 'Skribent', 'description' => 'Skriver egna sidor och skickar dem för granskning. Kan ladda upp bilder men inte publicera.'],
         'analyst' => ['name' => 'Analytiker', 'description' => 'Ser översikten och statistiken. Ändrar ingenting.'],
     ],
