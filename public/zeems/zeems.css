@@ -266,6 +266,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .dropzone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .dropzone label { flex: 1; display: flex; flex-direction: column; gap: .25rem; cursor: pointer; }
 .dropzone .btn { position: relative; z-index: 1; }
+.dropzone.busy { opacity: .6; pointer-events: none; }
 .tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
 .tabs a { padding: 6px 14px; border-radius: 16px; text-decoration: none; color: var(--zee-muted); }
 .tabs a.active { background: var(--zee-blue-light); color: var(--zee-blue); font-weight: 500; }

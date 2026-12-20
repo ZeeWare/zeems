@@ -5,6 +5,7 @@ use App\Installer\EnvironmentFile;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 
 // A fresh download has no .env: create one with an APP_KEY so the installer
@@ -26,4 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // More than post_max_size in one request: say so in words. Browsers get
+        // resources/views/errors/413.blade.php instead of the generic error page.
+        $exceptions->render(fn (PostTooLargeException $e, Request $request) => $request->is('api/*') || $request->expectsJson()
+            ? response()->json(['message' => __('errors.413.title').'. '.__('errors.413.text')], 413)
+            : null);
     })->create();

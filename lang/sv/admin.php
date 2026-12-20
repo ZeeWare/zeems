@@ -1015,6 +1015,8 @@ return [
         'types' => 'JPEG, PNG, GIF, WebP eller PDF, högst :max per fil. Bilder får WebP-versioner i flera storlekar, och platsinformation tas bort.',
         'upload' => 'Ladda upp',
         'uploaded' => '{0} Inget laddades upp.|{1} 1 fil laddades upp.|[2,*] :count filer laddades upp.',
+        'uploading' => 'Laddar upp :done av :total …',
+        'upload_failed' => 'Kunde inte laddas upp.',
         'bad_type' => 'Bara JPEG-, PNG-, GIF-, WebP- och PDF-filer kan laddas upp.',
         'too_large' => 'Filen är för stor. Gränsen är :max.',
         'all' => 'Alla',

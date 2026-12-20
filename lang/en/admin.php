@@ -995,6 +995,8 @@ return [
         'types' => 'JPEG, PNG, GIF, WebP or PDF, up to :max each. Images get WebP versions in several sizes, and their location data is removed.',
         'upload' => 'Upload',
         'uploaded' => '{0} Nothing was uploaded.|{1} 1 file was uploaded.|[2,*] :count files were uploaded.',
+        'uploading' => 'Uploading :done of :total …',
+        'upload_failed' => 'Could not be uploaded.',
         'bad_type' => 'Only JPEG, PNG, GIF, WebP and PDF files can be uploaded.',
         'too_large' => 'The file is too large. The limit is :max.',
         'all' => 'All',

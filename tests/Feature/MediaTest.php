@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Blocks\BlockRenderer;
+use App\Media\MediaManager;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Setting;
@@ -215,6 +216,30 @@ class MediaTest extends TestCase
 
         $this->actingAs($this->user)->get('/admin')
             ->assertViewHas('seo', fn ($seo) => $seo['missing_alt'] === 1);
+    }
+
+    public function test_too_large_a_request_gets_its_own_error_page(): void
+    {
+        $tooBig = ['CONTENT_LENGTH' => (string) (MediaManager::iniBytes((string) ini_get('post_max_size')) + 1)];
+
+        $this->actingAs($this->user)->call('POST', '/admin/media', [], [], [], $tooBig)
+            ->assertStatus(413)
+            ->assertSee(__('errors.413.title'))
+            ->assertSee(__('errors.413.tip'))
+            ->assertDontSee('Oops! An Error Occurred');
+
+        $this->actingAs($this->user)->call('POST', '/admin/media', [], [], [], $tooBig + ['HTTP_ACCEPT' => 'application/json'])
+            ->assertStatus(413)
+            ->assertJsonPath('message', __('errors.413.title').'. '.__('errors.413.text'));
+    }
+
+    public function test_the_library_uploads_one_file_per_request(): void
+    {
+        // The library and the picker send each file on its own, so a big batch never adds up past post_max_size.
+        $this->actingAs($this->user)->get('/admin/media')
+            ->assertOk()
+            ->assertSee('window.zeemsUploadMedia', false)
+            ->assertSee("data.append('files[]', file)", false);
     }
 
     public function test_media_requires_sign_in(): void
