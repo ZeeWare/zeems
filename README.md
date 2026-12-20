@@ -34,7 +34,8 @@ HTML on publish).
 - **Static mode**: the whole site rendered to plain HTML files that can be
   hosted anywhere, rebuilt automatically when content changes (only what
   the change affects) and **sent to
-  FTP/FTPS, SFTP, Amazon S3 (or R2, B2, Spaces, MinIO) or Netlify**
+  FTP/FTPS, SFTP, Amazon S3 (or R2, B2, Spaces, MinIO), Netlify, Cloudflare
+  Pages or a Git branch (GitHub Pages, GitLab Pages …)**
 - **Plugins**: block types, `<head>` tags, admin pages, settings forms,
   migrations and hooks; installed from a zip in the admin (see below)
 - **Roles**: administrators, editors, authors and analysts, with a review
@@ -183,8 +184,9 @@ For larger sites:
 - **a language can have its own domain** (`https://example.de`): it lives
   there without a prefix, links between the domains are full addresses, and
   each domain has its own sitemap. In static mode it gets a site of its own,
-  built next to the main one and sent to its own folder, bucket or Netlify
-  site with the main target's sign-in;
+  built next to the main one and sent to its own folder, bucket, Netlify
+  site, Cloudflare Pages project or Git repository with the main target's
+  sign-in;
 - **XLIFF for translation agencies**: under Pages → Translation agency, the
   main language's texts (all, or what is missing or out of date) download as
   XLIFF 1.2, with existing translations as suggestions. The translated file
@@ -413,6 +415,8 @@ Under **Publishing → Send the site**, choose where the built site goes:
 | SFTP | server, password or private key, folder | a manifest on the server |
 | S3 and S3-compatible | bucket, region, endpoint (R2, B2, Spaces, MinIO), keys | a manifest in the bucket |
 | Netlify | site ID, personal access token | Netlify's file digests |
+| Cloudflare Pages | account ID, project, API token, branch (optional) | Cloudflare's file hashes |
+| Git (GitHub Pages, GitLab Pages, Codeberg …) | repository, branch, folder, token | a commit only when something changed |
 
 - Only files that changed are sent. Assets go first and HTML last, with
   `index.html` at the very end, so visitors never get a page whose images
@@ -428,6 +432,21 @@ Under **Publishing → Send the site**, choose where the built site goes:
   never shown again.
 - With *Send automatically after every build* on, every build (automatic,
   *Build now* or `zeems:build`) is followed by a send.
+- **Cloudflare Pages** uses Direct Upload, like `wrangler pages deploy`:
+  ZeeMS asks which files Cloudflare lacks, sends those, and creates a
+  deployment. `_redirects` gives real 301s, and a `_headers` file sets the
+  same cache rules as for S3. With a branch other than production, each send
+  is a preview at its own address, shown under *Last sent*. Files are named
+  by BLAKE3 hashes, computed in PHP and remembered between sends.
+- **Git** pushes the site to a branch, in the root or a folder such as
+  `docs`, and creates the branch if needed. It keeps a clone next to the
+  static site, so only what changed is committed; nothing changed means no
+  commit. A `.nojekyll` file is added for GitHub Pages, and files ZeeMS did
+  not put there, such as a `README.md` or the `CNAME` for a custom domain,
+  stay. HTTPS tokens go to git as a header through its environment, never on
+  a command line or in the clone's settings (a token pasted into the address
+  is moved to the token field), and SSH addresses use the web server's own
+  key. Needs the `git` program on the server.
 - **Terminal**: `php artisan zeems:deploy` (`--all` to send every file,
   `--check` to test the connection), or `zeems:build --deploy`.
 

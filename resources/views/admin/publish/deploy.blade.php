@@ -1,4 +1,4 @@
-{{-- Send the built site to FTP, SFTP, S3 or Netlify. --}}
+{{-- Send the built site to FTP, SFTP, S3, Netlify, Cloudflare Pages or Git. --}}
 @php($current = (string) old('type', $deploy['type'] ?? ''))
 <section class="card deploy" id="deploy">
     <h2>{{ __('admin.deploy.heading') }}</h2>
@@ -42,19 +42,22 @@
                         @php($id = "deploy-$type-$name")
                         @php($secret = $field['secret'] ?? false)
                         @php($stored = in_array($name, $target['stored'], true))
-                        @php($hint = \Illuminate\Support\Facades\Lang::has('admin.deploy.hints.'.$name) ? __('admin.deploy.hints.'.$name) : null)
+                        {{-- Texts for one type ("hints.git.token") come before the shared ones ("hints.token"). --}}
+                        @php($hint = collect(["admin.deploy.hints.$type.$name", "admin.deploy.hints.$name"])->first(fn ($k) => \Illuminate\Support\Facades\Lang::has($k) && is_string(__($k))))
+                        @php($hint = $hint ? __($hint) : null)
+                        @php($label = __(\Illuminate\Support\Facades\Lang::has("admin.deploy.fields.$type.$name") ? "admin.deploy.fields.$type.$name" : "admin.deploy.fields.$name"))
                         @if ($field['input'] === 'checkbox')
                             <label class="checkbox">
                                 <input type="hidden" name="{{ $type }}[{{ $name }}]" value="0">
                                 <input type="checkbox" name="{{ $type }}[{{ $name }}]" value="1" @checked(old($key, $target['values'][$name]))>
-                                {{ __('admin.deploy.fields.'.$name) }}
+                                {{ $label }}
                             </label>
                             @if ($hint)
                                 <p class="hint deploy-hint">{{ $hint }}</p>
                             @endif
                         @else
                             <div class="field @if ($name === 'port') field-narrow @endif">
-                                <label for="{{ $id }}">{{ __('admin.deploy.fields.'.$name) }}</label>
+                                <label for="{{ $id }}">{{ $label }}</label>
                                 @if ($field['input'] === 'textarea')
                                     <textarea id="{{ $id }}" name="{{ $type }}[{{ $name }}]" rows="4" class="mono" spellcheck="false" autocomplete="off"
                                         placeholder="{{ $stored ? __('admin.deploy.secret_kept') : '-----BEGIN OPENSSH PRIVATE KEY-----' }}" @error($key) aria-invalid="true" @enderror></textarea>
@@ -64,7 +67,7 @@
                                         @if ($field['input'] === 'url') inputmode="url" @endif
                                         value="{{ $secret ? '' : old($key, $target['values'][$name]) }}"
                                         @if ($secret) autocomplete="new-password" @if ($stored) placeholder="{{ __('admin.deploy.secret_kept') }}" @endif @else autocomplete="off" @endif
-                                        @if (in_array($name, ['fingerprint', 'site_id', 'access_key', 'host', 'bucket'], true)) class="mono" spellcheck="false" @endif
+                                        @if (in_array($name, ['fingerprint', 'site_id', 'access_key', 'host', 'bucket', 'account_id', 'project', 'url', 'branch', 'folder'], true)) class="mono" spellcheck="false" @endif
                                         @if (($field['required'] ?? false) && ! $stored) required @endif
                                         @error($key) aria-invalid="true" @enderror>
                                 @endif
@@ -116,6 +119,9 @@
                                         'size' => \App\Http\Controllers\Admin\PublishController::size($deploy['last']['bytes']),
                                         'seconds' => $deploy['last']['seconds'],
                                     ]) }}</div>
+                                    @if (! empty($deploy['last']['url']))
+                                        <div class="hint"><a href="{{ $deploy['last']['url'] }}" target="_blank" rel="noopener">{{ $deploy['last']['url'] }}</a></div>
+                                    @endif
                                 @else
                                     <div class="error-text">{{ __('admin.deploy.last_failed', ['error' => $deploy['last']['error']]) }}</div>
                                 @endif

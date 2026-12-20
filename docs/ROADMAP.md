@@ -74,8 +74,13 @@ i den ordning det ska byggas.
   ändringar som görs direkt på servern). "Bygg om allt" i admin,
   `zeems:build --full` och `full` i MCP-verktyget `build_site`
 
+- Fler deploy-mål: Cloudflare Pages (direktuppladdning som `wrangler pages
+  deploy`, bara filer som saknas skickas, `_redirects` och cacheregler,
+  förhandsgrenar med egen adress) och Git (en gren i valfritt repo för
+  GitHub Pages, GitLab Pages m.fl., commit bara när något ändrats, rör inte
+  README eller CNAME, token aldrig på kommandoraden)
+
 ## Nästa
 
-- Fler deploy-mål (Cloudflare Pages, Git)
 - Formulär som fungerar även i statiskt läge
 - Headless-API

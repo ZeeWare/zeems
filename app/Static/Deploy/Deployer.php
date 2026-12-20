@@ -20,13 +20,13 @@ use Throwable;
 /**
  * Where the static site is sent after a build, and sending it.
  *
- * Settings: deploy.target (ftp, sftp, s3, netlify or empty), deploy.settings
+ * Settings: deploy.target (ftp, sftp, s3, netlify, cloudflare, git or empty), deploy.settings
  * (the fields of each target type, secrets encrypted), deploy.auto (send after
  * each build) and deploy.last (the result of the last send).
  */
 class Deployer
 {
-    public const TYPES = ['ftp', 'sftp', 's3', 'netlify'];
+    public const TYPES = ['ftp', 'sftp', 's3', 'netlify', 'cloudflare', 'git'];
 
     /** Files 0644 and folders 0755: the web server must be able to read them. */
     private const PUBLIC = ['visibility' => 'public', 'directory_visibility' => 'public'];
@@ -70,6 +70,20 @@ class Deployer
             'netlify' => [
                 'site_id' => ['input' => 'text', 'required' => true],
                 'token' => ['input' => 'password', 'secret' => true, 'required' => true],
+            ],
+            'cloudflare' => [
+                'account_id' => ['input' => 'text', 'required' => true],
+                'project' => ['input' => 'text', 'required' => true],
+                'token' => ['input' => 'password', 'secret' => true, 'required' => true],
+                'branch' => ['input' => 'text'],
+            ],
+            'git' => [
+                'url' => ['input' => 'text', 'required' => true],
+                'branch' => ['input' => 'text', 'required' => true, 'default' => 'main'],
+                'folder' => ['input' => 'text'],
+                'username' => ['input' => 'text'],
+                'token' => ['input' => 'password', 'secret' => true],
+                'author' => ['input' => 'text'],
             ],
             default => [],
         };
@@ -131,6 +145,15 @@ class Deployer
     {
         $all = (array) Setting::get('deploy.settings', []);
 
+        // A token pasted into a Git address is kept encrypted, like the token field.
+        if ($type === 'git' && is_string($input['url'] ?? null)) {
+            [$input['url'], $username, $token] = GitTarget::splitCredentials(trim($input['url']));
+            if ($token !== '' && blank($input['token'] ?? null)) {
+                $input['token'] = $token;
+                $input['username'] = ($input['username'] ?? '') ?: $username;
+            }
+        }
+
         if ($type !== null) {
             $previous = (array) ($all[$type] ?? []);
             $values = [];
@@ -178,6 +201,8 @@ class Deployer
                 $c['port'] && $c['port'] !== ($type === 'ftp' ? 21 : 22) ? ':'.$c['port'] : '', ltrim($c['root'], '/')),
             's3' => rtrim('s3://'.$c['bucket'].'/'.trim($c['prefix'], '/'), '/').($c['endpoint'] ? ' ('.parse_url($c['endpoint'], PHP_URL_HOST).')' : ''),
             'netlify' => 'Netlify: '.$c['site_id'],
+            'cloudflare' => 'Cloudflare Pages: '.$c['project'].($c['branch'] ? ' · '.$c['branch'] : ''),
+            'git' => GitTarget::safeUrl($c['url']).' · '.$c['branch'].($c['folder'] ? '/'.trim($c['folder'], '/') : ''),
         };
     }
 
@@ -185,7 +210,7 @@ class Deployer
      * The setting a language's own site changes in the target, by type:
      * another folder on the same server, another bucket, another Netlify site.
      */
-    public const DOMAIN_SETTING = ['ftp' => 'root', 'sftp' => 'root', 's3' => 'bucket', 'netlify' => 'site_id'];
+    public const DOMAIN_SETTING = ['ftp' => 'root', 'sftp' => 'root', 's3' => 'bucket', 'netlify' => 'site_id', 'cloudflare' => 'project', 'git' => 'url'];
 
     /** @param  array<string, mixed>  $override  Settings that differ from the stored ones, for a language's own site. */
     public function make(?string $type = null, array $override = []): Target
@@ -204,6 +229,8 @@ class Deployer
             'sftp' => $this->sftp($c),
             's3' => new S3Target($c['bucket'], $c['region'], $c['access_key'], $c['secret_key'], $c['endpoint'], $c['prefix']),
             'netlify' => new NetlifyTarget($c['site_id'], $c['token']),
+            'cloudflare' => new CloudflareTarget($c['account_id'], $c['project'], $c['token'], $c['branch']),
+            'git' => $this->git($c),
         };
     }
 
@@ -334,8 +361,32 @@ class Deployer
                 'unchanged' => $result->unchanged,
                 'bytes' => $result->bytes,
                 'seconds' => round($result->seconds, 2),
+                ...($result->url ? ['url' => $result->url] : []),
             ] : ['error' => $error?->getMessage()]),
         ]]);
+    }
+
+    /** @param  array<string, mixed>  $c */
+    private function git(array $c): GitTarget
+    {
+        [$url, $username, $token] = GitTarget::splitCredentials(trim($c['url']));
+        $c['username'] = $c['username'] ?: $username;
+        $c['token'] = $c['token'] ?: $token;
+
+        $folder = trim(str_replace('\\', '/', $c['folder']), '/');
+
+        if (! preg_match('~^(https?|ssh|git|file)://\S+$|^[\w.-]+@[\w.-]+:\S+$~i', $url)) {
+            throw new DeployException(__('admin.deploy.errors.git_url'));
+        }
+        if (! preg_match('~^[A-Za-z0-9._/-]+$~', $c['branch']) || str_contains($c['branch'], '..') || str_contains($folder, '..') || str_starts_with($folder, '.git')) {
+            throw new DeployException(__('admin.deploy.errors.git_branch'));
+        }
+
+        // A clone of its own for each repository and branch, kept between sends.
+        $workspace = dirname(StaticSite::outputPath()).'/zeems-git/'.substr(sha1($url.'#'.$c['branch']), 0, 16);
+
+        return new GitTarget($url, $c['branch'], $c['username'], $c['token'], $folder,
+            $c['author'] ?: Setting::get('site.name', config('app.name')).' <zeems@localhost>', $workspace);
     }
 
     /** @param  array<string, mixed>  $c */
