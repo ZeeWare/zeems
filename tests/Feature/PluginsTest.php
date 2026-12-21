@@ -128,7 +128,7 @@ class PluginsTest extends TestCase
         $this->assertStringContainsString('has no version', $all['no-version']->getMessage());
         $this->assertInstanceOf(PluginException::class, $all['Bad_Name']);
         $this->assertStringContainsString('cannot be read', $all['bad-json']->getMessage());
-        $this->assertSame('Requires ZeeMS >=9.0 (installed: 0.1.0-dev).', $all['too-new']->incompatibility());
+        $this->assertSame('Requires ZeeMS >=9.0 (installed: 0.1.0).', $all['too-new']->incompatibility());
 
         $this->actingAs(User::factory()->create())->get('/admin/plugins')
             ->assertOk()

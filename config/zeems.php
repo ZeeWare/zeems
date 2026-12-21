@@ -5,7 +5,7 @@ return [
     /*
     | The ZeeMS version, written to the install lock file.
     */
-    'version' => '0.1.0-dev',
+    'version' => '0.1.0',
 
     /*
     | Where the installer stores its lock file. While this file is missing,
